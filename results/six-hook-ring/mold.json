@@ -1,0 +1,1087 @@
+{
+  "part": {
+    "file": "part.stl",
+    "bbox": [
+      [
+        -40.602276196091,
+        -40.592339872473616,
+        0.0
+      ],
+      [
+        40.602276196091,
+        40.59233987247361,
+        23.0
+      ]
+    ],
+    "volume_mm3": 26454.976132374228
+  },
+  "pull": [
+    0.0,
+    0.0,
+    1.0
+  ],
+  "stock_mm": 20,
+  "pieces": [
+    {
+      "file": "lifter_1.stl",
+      "volume_mm3": 1180.1947787795418,
+      "exact_volume_mm3": 1180.1948012762425,
+      "bbox": [
+        [
+          10.97634220123291,
+          24.119583129882812,
+          2.5
+        ],
+        [
+          23.127656936645508,
+          34.950279235839844,
+          20.007999420166016
+        ]
+      ],
+      "name": "lifter_1",
+      "role": "lifter",
+      "moves": [
+        {
+          "dir": [
+            -0.50000000000019,
+            -0.866025403784329,
+            0.0
+          ],
+          "mm": 3.602000000000018,
+          "start": 0.0,
+          "end": 0.049999999999999996
+        },
+        {
+          "dir": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "mm": 192.62006198985512,
+          "start": 0.35,
+          "end": 0.6
+        }
+      ],
+      "order": 0,
+      "leaves_with": "cavity"
+    },
+    {
+      "file": "lifter_2.stl",
+      "volume_mm3": 1180.195143500612,
+      "exact_volume_mm3": 1180.1948012774103,
+      "bbox": [
+        [
+          30.799999237060547,
+          -5.107999801635742,
+          2.5
+        ],
+        [
+          37.40800094604492,
+          5.107999801635742,
+          20.007999420166016
+        ]
+      ],
+      "name": "lifter_2",
+      "role": "lifter",
+      "moves": [
+        {
+          "dir": [
+            -1.0,
+            -0.0,
+            0.0
+          ],
+          "mm": 3.602000000000001,
+          "start": 0.049999999999999996,
+          "end": 0.09999999999999999
+        },
+        {
+          "dir": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "mm": 192.62006198985512,
+          "start": 0.35,
+          "end": 0.6
+        }
+      ],
+      "order": 1,
+      "leaves_with": "cavity"
+    },
+    {
+      "file": "lifter_3.stl",
+      "volume_mm3": 1180.1947761460635,
+      "exact_volume_mm3": 1180.1948012763462,
+      "bbox": [
+        [
+          10.97634220123291,
+          -34.950279235839844,
+          2.5
+        ],
+        [
+          23.127656936645508,
+          -24.119583129882812,
+          20.007999420166016
+        ]
+      ],
+      "name": "lifter_3",
+      "role": "lifter",
+      "moves": [
+        {
+          "dir": [
+            -0.50000000000019,
+            0.866025403784329,
+            -0.0
+          ],
+          "mm": 3.6019999999965484,
+          "start": 0.09999999999999999,
+          "end": 0.15
+        },
+        {
+          "dir": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "mm": 192.62006198985512,
+          "start": 0.35,
+          "end": 0.6
+        }
+      ],
+      "order": 2,
+      "leaves_with": "cavity"
+    },
+    {
+      "file": "lifter_4.stl",
+      "volume_mm3": 1180.1947787795416,
+      "exact_volume_mm3": 1180.194801277507,
+      "bbox": [
+        [
+          -23.127656936645508,
+          -34.950279235839844,
+          2.5
+        ],
+        [
+          -10.97634220123291,
+          -24.119583129882812,
+          20.007999420166016
+        ]
+      ],
+      "name": "lifter_4",
+      "role": "lifter",
+      "moves": [
+        {
+          "dir": [
+            0.50000000000019,
+            0.866025403784329,
+            -0.0
+          ],
+          "mm": 3.6019999999965515,
+          "start": 0.15,
+          "end": 0.19999999999999998
+        },
+        {
+          "dir": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "mm": 192.62006198985512,
+          "start": 0.35,
+          "end": 0.6
+        }
+      ],
+      "order": 3,
+      "leaves_with": "cavity"
+    },
+    {
+      "file": "lifter_5.stl",
+      "volume_mm3": 1180.1951435006122,
+      "exact_volume_mm3": 1180.1948012774367,
+      "bbox": [
+        [
+          -37.40800094604492,
+          -5.107999801635742,
+          2.5
+        ],
+        [
+          -30.799999237060547,
+          5.107999801635742,
+          20.007999420166016
+        ]
+      ],
+      "name": "lifter_5",
+      "role": "lifter",
+      "moves": [
+        {
+          "dir": [
+            1.0,
+            -1.020894735288e-16,
+            -0.0
+          ],
+          "mm": 3.602000000000001,
+          "start": 0.19999999999999998,
+          "end": 0.25
+        },
+        {
+          "dir": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "mm": 192.62006198985512,
+          "start": 0.35,
+          "end": 0.6
+        }
+      ],
+      "order": 4,
+      "leaves_with": "cavity"
+    },
+    {
+      "file": "lifter_6.stl",
+      "volume_mm3": 1180.1947762328562,
+      "exact_volume_mm3": 1180.1948012776966,
+      "bbox": [
+        [
+          -23.127656936645508,
+          24.119583129882812,
+          2.5
+        ],
+        [
+          -10.97634220123291,
+          34.950279235839844,
+          20.007999420166016
+        ]
+      ],
+      "name": "lifter_6",
+      "role": "lifter",
+      "moves": [
+        {
+          "dir": [
+            0.50000000000019,
+            -0.866025403784329,
+            -0.0
+          ],
+          "mm": 3.602000000000018,
+          "start": 0.25,
+          "end": 0.3
+        },
+        {
+          "dir": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "mm": 192.62006198985512,
+          "start": 0.35,
+          "end": 0.6
+        }
+      ],
+      "order": 5,
+      "leaves_with": "cavity"
+    },
+    {
+      "file": "core.stl",
+      "volume_mm3": 407187.07111842325,
+      "exact_volume_mm3": 407123.5175685406,
+      "bbox": [
+        [
+          -60.60227584838867,
+          -60.60227584838867,
+          -20.0
+        ],
+        [
+          60.60227584838867,
+          60.60227584838867,
+          22.855844497680664
+        ]
+      ],
+      "name": "core",
+      "role": "core",
+      "moves": [
+        {
+          "dir": [
+            -0.0,
+            -0.0,
+            -1.0
+          ],
+          "mm": 192.62006198985512,
+          "start": 0.65,
+          "end": 0.88
+        }
+      ]
+    },
+    {
+      "file": "cavity.stl",
+      "volume_mm3": 480945.5487004085,
+      "exact_volume_mm3": 480979.0195902324,
+      "bbox": [
+        [
+          -60.60227584838867,
+          -60.60227584838867,
+          2.47331166267395
+        ],
+        [
+          60.60227584838867,
+          60.60227584838867,
+          43.0
+        ]
+      ],
+      "name": "cavity",
+      "role": "cavity",
+      "moves": [
+        {
+          "dir": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "mm": 192.62006198985512,
+          "start": 0.35,
+          "end": 0.6
+        }
+      ]
+    }
+  ],
+  "undercuts": [
+    {
+      "file": "undercut_1.stl",
+      "volume_mm3": 630.0004005432129,
+      "exact_volume_mm3": 630.0000000000002,
+      "bbox": [
+        [
+          -37.400001525878906,
+          -5.0,
+          2.5
+        ],
+        [
+          -33.79999923706055,
+          5.0,
+          20.0
+        ]
+      ],
+      "id": 1,
+      "resolved": true,
+      "by": "lifter_5",
+      "direction": [
+        1.0,
+        -1.020894735288e-16,
+        -0.0
+      ]
+    },
+    {
+      "file": "undercut_2.stl",
+      "volume_mm3": 630.0004005432129,
+      "exact_volume_mm3": 630.0000000000001,
+      "bbox": [
+        [
+          33.79999923706055,
+          -5.0,
+          2.5
+        ],
+        [
+          37.400001525878906,
+          5.0,
+          20.0
+        ]
+      ],
+      "id": 2,
+      "resolved": true,
+      "by": "lifter_2",
+      "direction": [
+        -1.0,
+        -0.0,
+        0.0
+      ]
+    },
+    {
+      "file": "undercut_3.stl",
+      "volume_mm3": 629.7375425870792,
+      "exact_volume_mm3": 629.7376648724436,
+      "bbox": [
+        [
+          -23.030126571655273,
+          26.86915397644043,
+          2.5
+        ],
+        [
+          -12.569872856140137,
+          34.83038330078125,
+          20.0
+        ]
+      ],
+      "id": 3,
+      "resolved": true,
+      "by": "lifter_6",
+      "direction": [
+        0.50000000000019,
+        -0.866025403784329,
+        -0.0
+      ]
+    },
+    {
+      "file": "undercut_4.stl",
+      "volume_mm3": 629.737542587079,
+      "exact_volume_mm3": 629.7376648730312,
+      "bbox": [
+        [
+          12.569872856140137,
+          26.86915397644043,
+          2.5
+        ],
+        [
+          23.030126571655273,
+          34.83038330078125,
+          20.0
+        ]
+      ],
+      "id": 4,
+      "resolved": true,
+      "by": "lifter_1",
+      "direction": [
+        -0.50000000000019,
+        -0.866025403784329,
+        0.0
+      ]
+    },
+    {
+      "file": "undercut_5.stl",
+      "volume_mm3": 629.7375425870792,
+      "exact_volume_mm3": 629.7376648733658,
+      "bbox": [
+        [
+          -23.030126571655273,
+          -34.83038330078125,
+          2.5
+        ],
+        [
+          -12.569872856140137,
+          -26.86915397644043,
+          20.0
+        ]
+      ],
+      "id": 5,
+      "resolved": true,
+      "by": "lifter_4",
+      "direction": [
+        0.50000000000019,
+        0.866025403784329,
+        -0.0
+      ]
+    },
+    {
+      "file": "undercut_6.stl",
+      "volume_mm3": 629.737542587079,
+      "exact_volume_mm3": 629.7376648717515,
+      "bbox": [
+        [
+          12.569872856140137,
+          -34.83038330078125,
+          2.5
+        ],
+        [
+          23.030126571655273,
+          -26.86915397644043,
+          20.0
+        ]
+      ],
+      "id": 6,
+      "resolved": true,
+      "by": "lifter_3",
+      "direction": [
+        -0.50000000000019,
+        0.866025403784329,
+        -0.0
+      ]
+    },
+    {
+      "file": "undercut_7.stl",
+      "volume_mm3": 0.26233811006928914,
+      "exact_volume_mm3": 0.26233512725922453,
+      "bbox": [
+        [
+          14.33582878112793,
+          26.771657943725586,
+          2.5
+        ],
+        [
+          21.286415100097656,
+          34.88935089111328,
+          20.0
+        ]
+      ],
+      "id": 7,
+      "resolved": true,
+      "by": "lifter_1",
+      "direction": [
+        -0.50000000000019,
+        -0.866025403784329,
+        0.0
+      ]
+    },
+    {
+      "file": "undercut_8.stl",
+      "volume_mm3": 0.26233811006928914,
+      "exact_volume_mm3": 0.26233512735019987,
+      "bbox": [
+        [
+          14.33582878112793,
+          -34.88935089111328,
+          2.5
+        ],
+        [
+          21.286415100097656,
+          -26.771657943725586,
+          20.0
+        ]
+      ],
+      "id": 8,
+      "resolved": true,
+      "by": "lifter_3",
+      "direction": [
+        -0.50000000000019,
+        0.866025403784329,
+        -0.0
+      ]
+    },
+    {
+      "file": "undercut_9.stl",
+      "volume_mm3": 0.26233811006928914,
+      "exact_volume_mm3": 0.2623351271430386,
+      "bbox": [
+        [
+          -21.286415100097656,
+          -34.88935089111328,
+          2.5
+        ],
+        [
+          -14.33582878112793,
+          -26.771657943725586,
+          20.0
+        ]
+      ],
+      "id": 9,
+      "resolved": true,
+      "by": "lifter_4",
+      "direction": [
+        0.50000000000019,
+        0.866025403784329,
+        -0.0
+      ]
+    },
+    {
+      "file": "undercut_10.stl",
+      "volume_mm3": 0.26233811006928914,
+      "exact_volume_mm3": 0.26233512731838504,
+      "bbox": [
+        [
+          -21.286415100097656,
+          26.771657943725586,
+          2.5
+        ],
+        [
+          -14.33582878112793,
+          34.88935089111328,
+          20.0
+        ]
+      ],
+      "id": 10,
+      "resolved": true,
+      "by": "lifter_6",
+      "direction": [
+        0.50000000000019,
+        -0.866025403784329,
+        -0.0
+      ]
+    }
+  ],
+  "pockets": [
+    {
+      "file": "pocket_lifter_1.stl",
+      "volume_mm3": 644.2601193444212,
+      "exact_volume_mm3": 644.2599442562732,
+      "bbox": [
+        [
+          9.175342559814453,
+          21.000158309936523,
+          2.5
+        ],
+        [
+          19.823657989501953,
+          29.227582931518555,
+          20.007999420166016
+        ]
+      ],
+      "piece": "lifter_1"
+    },
+    {
+      "file": "pocket_lifter_2.stl",
+      "volume_mm3": 644.259769627018,
+      "exact_volume_mm3": 644.259944256,
+      "bbox": [
+        [
+          27.197999954223633,
+          -5.107999801635742,
+          2.5
+        ],
+        [
+          30.799999237060547,
+          5.107999801635742,
+          20.007999420166016
+        ]
+      ],
+      "piece": "lifter_2"
+    },
+    {
+      "file": "pocket_lifter_3.stl",
+      "volume_mm3": 644.260119344421,
+      "exact_volume_mm3": 644.2599442553923,
+      "bbox": [
+        [
+          9.175342559814453,
+          -29.227582931518555,
+          2.5
+        ],
+        [
+          19.823657989501953,
+          -21.000158309936523,
+          20.007999420166016
+        ]
+      ],
+      "piece": "lifter_3"
+    },
+    {
+      "file": "pocket_lifter_4.stl",
+      "volume_mm3": 644.260119344421,
+      "exact_volume_mm3": 644.2599442552835,
+      "bbox": [
+        [
+          -19.823657989501953,
+          -29.227582931518555,
+          2.5
+        ],
+        [
+          -9.175342559814453,
+          -21.000158309936523,
+          20.007999420166016
+        ]
+      ],
+      "piece": "lifter_4"
+    },
+    {
+      "file": "pocket_lifter_5.stl",
+      "volume_mm3": 644.259769627018,
+      "exact_volume_mm3": 644.2599442560002,
+      "bbox": [
+        [
+          -30.799999237060547,
+          -5.107999801635742,
+          2.5
+        ],
+        [
+          -27.197999954223633,
+          5.107999801635742,
+          20.007999420166016
+        ]
+      ],
+      "piece": "lifter_5"
+    },
+    {
+      "file": "pocket_lifter_6.stl",
+      "volume_mm3": 644.2601193444212,
+      "exact_volume_mm3": 644.2599442567652,
+      "bbox": [
+        [
+          -19.823657989501953,
+          21.000158309936523,
+          2.5
+        ],
+        [
+          -9.175342559814453,
+          29.227582931518555,
+          20.007999420166016
+        ]
+      ],
+      "piece": "lifter_6"
+    }
+  ],
+  "seconds": {
+    "rays": 0.24722099999780767,
+    "lifter_1": 0.26948179999453714,
+    "lifter_2": 0.24160359999950742,
+    "lifter_3": 0.20149619999574497,
+    "lifter_4": 0.21366269999998622,
+    "lifter_5": 0.22911029999522725,
+    "lifter_6": 0.21397389999765437,
+    "core": 3.4720490999970934,
+    "cavity": 4.860516299995652,
+    "opening_rays": 0.2470686000015121,
+    "total": 118.83607589999883
+  },
+  "notes": [
+    "The split uses 1 flat levels and vertical transitions. Both half-regions come from the same boundary; no independent half-boundary shifts are applied.",
+    "lifter_1: refined the supplied stroke envelope to the actual cut tool sweep, 1824.454746 mm3 in stock (proposal 1827.012686 mm3).",
+    "lifter_2: refined the supplied stroke envelope to the actual cut tool sweep, 1824.454746 mm3 in stock (proposal 1827.012686 mm3).",
+    "lifter_3: refined the supplied stroke envelope to the actual cut tool sweep, 1824.454746 mm3 in stock (proposal 1827.012686 mm3).",
+    "lifter_4: refined the supplied stroke envelope to the actual cut tool sweep, 1824.454746 mm3 in stock (proposal 1827.012686 mm3).",
+    "lifter_5: refined the supplied stroke envelope to the actual cut tool sweep, 1824.454746 mm3 in stock (proposal 1827.012686 mm3).",
+    "lifter_6: refined the supplied stroke envelope to the actual cut tool sweep, 1824.454746 mm3 in stock (proposal 1827.012686 mm3).",
+    "Integrated side_actions.find_actions: accepted regions and stroke envelopes are removed from both halves; empty pockets are clipped to stock and earlier envelopes. Unresolved feature evidence is retained.",
+    "Disconnected cut islands with a clear opposite pull were transferred to that half; the shared material partition is retained.",
+    "Simple level regions are cut by the real part. Caught joins are clamped locally to exact entry faces, with at most three refinement passes. Every exported tool also has STEP geometry."
+  ],
+  "stock_frame": {
+    "basis": [
+      [
+        0.0,
+        1.0,
+        0.0
+      ],
+      [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        -0.0,
+        1.0
+      ]
+    ],
+    "min": [
+      -60.602276196091,
+      -60.602276196091,
+      -20.0
+    ],
+    "max": [
+      60.602276196091,
+      60.602276196091,
+      43.00000000000114
+    ]
+  },
+  "implementation_sha256": "61ffb20ab2ee20cca0301ce39f88c4958b44055fb41eef6320576e4c4a21480a",
+  "planning": {
+    "patches": 784,
+    "vertices": 404,
+    "missed_rays": 318,
+    "slope": [
+      0.0,
+      0.0
+    ],
+    "height": 2.47331166267395,
+    "sample_hits": 29213,
+    "sample_count": 30000,
+    "rays_in_material": 31840,
+    "occupied_rays": 32688,
+    "uncovered_rays": 848,
+    "method": "continuous adaptive shared split",
+    "levels": [
+      2.47331166267395
+    ]
+  },
+  "action_features": [
+    {
+      "name": "lifter_1",
+      "frees": [
+        {
+          "feature": "feature-7",
+          "faces": [
+            27,
+            28,
+            50,
+            51
+          ],
+          "point": [
+            18.695000000000647,
+            32.38068984750128,
+            14.166666666666668
+          ],
+          "volume_mm3": 630.0,
+          "volume_method": "0.5 mm exact ray quadrature"
+        }
+      ]
+    },
+    {
+      "name": "lifter_2",
+      "frees": [
+        {
+          "feature": "feature-8",
+          "faces": [
+            30,
+            31,
+            32,
+            33
+          ],
+          "point": [
+            37.39,
+            0.0,
+            14.166666666666668
+          ],
+          "volume_mm3": 612.5,
+          "volume_method": "0.5 mm exact ray quadrature"
+        }
+      ]
+    },
+    {
+      "name": "lifter_3",
+      "frees": [
+        {
+          "feature": "feature-9",
+          "faces": [
+            34,
+            35,
+            36,
+            37
+          ],
+          "point": [
+            18.69499999999935,
+            -32.380689847491034,
+            14.166666666666668
+          ],
+          "volume_mm3": 625.625,
+          "volume_method": "0.5 mm exact ray quadrature"
+        }
+      ]
+    },
+    {
+      "name": "lifter_4",
+      "frees": [
+        {
+          "feature": "feature-10",
+          "faces": [
+            38,
+            39,
+            40,
+            41
+          ],
+          "point": [
+            -18.694999999996647,
+            -32.38068984749501,
+            14.166666666666668
+          ],
+          "volume_mm3": 630.0,
+          "volume_method": "0.5 mm exact ray quadrature"
+        }
+      ]
+    },
+    {
+      "name": "lifter_5",
+      "frees": [
+        {
+          "feature": "feature-11",
+          "faces": [
+            42,
+            43,
+            44,
+            45
+          ],
+          "point": [
+            -37.39,
+            0.0,
+            14.166666666666668
+          ],
+          "volume_mm3": 700.0,
+          "volume_method": "0.5 mm exact ray quadrature"
+        }
+      ]
+    },
+    {
+      "name": "lifter_6",
+      "frees": [
+        {
+          "feature": "feature-12",
+          "faces": [
+            46,
+            47,
+            48,
+            49
+          ],
+          "point": [
+            -18.69499999999335,
+            32.380689847497294,
+            14.166666666666668
+          ],
+          "volume_mm3": 634.375,
+          "volume_method": "0.5 mm exact ray quadrature"
+        }
+      ]
+    }
+  ],
+  "unresolved_features": [],
+  "coverage_check": {
+    "constructed_trapped_mm3": 3779.999999999663,
+    "initial_reported_mm3": 3779.9999999996635,
+    "red_regions_added": 0,
+    "scope": "Exact constructed trapped components; the independent judge also checks source STEP rays."
+  },
+  "island_transfers": [
+    {
+      "source": "core",
+      "target": "cavity",
+      "volume_mm3": 3.9345382229013794
+    },
+    {
+      "source": "core",
+      "target": "cavity",
+      "volume_mm3": 3.4918855180903754
+    },
+    {
+      "source": "core",
+      "target": "cavity",
+      "volume_mm3": 3.207444062485531
+    },
+    {
+      "source": "core",
+      "target": "cavity",
+      "volume_mm3": 2.841061877430183
+    },
+    {
+      "source": "core",
+      "target": "cavity",
+      "volume_mm3": 0.8181196573204197
+    },
+    {
+      "source": "core",
+      "target": "cavity",
+      "volume_mm3": 0.7234053739554979
+    },
+    {
+      "source": "core",
+      "target": "cavity",
+      "volume_mm3": 0.14779274898836492
+    },
+    {
+      "source": "core",
+      "target": "cavity",
+      "volume_mm3": 0.14779274897141761
+    },
+    {
+      "source": "core",
+      "target": "cavity",
+      "volume_mm3": 0.1477902294321436
+    },
+    {
+      "source": "core",
+      "target": "cavity",
+      "volume_mm3": 0.14779022941479925
+    },
+    {
+      "source": "core",
+      "target": "cavity",
+      "volume_mm3": 0.09179494524005472
+    },
+    {
+      "source": "core",
+      "target": "cavity",
+      "volume_mm3": 0.09179494522791931
+    },
+    {
+      "source": "core",
+      "target": "cavity",
+      "volume_mm3": 0.0011013661493847974
+    },
+    {
+      "source": "core",
+      "target": "cavity",
+      "volume_mm3": 0.0011013661478686603
+    },
+    {
+      "source": "core",
+      "target": "cavity",
+      "volume_mm3": 0.0008980364809567762
+    },
+    {
+      "source": "core",
+      "target": "cavity",
+      "volume_mm3": 0.0008980364806610224
+    },
+    {
+      "source": "core",
+      "target": "cavity",
+      "volume_mm3": 0.0005865843739428238
+    },
+    {
+      "source": "core",
+      "target": "cavity",
+      "volume_mm3": 0.0005865843739130132
+    },
+    {
+      "source": "core",
+      "target": "cavity",
+      "volume_mm3": 0.0005314725633698245
+    },
+    {
+      "source": "core",
+      "target": "cavity",
+      "volume_mm3": 0.0005314725631797706
+    },
+    {
+      "source": "core",
+      "target": "cavity",
+      "volume_mm3": 0.0003046040651497276
+    },
+    {
+      "source": "core",
+      "target": "cavity",
+      "volume_mm3": 0.0002085646018377247
+    },
+    {
+      "source": "core",
+      "target": "cavity",
+      "volume_mm3": 0.00011550481479250401
+    },
+    {
+      "source": "core",
+      "target": "cavity",
+      "volume_mm3": 9.22380589532514e-05
+    },
+    {
+      "source": "core",
+      "target": "cavity",
+      "volume_mm3": 9.132166675681708e-05
+    },
+    {
+      "source": "core",
+      "target": "cavity",
+      "volume_mm3": 8.727669661717688e-05
+    },
+    {
+      "source": "core",
+      "target": "cavity",
+      "volume_mm3": 7.762453796920243e-05
+    },
+    {
+      "source": "core",
+      "target": "cavity",
+      "volume_mm3": 5.9911815933544555e-05
+    },
+    {
+      "source": "core",
+      "target": "cavity",
+      "volume_mm3": 6.7399149757032265e-06
+    }
+  ],
+  "opening_check": {
+    "passed": true,
+    "tolerance_mm": 0.05,
+    "rays": 18,
+    "checks": [
+      {
+        "piece": "core",
+        "passed": true,
+        "catch": null,
+        "catches": []
+      },
+      {
+        "piece": "cavity",
+        "passed": true,
+        "catch": null,
+        "catches": []
+      }
+    ],
+    "method": "Exact continuous pull rays from sampled leading steel faces; oriented entry transitions, exact boundary distance and exact solid classifications at a catch. Finite samples are not a continuum proof.",
+    "seconds": 0.2470686000015121,
+    "refinements": []
+  },
+  "status": "sampled-opening-clear"
+}

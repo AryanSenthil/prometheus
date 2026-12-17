@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Prometheus · Glass mold</title><link rel="stylesheet" href="/style.css"></head>
+<body>
+<canvas id="scene" aria-label="Interactive mold. Drag to orbit, right or middle drag to pan, wheel to zoom." tabindex="0"></canvas>
+<div id="corner"><div class="brand">PROMETHEUS <span>GLASS MOLD</span></div><div id="chips" aria-label="Mold piece visibility"></div></div>
+<p id="status" role="status">Loading the mold.</p>
+<div id="face-card" hidden><p id="face-text"></p></div>
+<p id="building" role="status"></p>
+<div id="bar" role="toolbar" aria-label="Viewer controls">
+  <button id="play" title="Play opening sequence" aria-label="Play opening sequence">Play</button>
+  <label class="range">Opening<input id="time" type="range" min="0" max="1" step="0.001" value="0"></label>
+  <label class="range">See-through<input id="opacity" type="range" min="0" max="1" step="0.01" value="0.77"></label>
+  <button id="section" aria-pressed="false" title="Cut through the model">Section</button>
+  <input id="cut" aria-label="Section position" type="range" min="0" max="1" step="0.005" value="0.5" hidden>
+  <button id="fit" title="Fit the visible model">Fit</button>
+  <details id="more"><summary aria-label="Views and models">More</summary><div class="menu">
+    <label>View<select id="views"><option value="" disabled>Custom</option><option value="home">Home</option><option value="front">Front</option><option value="top">Top</option><option value="right">Right</option><option value="fit">Fit</option></select></label>
+    <label>Model<select id="models" aria-label="Sample model"></select></label>
+    <label>Cut axis<select id="axis"><option value="" disabled>Custom</option><option value="y" selected>Y</option><option value="x">X</option><option value="z">Z</option></select></label>
+    <button id="hid">Connect 3D mouse</button>
+    <p>Drag to orbit · right drag to pan · scroll to zoom. Click a part face to inspect.</p>
+  </div></details>
+</div>
+<script src="/picking.js"></script><script src="/viewer.js"></script>
+</body></html>
