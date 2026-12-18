@@ -1118,9 +1118,9 @@ private:
                 if (r.hovered && ImGui::GetMousePos().x >= a.x) {
                     Lowest lo = lowest(p);
                     tip(lumps(p.caught.size()) + " caught" + (lo.ok ? ", lowest demolding score " + std::to_string(lo.value) + ", " + band(lo.band).word : ""));
-                } else if (r.hovered) tip(p.name + (p.built ? "" : p.hasPull ? " (did not build)" : " (no pull yet)"));
+                } else if (r.hovered) tip(p.name + (!p.checking.empty() ? " (" + checkingLine(p) + ")" : p.built ? "" : p.hasPull ? " (did not build)" : " (no pull yet)"));
                 right = a.x - px(4);
-            } else if (r.hovered) tip(p.name + (p.built ? "" : p.hasPull ? " (did not build)" : " (no pull yet)"));
+            } else if (r.hovered) tip(p.name + (!p.checking.empty() ? " (" + checkingLine(p) + ")" : p.built ? "" : p.hasPull ? " (did not build)" : " (no pull yet)"));
             textMid(dl, cur ? 1 : 0, 12, nx, mid, p.built ? TEXT : DIM, fit(cur ? 1 : 0, 12, p.name, right - nx));
             if (r.clicked && !cur) { app.setPart((int)i, true); again(app); }
             y += px(28);
@@ -1659,12 +1659,18 @@ private:
     }
 
     // ---------------------------------------------------------------- before a result, or when the tool server is away
+    // While a part's exact build is still going on (or ended without a proved result) the tool server says so in
+    // mold.json; the line says it in place of the caption, and nothing of that build is drawn as caught.
+    static std::string checkingLine(const Part& p) {
+        return (p.checkingStage == "stopped" ? "No proved build: " : "Checking: ") + p.checking;
+    }
     bool words_ = false;                                     // the words line (off: the owner had the caption removed)
     void drawStatus(App& app) {
         State& S = app.state;
         std::string t;
         ImU32 col = DIM;
         if (!S.shown || !S.connected) t = S.status;
+        else if (S.part() && !S.part()->checking.empty()) { t = checkingLine(*S.part()); col = TEXT; }   // the exact build is still going on
         else if (words_ && !S.text.empty()) { t = S.text; col = TEXT; }
         if (t.empty()) return;
         float x0 = (partsRight_ > 0 ? partsRight_ : 0) + px(10), h = px(26);

@@ -113,7 +113,7 @@ void Overlay::frame(App& app) {
     ImGui::SameLine();
     char ms[64];
     snprintf(ms, sizeof ms, "   frame %.1f ms", S.lastFrameMs);
-    std::string right = S.status + ms;
+    std::string right = (p && !p->checking.empty() ? "Checking: " + p->checking + "   " : std::string()) + S.status + ms;
     float rw = ImGui::CalcTextSize(right.c_str()).x;
     ImGui::SetCursorPosX(std::max(ImGui::GetCursorPosX() + pad, ImGui::GetWindowWidth() - rw - pad));
     ImGui::TextDisabled("%s", right.c_str());

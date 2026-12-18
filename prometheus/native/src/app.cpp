@@ -132,7 +132,12 @@ void App::onResult() {
     scene->install(std::move(r));
     info["install_s"] = std::round((nowSeconds() - t0) * 1000) / 1000;
     int pieces = 0, lumps = 0, built = 0, exact = 0;
-    for (auto& p : state.parts) { pieces += (int)p.pieces.size(); lumps += (int)p.caught.size(); built += p.built; exact += !p.shape.IsNull(); }
+    json checking = json::object();                         // parts whose exact build is still going on, in words
+    for (auto& p : state.parts) {
+        pieces += (int)p.pieces.size(); lumps += (int)p.caught.size(); built += p.built; exact += !p.shape.IsNull();
+        if (!p.checking.empty()) checking[p.name] = {{"words", p.checking}, {"stage", p.checkingStage}, {"lumps_drawn", p.caught.size()}};
+    }
+    info["checking"] = checking;
     info["pieces"] = pieces;
     info["lumps"] = lumps;
     info["built_parts"] = built;

@@ -241,11 +241,130 @@ def _receive(worker, deadline, key):
     return pickle.loads(last) if last is not None else None
 
 
-def build(tri, pull, decisions=[], guess=False, budget=8.0, ways=True):
-    """Run interruptible native geometry in a worker process. Retain the last proved partition."""
+class Running:
+    """An exact build that goes on in its worker after the caller's answer time, up to a long ceiling.
+
+    A thread collects the worker's frames as they come. `partial()` is the last proved checkpoint so far (None
+    until the halves are proved); once `done` is set, `result` is the final result, or None when nothing was
+    proved in time. `stopped` says the ceiling ended it before its last frame (then `result` is the last proved
+    checkpoint, with the unfinished decisions marked as not worked out). `cancel()` stops the worker by its
+    process. The stock fallback is never made here: a caller that gets None shows nothing as caught."""
+
+    def __init__(self, worker, key, start, deadline, token):
+        self.worker, self.key, self.start, self.deadline, self.token = worker, key, start, deadline, token
+        self.pid = worker.proc.pid
+        self.done = threading.Event()
+        self.cond = threading.Condition()
+        self.version = 0                 # goes up with every proved checkpoint and once at the end
+        self.result = self.error = None
+        self.stopped = self.cancelled = False
+        self.ended = None                # perf_counter when it ended
+        self._last = None                # the last checkpoint as the worker sent it (pickled)
+        self._partial = (None, None)
+        threading.Thread(target=self._collect, daemon=True).start()
+
+    def _collect(self):
+        worker, last = self.worker, None
+        result = error = None
+        stopped = False
+        while True:
+            try:
+                item = worker.frames.get(timeout=max(0., self.deadline - time.perf_counter() - 0.07))
+            except queue.Empty:
+                stopped = True           # the ceiling: stop it and keep what was proved
+                break
+            if item is None:             # the process ended: stopped by cancel(), or it failed
+                if not self.cancelled:
+                    if last is None:
+                        error = RuntimeError('Geometry worker stopped unexpectedly.')
+                    stopped = True
+                break
+            kind, data = item
+            if kind == b'c':
+                last = data
+                with self.cond:
+                    self._last = data
+                    self.version += 1
+                    self.cond.notify_all()
+                continue
+            with self.cond:
+                if self.cancelled:
+                    break
+                _give_back(worker, self.key)
+            if kind == b'e':
+                error = pickle.loads(data)
+            break
+        if stopped or self.cancelled:
+            worker.stop()
+            threading.Thread(target=_spare, daemon=True).start()
+        if error is None and not self.cancelled and last is not None:
+            result = pickle.loads(last)
+            if self.token and not stopped:
+                result['_ways'] = self.pid, self.key, self.token
+            result['seconds'] = time.perf_counter() - self.start
+        with self.cond:
+            self.result, self.error, self.stopped = result, error, stopped and not self.cancelled
+            self.ended = time.perf_counter()
+            self.version += 1
+            self.done.set()
+            self.cond.notify_all()
+
+    def partial(self):
+        """The last proved checkpoint so far, or None."""
+        with self.cond:
+            version, data = self.version, self._last
+            if self._partial[0] == version:
+                return self._partial[1]
+        value = pickle.loads(data) if data is not None else None
+        with self.cond:
+            self._partial = (version, value)
+        return value
+
+    def wait(self, timeout=None):
+        return self.done.wait(timeout)
+
+    def wait_change(self, seen, timeout):
+        """Wait until a checkpoint newer than `seen` arrives or the build ends; returns the newest version."""
+        with self.cond:
+            self.cond.wait_for(lambda: self.version != seen or self.done.is_set(), timeout=timeout)
+            return self.version
+
+    def seconds(self):
+        return (self.ended or time.perf_counter()) - self.start
+
+    def cancel(self):
+        with self.cond:
+            if self.done.is_set():
+                return False
+            self.cancelled = True
+        self.worker.stop()
+        return True
+
+
+def build(tri, pull, decisions=[], guess=False, budget=8.0, ways=True, ceiling=None):
+    """Run interruptible native geometry in a worker process. Retain the last proved partition.
+
+    Without `ceiling` the budget is the worker's hard deadline, and a build that runs out of it gives its last
+    proved checkpoint or, failing that, the stock block (what the engine's own command line and the judge use).
+    With `ceiling`, the worker's deadline is the ceiling and the caller waits only `budget` seconds: a build done by
+    then is returned as usual; one that is not is returned as a `Running` handle that goes on in the background."""
     start = time.perf_counter()
-    deadline = start + max(0., float(budget))
     decisions = list(decisions)
+    if ceiling is not None:
+        deadline = start + max(float(budget), float(ceiling))
+        key = _part_key(tri, pull)
+        worker = _take(key)
+        known = _labels.get(id(tri))
+        labels = known[1] if known and known[0] is tri else None
+        token = None if ways else uuid.uuid4().hex
+        worker.send((tri, pull, decisions, guess, deadline - time.perf_counter() - 0.03, labels, ways, token))
+        running = Running(worker, key, start, deadline, token)
+        if not running.wait(max(0., start + float(budget) - time.perf_counter())):
+            return running
+        if running.error is not None:
+            raise running.error
+        return running.result if running.result is not None else running
+    deadline = start + max(0., float(budget))
     from .worker import fallback, ident, rejected
     if id(tri) in _stock:
         stock = _stock[id(tri)][1]
