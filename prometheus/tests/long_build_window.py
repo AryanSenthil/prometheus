@@ -1,0 +1,299 @@
+"""The long build, seen through the tools and the built window: the proof for build round 3, pick 3.
+
+    python -B prometheus/tests/long_build_window.py --port 8786 --part <file.step> --out <folder> [--ceiling S]
+           [--direction x,y,z] [--size 1024x640]
+
+Starts its own app on --port with a fresh --home (never 8765), opens the part and sets the pull. While the exact build
+is still checking it starts the built window (prometheus/native/build/Prometheus.exe, from build.bat) headless with
+--shot and --report, and asks the tools that answer during the wait (caught, decisions, view, picture, free_lump,
+wait_build with a short wait). It watches mold.json until the exact result lands, asks wait_build and picture again,
+then starts a second window for a shot of the landed result. Every process it starts is stopped by its own handle.
+
+Writes into --out: during.png and during.json (the first window's shot and report, taken while checking),
+picture-during.jpg and picture-after.jpg (the live window through the picture tool, before and after the result
+landed), after.png and after.json (the second window), summary.json (every answer, time and count) and prints one
+line per fact. Red pixels are counted in each PNG: pixels whose red is 60 or more above both green and blue (the
+caught colours are #e5483f and #7c1d18), leaving out the axis marker in the top right corner (its X is red: 497 such
+pixels in a 1024x640 shot with nothing caught). Plain standard library."""
+import base64
+import json
+import shutil
+import socket
+import struct
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.error
+import urllib.request
+import zlib
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+EXE = ROOT / 'prometheus' / 'native' / 'build' / 'Prometheus.exe'
+STOCK_NOTE = 'not worked out within the time budget'
+
+
+CORNER = 160         # pixels: the axis marker's square in the top right corner, left out of the red count
+
+
+def png_red(path):
+    """(width, height, red pixels) of an 8-bit RGB or RGBA PNG, decoded here (zlib and the five row filters), the
+    axis marker's corner left out."""
+    data = Path(path).read_bytes()
+    pos, idat, w = 8, b'', 0
+    while pos < len(data):
+        n, kind = struct.unpack('>I4s', data[pos:pos + 8])
+        body = data[pos + 8:pos + 8 + n]
+        if kind == b'IHDR':
+            w, h, depth, colour = struct.unpack('>IIBB', body[:10])
+            if depth != 8 or colour not in (2, 6):
+                raise ValueError(f'{path}: only 8-bit RGB or RGBA is read here')
+            bpp = 3 if colour == 2 else 4
+        elif kind == b'IDAT':
+            idat += body
+        pos += 12 + n
+    raw = zlib.decompress(idat)
+    stride = w * bpp
+    prev = bytearray(stride)
+    red = 0
+    for y in range(h):
+        f = raw[y * (stride + 1)]
+        row = bytearray(raw[y * (stride + 1) + 1:(y + 1) * (stride + 1)])
+        if f == 1:
+            for i in range(bpp, stride):
+                row[i] = (row[i] + row[i - bpp]) & 255
+        elif f == 2:
+            row = bytearray((a + b) & 255 for a, b in zip(row, prev))
+        elif f == 3:
+            for i in range(stride):
+                row[i] = (row[i] + ((row[i - bpp] if i >= bpp else 0) + prev[i]) // 2) & 255
+        elif f == 4:
+            for i in range(stride):
+                a = row[i - bpp] if i >= bpp else 0
+                b, c = prev[i], (prev[i - bpp] if i >= bpp else 0)
+                p = a + b - c
+                pa, pb, pc = abs(p - a), abs(p - b), abs(p - c)
+                row[i] = (row[i] + (a if pa <= pb and pa <= pc else b if pb <= pc else c)) & 255
+        for i in range(0, (w - CORNER) * bpp if y < CORNER else stride, bpp):
+            r, g, b = row[i], row[i + 1], row[i + 2]
+            if r - g >= 60 and r - b >= 60:
+                red += 1
+        prev = row
+    return w, h, red
+
+
+def scrub(text, folders):
+    """Folder paths of this computer taken out of text (raw and as written inside JSON), most specific first."""
+    for folder, word in folders:
+        for form in (str(folder), json.dumps(str(folder))[1:-1]):
+            text = text.replace(form, word)
+    return text
+
+
+class Run:
+    def __init__(self, port, out):
+        self.port, self.out, self.t0 = port, out, None
+        self.facts, self.calls = [], []
+
+    def call(self, name, args=None, timeout=300):
+        started = time.perf_counter()
+        request = urllib.request.Request(f'http://127.0.0.1:{self.port}/tool/{name}', data=json.dumps(args or {}).encode(),
+                                         headers={'Content-Type': 'application/json'})
+        try:
+            with urllib.request.urlopen(request, timeout=timeout) as answer:
+                body = json.loads(answer.read())
+        except urllib.error.HTTPError as error:
+            body = json.loads(error.read() or b'{}')
+        seconds = time.perf_counter() - started
+        at = None if self.t0 is None else round(started - self.t0, 2)
+        keep = {k: v for k, v in body.items() if k not in ('image',)}
+        self.calls.append(dict(tool=name, args=args or {}, at_s=at, seconds=round(seconds, 2), answer=keep))
+        print(f'  {name:<10} at {at if at is not None else "-":>6} s, {seconds:5.2f} s: {body.get("build_status", "")} '
+              f'{(body.get("say") or body.get("error") or "")[:150]}', flush=True)
+        return body, seconds
+
+    def mold(self):
+        with urllib.request.urlopen(f'http://127.0.0.1:{self.port}/result/mold.json', timeout=30) as answer:
+            mold = json.loads(answer.read())
+        entry = next((p for p in mold.get('parts', []) if p['name'] == mold['current']), None)
+        row = next(p for p in mold['file_parts'] if p['name'] == mold['current'])
+        return entry, row
+
+    def fact(self, ok, words):
+        self.facts.append(dict(ok=bool(ok), words=words))
+        print(f'{"HOLDS" if ok else "FAILS"}  {words}', flush=True)
+
+
+def window(port, out, label, size, quit_after=None):
+    args = [str(EXE), '--port', str(port), '--shot', str(out / f'{label}.png'), '--report', str(out / f'{label}.json'),
+            '--settle', '1', '--size', size]
+    if quit_after:
+        args += ['--quit', '--timeout', str(quit_after)]
+    return subprocess.Popen(args, cwd=str(ROOT))
+
+
+def stop(process):
+    if process and process.poll() is None:
+        process.kill()
+        process.wait(timeout=20)
+
+
+def main(argv):
+    opts = dict(port=None, part=None, out=None, ceiling=None, direction='0,0,1', size='1024x640')
+    for flag in list(opts):
+        if f'--{flag}' in argv:
+            opts[flag] = argv[argv.index(f'--{flag}') + 1]
+    if not opts['port'] or not opts['part'] or not opts['out']:
+        print(__doc__)
+        return 2
+    port = int(opts['port'])
+    if port == 8765:
+        print('Port 8765 is the owner\'s running app; this script will not use it.')
+        return 2
+    if not EXE.is_file():
+        print(f'No window built: run prometheus\\native\\build.bat first ({EXE.relative_to(ROOT)} is missing).')
+        return 2
+    part = Path(opts['part']).resolve()
+    out = Path(opts['out']).resolve()
+    out.mkdir(parents=True, exist_ok=True)
+    for old in out.glob('*'):
+        if old.is_file():
+            old.unlink()
+    pull = [float(x) for x in opts['direction'].split(',')]
+    probe = socket.socket()
+    busy = probe.connect_ex(('127.0.0.1', port)) == 0
+    probe.close()
+    if busy:
+        print(f'Port {port} already answers; this script starts its own app and never takes over a port.')
+        return 2
+    home = Path(tempfile.mkdtemp(prefix='prometheus-longbuild-'))
+    cmd = [sys.executable, '-B', str(ROOT / 'prometheus' / 'app.py'), '--port', str(port), '--home', str(home)]
+    if opts['ceiling']:
+        cmd += ['--ceiling', opts['ceiling']]
+    log = open(home / 'app.log', 'ab')
+    app = subprocess.Popen(cmd, cwd=str(ROOT), stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT)
+    run, w1, w2 = Run(port, out), None, None
+    summary = dict(part=part.name, pull=pull, ceiling=opts['ceiling'])
+    try:
+        for _ in range(400):
+            try:
+                socket.create_connection(('127.0.0.1', port), timeout=0.3).close()
+                break
+            except OSError:
+                time.sleep(0.1)
+        print(f'{part.name}: app on port {port}, pull {pull}' + (f', ceiling {opts["ceiling"]} s' if opts['ceiling'] else ''))
+        opened, _ = run.call('open_file', {'path': str(part)})
+        run.fact('error' not in opened, f'open_file: {opened.get("say", opened.get("error"))[:120]}')
+
+        run.t0 = time.perf_counter()
+        answer, seconds = run.call('set_pull', {'direction': pull, 'why': 'proof of the long build'})
+        summary['set_pull_s'] = round(seconds, 2)
+        summary['set_pull_status'] = answer.get('build_status', 'done (no status field)')
+        entry, row = run.mold()
+        checking = answer.get('build_status') == 'checking'
+        run.fact(seconds <= 9.5, f'set_pull answered in {seconds:.2f} s (budget 8 s, 1.5 s slack for saving and HTTP)')
+        if not checking:
+            run.fact(True, 'the exact build was done within the budget: no checking needed on this part')
+        else:
+            run.fact('Still checking' in answer['say'] and entry is None and (row.get('checking') or {}).get('words'),
+                     f'set_pull says checking, mold.json has no built entry and tells the window: {row.get("checking")}')
+            w1 = window(port, out, 'during', opts['size'])
+            looked, asked, landed = 0, False, None
+            while True:
+                entry, row = run.mold()
+                looked += 1
+                now = time.perf_counter() - run.t0
+                if entry is not None or not row.get('checking') or (row.get('checking') or {}).get('stage') == 'stopped':
+                    landed = now
+                    break
+                if entry is not None and entry.get('caught'):
+                    run.fact(False, f'{now:.1f} s: caught steel in mold.json while checking')
+                if not asked and (out / 'during.json').is_file():
+                    asked = True
+                    for name, args in (('caught', {}), ('decisions', {}), ('view', {}), ('picture', {}),
+                                       ('free_lump', {'lump': 'caught-1', 'way': 1}), ('wait_build', {'seconds': 1})):
+                        body, s = run.call(name, args)
+                        summary.setdefault('during', {})[name] = dict(seconds=round(s, 2), build_status=body.get('build_status'),
+                                                                      say=body.get('say') or body.get('error'), do=body.get('do'),
+                                                                      lumps=len(body.get('lumps') or body.get('caught') or []))
+                        if name == 'picture' and body.get('image'):
+                            (out / 'picture-during.jpg').write_bytes(base64.b64decode(body['image']))
+                if now > 400:
+                    run.fact(False, 'nothing landed within 400 s')
+                    break
+                time.sleep(0.25)
+            summary['landed_s'] = round(landed, 1)
+            summary['mold_looks_while_checking'] = looked
+            run.fact(asked, 'the first window took its shot and the tools were asked while the build was still checking'
+                     if asked else 'the result landed before the first window took its shot')
+            if (out / 'during.json').is_file():
+                during = json.loads((out / 'during.json').read_text(encoding='utf-8'))
+                res = during.get('result') or {}
+                summary['during_window'] = dict(checking=res.get('checking'), lumps=res.get('lumps'), pieces=res.get('pieces'),
+                                                seconds=during.get('seconds'), problems=during.get('problems'))
+                run.fact(res.get('checking') and res.get('lumps') == 0,
+                         f'the window during the wait: checking {json.dumps(res.get("checking"))[:140]}, caught lumps drawn {res.get("lumps")}')
+            if (out / 'during.png').is_file():
+                w, h, red = png_red(out / 'during.png')
+                summary['during_red_pixels'] = red
+                run.fact(red == 0, f'during.png ({w}x{h}): {red} red pixels')
+            stopped = (row.get('checking') or {}).get('stage') == 'stopped'
+            body, s = run.call('wait_build', {})
+            summary['wait_build'] = dict(seconds=round(s, 2), build_status=body.get('build_status'), say=body.get('say'),
+                                         caught=body.get('caught'), pieces=[p['name'] for p in body.get('pieces') or []])
+            if stopped:
+                run.fact(body.get('build_status') == 'ended' and 'no proved result' in body.get('say', ''),
+                         f'the build was stopped at the ceiling after {landed:.1f} s and says so: {body.get("say", "")[:160]}')
+            else:
+                run.fact(body.get('build_status') == 'done' and body.get('pieces'),
+                         f'landed after {landed:.1f} s; wait_build returns it: {len(body.get("pieces") or [])} pieces, '
+                         f'{len(body.get("caught") or [])} lumps caught, {body.get("caught_mm3")} mm3')
+                notes = [c.get('note', '') for c in (entry or {}).get('caught', [])]
+                run.fact(not any(STOCK_NOTE in n for n in notes), f'no lump carries the stock note ({len(notes)} lumps)')
+            pic, _ = run.call('picture', {})
+            if pic.get('image'):
+                (out / 'picture-after.jpg').write_bytes(base64.b64decode(pic['image']))
+            for name in ('caught', 'decisions'):
+                body, s = run.call(name, {})
+                summary.setdefault('after', {})[name] = dict(seconds=round(s, 2), build_status=body.get('build_status'),
+                                                             say=body.get('say') or body.get('error'))
+            stop(w1)
+        w2 = window(port, out, 'after', opts['size'], quit_after=120)
+        w2.wait(timeout=150)
+        if (out / 'after.json').is_file():
+            after = json.loads((out / 'after.json').read_text(encoding='utf-8'))
+            res = after.get('result') or {}
+            summary['after_window'] = dict(checking=res.get('checking'), lumps=res.get('lumps'), pieces=res.get('pieces'),
+                                           seconds=after.get('seconds'), problems=after.get('problems'))
+            run.fact(True, f'the window after: checking {json.dumps(res.get("checking"))[:120]}, caught lumps drawn {res.get("lumps")}, '
+                           f'pieces {res.get("pieces")}')
+        if (out / 'after.png').is_file():
+            w, h, red = png_red(out / 'after.png')
+            summary['after_red_pixels'] = red
+            run.fact(True, f'after.png ({w}x{h}): {red} red pixels')
+    finally:
+        stop(w1)
+        stop(w2)
+        if app.poll() is None:
+            app.terminate()
+            try:
+                app.wait(timeout=20)
+            except subprocess.TimeoutExpired:
+                app.kill()
+        log.close()
+        summary['facts'], summary['calls'] = run.facts, run.calls
+        folders = [(home, '<home>'), (out, '<out>'), (ROOT, '<repository>'), (Path(tempfile.gettempdir()), '<temp>'),
+                   (Path.home(), '<user folder>')]
+        (out / 'summary.json').write_text(scrub(json.dumps(summary, indent=1, default=str), folders), encoding='utf-8')
+        for name in ('during.json', 'after.json'):
+            if (out / name).is_file():
+                (out / name).write_text(scrub((out / name).read_text(encoding='utf-8'), folders), encoding='utf-8')
+        shutil.rmtree(home, ignore_errors=True)
+    failed = [f for f in run.facts if not f['ok']]
+    print(f'{len(run.facts) - len(failed)} of {len(run.facts)} facts hold')
+    return 1 if failed else 0
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:]))

@@ -1669,14 +1669,22 @@ private:
         State& S = app.state;
         std::string t;
         ImU32 col = DIM;
+        bool checking = false;
         if (!S.shown || !S.connected) t = S.status;
-        else if (S.part() && !S.part()->checking.empty()) { t = checkingLine(*S.part()); col = TEXT; }   // the exact build is still going on
+        else if (S.part() && !S.part()->checking.empty()) { t = checkingLine(*S.part()); col = TEXT; checking = true; }
         else if (words_ && !S.text.empty()) { t = S.text; col = TEXT; }
         if (t.empty()) return;
         float x0 = (partsRight_ > 0 ? partsRight_ : 0) + px(10), h = px(26);
         float maxW = std::max(px(120), (W_ - px(240)) / 2 - x0);
         float w = std::min(tsize(0, 12, t).x, maxW) + px(22);
         float y0 = H_ - px(46) - px(10) - h;
+        if (checking) {      // the exact build is still going on: a line of its own, centred just above the navigation,
+                             // so it is never squeezed beside the parts list or hidden under the navigation buttons
+            maxW = std::max(px(120), W_ - px(48) - px(22));
+            w = std::min(tsize(0, 12, t).x, maxW) + px(22);
+            x0 = std::round((W_ - w) / 2);
+            y0 = (navTop_ > 0 ? navTop_ : H_ - px(46) - px(10) - px(34)) - px(8) - h;
+        }
         if (!begin("##status", x0, y0, w, h)) { ImGui::End(); return; }
         ImDrawList* dl = ImGui::GetWindowDrawList();
         card(dl, ImVec2(x0, y0), ImVec2(x0 + w, y0 + h), px(13));
