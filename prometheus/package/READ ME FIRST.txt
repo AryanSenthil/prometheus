@@ -1,0 +1,39 @@
+{NAME}, a test copy. Thank you for trying it.
+
+What it is: you give a plastic part (a STEP file) and the way it pulls out of the mold; Prometheus shows the mold
+halves, the steel that is caught, and how sliders and lifters would free it. You decide; the app shows. Claude Code
+drives it: you talk, Claude opens files and makes your decisions, the mouse is for looking and pointing.
+
+Unzip the whole folder somewhere of your own (Desktop or Documents). Then:
+  1. Double-click "Start Prometheus.bat". The window opens with the demo in about half a minute.
+  2. Open this folder in Claude Code, and allow the "prometheus" tools when it asks.
+  3. Say "open the demo".
+Your PC needs: 64-bit Windows 10 or 11, a graphics card with current drivers, and Claude Code. Nothing else.
+
+The first time, Windows may warn you, because the app is not signed by a known publisher:
+  "Windows protected your PC": click "More info", then "Run anyway".   "Open File - Security Warning": click "Run".
+  To skip these: before unzipping, right-click the zip, Properties, tick "Unblock", OK.
+
+THINGS TO SAY OR TRY
+  1. Say "open the box", then "open the end cap" (a slider on every wall; a collapsing core with a center pin).
+  2. Left drag turns, right drag slides, the wheel zooms toward the cursor.
+  3. Drag the timeline at the bottom, or press Space: the mold opens piece by piece in the chosen order.
+  4. The switches L, I, W, A (labels, issues, ways out, all parts); rest the cursor on a row of the issue list.
+  5. Press S, then click any face: a cut lies on that face. Drag its arrow and ring; Esc leaves.
+  6. Say "what is caught on this part?" Claude lists what is caught and the ways out, and asks you; it never chooses.
+  7. Click a face, then say "cut on that face" or "put a slider on that face, straight out".
+  8. Say "open my part" with the path of one of your own STEP files, and give it a pull. This one matters most.
+
+HOW TO COMMENT: say "add a comment" to Claude and say what you did, what happened and what you wanted, or press the
+Comment button in the window. Each comment is saved in the folder "feedback" here, with a picture. When you are
+done, say "send my comments" or double-click "Send feedback.bat": it makes one zip and shows it. Send that zip back
+by e-mail or chat. Nothing is sent by itself, and your parts stay on your computer.
+
+KNOWN ROUGH SPOTS (no need to comment on these)
+  - The window has no "open file" button: open your own files through Claude.
+  - Camera moves jump (home, fit, switching part) instead of gliding.
+  - On a closed mold a click goes through the see-through halves; open the mold a little to click a half.
+  - A picked issue keeps its card on screen until "Show all" or Esc. Tags stay for pieces a cut removed.
+  - Tried on one computer so far. If it does not start, say so by e-mail, with what the black window said.
+
+Licences of everything bundled: LICENSES.txt and the folder "licenses".

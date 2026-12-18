@@ -5,3 +5,5 @@ runtime/
 engine/app-runs/
 *.log
 engine/app-choices/
+dist/
+feedback/

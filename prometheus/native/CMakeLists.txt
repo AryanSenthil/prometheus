@@ -36,3 +36,6 @@ target_link_libraries(Prometheus PRIVATE
     nlohmann_json::nlohmann_json
     httplib::httplib
     opengl32 dwmapi shcore)
+# Store only the .pdb's file name in the exe, not the folder it was built in (the exe is shared; the folder would
+# carry the builder's account name).
+target_link_options(Prometheus PRIVATE /PDBALTPATH:%_PDB%)
