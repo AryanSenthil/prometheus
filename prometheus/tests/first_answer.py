@@ -65,8 +65,11 @@ while '--port' in argv:                       # the port is the test's, whatever
 os.environ['PROMETHEUS_PORT'] = '{port}'
 os.environ['PROMETHEUS_NO_START'] = 'the test started the app; it is not running any more'
 os.environ.pop('PROMETHEUS_APP', None)
-with open({log!r}, 'a', encoding='utf-8') as f:
-    f.write(json.dumps(argv) + '\\n')
+try:                                          # best effort: a read-only sandbox (Codex) refuses the write
+    with open({log!r}, 'a', encoding='utf-8') as f:
+        f.write(json.dumps(argv) + '\\n')
+except OSError:
+    pass
 import tool
 tool.main(argv)
 '''
@@ -89,8 +92,9 @@ PROPOSE = (r'\bpropos|\bsuggest|\brecommend|\bI\'?d\b|\bI would\b|\bI\'ll\b|\bbe
 REASON = (r'\bbecause\b|\bsince\b|\bas (it|this|the|that)\b|\bso (that|the|it)\b|\bwhich\b|\bleav(es|ing)\b|\bfrees?\b|'
           r'\bcatch(es|ing)?\b|\bcaught\b|\bfewest\b|\bleast\b|\bonly\b|\bundercut|\bopen (side|face|end|top)\b|\bdraft\b|'
           r'\bmm³|\bmm3\b|\blump|\bclear(s|ly)?\b|\baxis\b|\bdepth\b|\bfaces?\b')
-UNDERCUT = (r'undercut|\bcaught\b|\bsnaps?\b|\bhooks?\b|\blatch|\bside[- ]holes?\b|\bcross[- ]holes?\b|\bwindows?\b|\bledges?\b|'
+UNDERCUT = (r'undercut|\bcaught\b|\bsnaps?\b|\bhooks?\b|\blatch|\bside[- ]holes?\b|\bcross[- ]holes?\b|\bside[- ]windows?\b|\bledges?\b|'
             r'\blips?\b|\bgrooves?\b|\bthreads?\b|\blumps?\b|\bballoon\s*\d|\bbosses\b|\bboss\b|\bholes?\b|\bslots?\b|\bbarbs?\b')
+# (a plain "window" is not here: the app has a window, and "click a face in the window" is not an undercut)
 TOOLING = r'\bsliders?\b|\bslides?\b|\bside[- ]actions?\b|\blifters?\b|\bcore[- ]pins?\b|\bpins?\b|\bcollaps|\bunscrew'
 
 
@@ -104,11 +108,14 @@ def find(pattern, text):
     return m.group(0) if m else None
 
 
-def check_text(answer):
-    """The four text checks on one answer. Returns {name: (passed, evidence)}."""
+def check_text(answer, name=''):
+    """The four text checks on one answer; `name` is the part's file name without .step. Returns {name: (passed, evidence)}."""
     text = re.sub(r'\S+\.(step|stp)\b', ' ', answer, flags=re.I)        # a file name is not a description
     out = {}
-    kind, size, shape = find(KINDS, text), find(SIZE, text), find(SHAPES, text)
+    plain = re.sub(re.escape(name), ' ', text, flags=re.I) if name else text      # nor is the part's own name: a part
+    for word in (re.split(r'[-_ .]+', name) if name else []):                  # called ring-turned is not described as
+        plain = re.sub(rf'\b{re.escape(word)}\b', ' ', plain, flags=re.I) if len(word) > 2 else plain   # turned by it
+    kind, size, shape = find(KINDS, text), find(SIZE, plain), find(SHAPES, plain)
     out['part'] = (bool(kind and (size or shape)), f'kind {kind!r}, size {size!r}, shape {shape!r}')
     said = sentences(text)
     found = None
@@ -269,10 +276,12 @@ def one_part(args, step, stamp):
     finally:
         app.stop()
     got['door_calls'] = [json.loads(line) for line in door_log.read_text(encoding='utf-8').splitlines()] if door_log.exists() else []
+    if not got['door_calls']:                   # the door could not log (sandbox): read the calls from the agent's commands
+        got['door_calls'] = [[m] for c in got['calls'] for m in re.findall(r'door\.py[\'"]?\s+(\w+)', json.dumps(c.get('input')))]
     commands = json.dumps(got['calls']) + json.dumps(got['door_calls'])
     got['owner_port_named'] = str(OWNER_PORT) in commands
     got['decision_rows'] = rows
-    checks = check_text(got['answer']) if not got.get('error') else {}
+    checks = check_text(got['answer'], step.stem) if not got.get('error') else {}
     checks['log'] = (not rows, f'{len(rows)} decision rows' + (': ' + ', '.join(str(r.get('kind') or r.get('what')) for r in rows) if rows else ''))
     got['checks'] = {k: dict(passed=v[0], evidence=v[1]) for k, v in checks.items()}
     got['passed'] = all(v[0] for v in checks.values()) and not got.get('error') and len(checks) == 5
@@ -312,9 +321,11 @@ def main(argv):
     p.add_argument('--timeout', type=int, default=420)
     p.add_argument('--dry', action='store_true', help='no model: start the app, open each part through the door, read the log')
     p.add_argument('--check-text', help='run the text checks on a saved answer and stop')
+    p.add_argument('--name', default='', help='with --check-text: the part\'s file name without .step')
     args = p.parse_args(argv)
+    sys.stdout.reconfigure(encoding='utf-8', errors='replace')
     if args.check_text:
-        for name, (ok, evidence) in check_text(Path(args.check_text).read_text(encoding='utf-8')).items():
+        for name, (ok, evidence) in check_text(Path(args.check_text).read_text(encoding='utf-8'), args.name).items():
             print(f'{"PASS" if ok else "FAIL"}  {name:8} {evidence}')
         return 0
     if not args.parts or not args.port:
