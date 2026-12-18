@@ -27,7 +27,8 @@ What Claude then does:
 Claude never chooses a pull, a slider, a lifter or a pin for you. It says what is caught and what would free it, and
 asks. Your parts stay on your computer; nothing is uploaded.
 
-After the first time, open Claude Code in the `prometheus` folder it made, and just say what to open.
+After the first time, open Claude Code in the folder the clone is in, and just say what to open. Claude Code then
+asks once whether to allow this project's `prometheus` tools; say yes.
 
 ## Leave a comment
 

@@ -32,6 +32,10 @@ same line in PowerShell and Git Bash. Only one window may be on the app. `./run 
 already open: it leaves what is open alone. Never start `prometheus\app.py` yourself. When a tool says the window is
 not connected, or that this folder's copy is not running, run `./run start`.
 
+What the person can do in the window by hand, when they ask: left drag turns, right or middle drag pans, the wheel
+zooms at the cursor; the bar at the bottom opens the mold (drag it, Space plays, the arrow keys step); S and then a
+click on any face lays a section there; C opens the Comment card.
+
 ## Calling the tools
 
 If the `prometheus` tools are in your list, use them. If not, use the command-line door below. The tools appear once
@@ -42,6 +46,7 @@ running:
     ./run open_file 'prometheus/demo/usecases/box/session.json'
     ./run caught
     ./run view opening=0.5 look_from=-Y
+    ./run comment 'their words, unchanged'
 
 A first value without a name goes to the tool's main argument; give the rest as `name=value`. Put a path in single
 quotes, spaces and all: `./run open_file 'C:\My parts\lid.step'`. Directions are `+Z`, `-X`, `0,0.7071,0.7071`,
