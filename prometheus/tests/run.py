@@ -22,6 +22,7 @@ import checks_engine as engine_checks  # noqa: E402
 import checks_window as window_checks  # noqa: E402
 import checks_harden as harden_checks  # noqa: E402
 import checks_comment as comment_checks  # noqa: E402
+import checks_background as background_checks  # noqa: E402
 
 # (name, function, needs the app, in quick). Cheap ones first, so a broken window or app fails before the long judging.
 CHECKS = [
@@ -33,6 +34,7 @@ CHECKS = [
     ('app-names-after-undo', app_checks.names_after_undo, True, True),
     ('app-restart-replay', app_checks.restart_replay, True, True),
     ('app-angled-pull', app_checks.angled_pull, True, True),
+    ('app-long-build', background_checks.long_build, True, True),
     ('doors-agree', app_checks.three_doors, True, True),
     ('doors-every-tool', app_checks.every_tool_callable, True, True),
     ('doors-refusal-has-do', app_checks.refusals_say_what_to_do, True, True),

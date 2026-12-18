@@ -197,6 +197,10 @@ std::unique_ptr<Result> fetchResult(httplib::Client& c, const std::string& versi
                 if (!num.empty() && num.find_first_not_of("0123456789") == std::string::npos) p.solid = std::stoi(num);
             }
         }
+        if (fp && fp->contains("checking") && (*fp)["checking"].is_object()) {
+            p.checking = (*fp)["checking"].value("words", std::string("the exact build is still going on"));
+            p.checkingStage = (*fp)["checking"].value("stage", std::string());
+        }
         if (fp && fp->contains("faces"))
             for (auto& run : (*fp)["faces"]) if (run.is_array() && run.size() >= 2) p.faceRuns.push_back({run[0].get<int>(), run[1].get<int>()});
         p.body = getMesh(c, p.bodyUrl, res->problems);
@@ -229,7 +233,8 @@ std::unique_ptr<Result> fetchResult(httplib::Client& c, const std::string& versi
                 p.pieces.push_back(std::move(piece));
             }
             int i = 0;
-            if (mp->contains("caught")) for (auto& q : (*mp)["caught"]) {
+            // red means caught: steel of a build still being checked is never drawn as caught
+            if (p.checking.empty() && mp->contains("caught")) for (auto& q : (*mp)["caught"]) {
                 Lump l;
                 l.name = q.value("name", "caught-" + std::to_string(++i));
                 l.note = q.value("note", std::string());
