@@ -4,6 +4,48 @@ Written by the coordinating session on 18 December 2026, about 02:15, after join
 To try the app and leave comments, use `TESTING.md` in the repository folder.
 Everything below was run on the joined build unless a line says otherwise.
 
+## Sharing it: Prometheus beta v1.2
+
+Added on 18 December, afternoon, so the app can be given to other people and their comments come back.
+
+- **The zip.** `prometheus\package\make.py` (run with the project's Python) builds `dist\Prometheus beta v1.2\` and
+  `dist\Prometheus-beta-v1.2.zip`, about 120 MB: the app with its DLLs and the Microsoft runtime, the tool server, a
+  Python that needs no install, start files, a read-me and the libraries' licences. Unzip, double-click
+  `Start Prometheus.bat`, and the nine-part demo is open in about 15 seconds. The build's name comes from
+  `prometheus\VERSION`.
+- **The repository as the way in.** `setup.bat` / `setup.sh` (one script, `setup.ps1`): `-Check` lists what is there
+  and changes nothing; with nothing it gets the zip (from `-Zip <file>`, or from the address in
+  `prometheus\package\release.json` once one is published), checks its SHA-256, unpacks it into `runtime\` and
+  proves it runs; `-FromSource` installs the tools and builds, after a yes. `./run start` starts the window and
+  `./run <tool> name=value` calls any tool from PowerShell or Git Bash. `CLAUDE.md` tells a tester's Claude all of it.
+- **Comments.** A Comment pill in the window (key C) and a `comment` tool save a note and a picture of the window
+  into `feedback\`; `Send feedback.bat` or `./run feedback` zips them for the tester to send. Nothing is sent by the
+  app. Returned comments get their numbers in `TESTING.md`.
+
+Run by the coordinator on the final build: a fresh clone set up from the zip in 16 s; a STEP file opened from a path
+with spaces, a 45 degree pull built in 0.16 s, a comment saved with its picture, a second start leaving the open file
+alone, the feedback zip holding one note and one picture; the unzipped folder started by its start file with a bare
+Windows path; a never-started unzip scanned for this computer's account name: 0 of 2,400 files. Each job was also
+checked by an independent agent; their findings are in `prometheus\reports\check-share-*.md`.
+
+Not checked, and worth a comment from the first tester:
+
+- A second PC of any kind: Windows 10, another graphics card, a PC without the Microsoft C++ runtime.
+- What Windows says when the unsigned app is first started after a download (the read-me says what to expect).
+- A real Claude Code session on a tester's PC following `CLAUDE.md`. An agent followed it literally here.
+- A real keyboard in the Comment card, and the link that opens the feedback folder.
+- The build-from-source route end to end. Its plan, its Python step and its build step ran; installing the compiler
+  and fetching the libraries were only read, because this computer already has them.
+- Downloading from a real web address. It was run against a web server on this computer.
+
+Known oddities: the start scripts' default port is 8765 for everyone; the shared DLLs had this computer's account
+name in their debug paths, so the copies in the zip have it overwritten with `x` (same length, nothing else changed),
+and one hit inside Python's own Unicode table was overwritten too, though it was only a character's name.
+
+To publish it for other people, two things are needed, both the owner's decision: GitHub's `main` must hold this
+code (a clone gets `main`), and the zip must be a download on the repository with its address written into
+`prometheus\package\release.json`. Until then, hand testers the zip.
+
 ## How to start it
 
 **Switched over on 18 December, 11:30.** The native app is now your Prometheus on port 8765, and `draft` holds this
