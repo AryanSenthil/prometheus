@@ -26,7 +26,7 @@ PROOF_EVERY = 1.5   # seconds between full proofs while guessing
 SCORE_MARGIN = 0.5  # seconds kept free before the deadline when measuring the demolding score
 from .chosen import column, contact
 from . import facts
-from .geometry import Mold, DOWN, UP, TOL, arrays, depth, faces_of, frame, lumps_of, slight, sweep, turned, union
+from .geometry import Mold, DOWN, UP, TOL, arrays, depth, faces_of, frame, lumps_of, sweep, turned, union
 
 
 def planes(cut, R):
@@ -184,13 +184,12 @@ def point_in(body):
 
 
 def settle(mold, rests, kept, body=None):
-    """Steel a decision leaves behind that is too thin to be a lump (lumps_of drops it as dust) goes with the
-    cavity, or the core if there is no moving cavity, so it is not lost from the block. `rests` is what is left of
-    the lumps, `kept` the lumps made from it."""
+    """Apply the mold's dust allowance to a decision's remainder and carry eligible excess with a half.
+    `rests` is what is left of the lumps and `kept` is the set of lumps made from it."""
     dust = union(rests) - union(list(kept) + ([body] if body is not None else []))
     if dust.is_empty() or dust.volume() <= 1e-9:
         return
-    dust = slight(dust)
+    dust = mold.keep_dust(dust)
     if dust.is_empty():
         return
     for name in ('cavity', 'core'):
@@ -243,6 +242,7 @@ class Partition:
         self.cleaned = {}
         self.bites = {}
         self.notes = {}
+        self.half_notes = {}
         self.boxes = {}
         self.lumpinfo = {}
         self.failed_halves = set()
@@ -276,12 +276,15 @@ class Partition:
             self.boxes[body] = b[:3], b[3:]
         return self.boxes[body]
 
-    def snapshot(self, ways=None, quick=False, near=None):
+    def snapshot(self, ways=None, quick=False, near=None, half_hits=None):
         """Sweep the same float32 meshes and move lengths the judge reads. A rejected piece stays in place.
         With `quick` (the name of a new piece) and `near` (a box (lo, hi) around the steel that piece changed), the
         cavity and core are also proved where they changed: with the judge's own prisms of their triangles in
-        that box and the judge's measure, so an offer is never refused when it is taken."""
+        that box and the judge's measure, so an offer is never refused when it is taken. If supplied, `half_hits`
+        records rejected half sweeps against the part for geometric recovery."""
         mold = self.m
+        if self.failed_halves:
+            quick = False       # a failed half stays in place and can obstruct later pieces
         # Unnumbered sliders, pins and ejectors leave before numbered pieces, including numbered halves.
         # Unnumbered halves and then unnumbered lifters follow.
         front = [s for s in self.sides if s['role'] != 'lifter' and s.get('step') is None]
@@ -383,22 +386,84 @@ class Partition:
                     amount = self.bites[pair]
                     if amount > (.02 if local else limit):
                         reason = f'Move {i+1} bites {label} by {amount:.4f} mm.'
+                        if half_hits is not None and label == 'part' and p['role'] in ('cavity', 'core'):
+                            half_hits[p['name']] = (path, obstacle, d, length)
                         break
                 if reason:
                     break
                 position += direction*mm
+            graze = self.half_notes.get(p['name'])
             if reason:
                 failures[p['name']] = reason
                 if quick and local:
                     continue
-                stationary(p['solid'],reason,[])
-            else:
-                info = {k:v for k,v in p.items() if k not in ('solid','moves')}
-                pieces.append(dict(**info, solid=self.exported(p['solid'])[0], moves=moves))
+                if graze is None:
+                    stationary(p['solid'],reason,[])
+                    continue
+                fixed.append((p['name'], exact))
+                moves = []
+            info = {k:v for k,v in p.items() if k not in ('solid','moves')}
+            if graze is not None:
+                if reason:
+                    info.update(proof='unproved', note=f'{graze} The rest of the half is unproved. {reason}')
+                else:
+                    info['note'] = graze + ' The rest of the half clears in the current partition.'
+            pieces.append(dict(**info, solid=self.exported(p['solid'])[0], moves=moves))
         if not quick:
             failures.update(self.together(numbered, failures, far))
         return dict(part=part_mesh,block=block_mesh,pull=self.pull,pieces=pieces,caught=caught,
                     decisions=self.rows.copy()), failures
+
+    def isolate_graze(self, name, witness):
+        """Trace the swept overlap to its original steel and prove the replacement partition in STL coordinates."""
+        path, part, direction, length = witness
+        hit = path ^ part
+        if hit.is_empty():
+            return None
+        bits = [s for s in hit.decompose() if s.volume() > 0]
+        dust = [s for s in bits if s.volume() < strict.MIN_SLIVER]
+        dust_volume = sum(s.volume() for s in dust)
+        blocking = []
+        deepest = 0.0
+        cap = 1.0
+        for s in bits:
+            bite = solids.thickness(s)
+            if s.volume() >= strict.MIN_SLIVER:
+                bite = max(bite, reach(s, part, cap), reach(s, path, cap))
+            if bite > strict.OPENING_LIMIT:
+                blocking.append(s)
+                deepest = max(deepest, bite)
+            elif dust_volume > strict.SLIVER_TOTAL and s.volume() < strict.MIN_SLIVER:
+                blocking.append(s)
+        if not blocking:
+            return None
+        mold = self.m
+        half = getattr(mold, name)
+        source = half ^ sweep(turned(union(blocking), mold.R), -direction, length)
+        # A localized graze can hold a small fraction of a half.
+        if not 0 < source.volume() <= 0.01 * half.volume():
+            return None
+        if deepest > strict.OPENING_LIMIT:
+            amount = f'{deepest:.4f} mm' if deepest < cap else f'at least {cap:g} mm'
+            origin = f'The {name} grazes the part by {amount} here.'
+        else:
+            origin = f'The {name} grazes the part here in many thin slivers ({dust_volume:.4f} mm3 swept overlap).'
+        new = copy(self)
+        new.m = copy(mold)
+        setattr(new.m, name, half - source)
+        new.lumps = self.lumps + [source]
+        new.notes = dict(self.notes)
+        new.notes[source] = origin
+        new.half_notes = dict(self.half_notes)
+        new.half_notes[name] = origin
+        try:
+            result, failures = new.snapshot()
+        except (ValueError, m.ManifoldError):
+            new = copy(self)
+            new.half_notes = dict(self.half_notes)
+            new.half_notes[name] = origin + ' The split could not be exported as closed steel.'
+            result, failures = new.snapshot()
+        return new, result, failures
 
     def together(self, numbered, failures, far):
         """Pieces with the same step move at the same time: each of their moves starts and ends together, the
@@ -1080,30 +1145,48 @@ class Partition:
 def initial(tri,pull,deadline,checkpoint):
     """The two halves and the caught steel, proved. Returns (state, result)."""
     state = Partition(tri,pull,deadline)
-    result,failures = state.snapshot()
-    state.failed_halves = set(failures)
-    checkpoint(state,result,0)
+    hits = {}
+    result,failures = state.snapshot(half_hits=hits)
+    if 'cavity' in hits and 0 < state.m.fin_dust <= state.m.dust_budget and not state.m.late():
+        # A thin fin can cross deep into a rib. Try the cavity without its tessellation dust first.
+        repair = copy(state)
+        repair.m = copy(state.m)
+        repair.m.cavity = state.m.bare_cavity
+        repair.m.omitted_dust = state.m.fin_dust
+        repair_hits = {}
+        repaired, remaining = repair.snapshot(half_hits=repair_hits)
+        if 'cavity' not in remaining and set(remaining) < set(failures):
+            state, result, failures = repair, repaired, remaining
+            hits = repair_hits
     if failures and not state.m.late():
         # A nearly parallel sheet can produce a different boundary after STL
         # rounding. Recut the shadows as individual triangular prisms.
         repair = copy(state)
         repair.m = copy(state.m)
         repair.lumps = repair.m.halves(solids.sweep)
-        repaired, remaining = repair.snapshot()
+        repair_hits = {}
+        repaired, remaining = repair.snapshot(half_hits=repair_hits)
         if len(remaining) < len(failures):
             state, result = repair, repaired
-            state.failed_halves = set(remaining)
             failures = remaining
-            checkpoint(state,result,0)
-    if failures:
+            hits = repair_hits
+    for label, witness in hits.items():
+        if label in failures and not state.m.late():
+            fixed = state.isolate_graze(label, witness)
+            if fixed is not None:
+                state, result, failures = fixed
+    blocked = set(failures) - state.half_notes.keys()
+    state.failed_halves = set(failures) - blocked
+    if blocked:
         for label, note in failures.items():
+            if label not in blocked:
+                continue
             steel = getattr(state.m,label)
             state.lumps.append(steel)
             state.notes[steel] = note
             setattr(state.m,label,m.Manifold())
-        state.failed_halves.clear()
         result,_ = state.snapshot()
-        checkpoint(state,result,0)
+    checkpoint(state,result,0)
     return state,result
 
 
@@ -1253,7 +1336,9 @@ def guessed(state, result, checkpoint, box):
                 why = f'{tried[s]} Then the time budget stopped the guess ({done})'
             else:
                 why = f'The time budget stopped the guess before it found a proved way for this steel ({done})'
-            result['caught'][i]['note'] = f'{why}. A longer budget, or another run, may free more of it.'
+            earlier = state.notes.get(s)
+            note = f'{why}. A longer budget, or another run, may free more of it.'
+            result['caught'][i]['note'] = f'{earlier} {note}' if earlier else note
         checkpoint(state, result)
 
     cost = [None]                # seconds the last full proof took; the first piece found is proved at once to learn it
@@ -1372,8 +1457,9 @@ def find_ways(state, result, checkpoint, box, lump=None, full_proof=False):
             break
     for i, s in enumerate(state.lumps):
         if not ways[s]:
-            if blocked.get(s) or s in state.notes:
-                result['caught'][i]['note'] = blocked.get(s) or state.notes[s]
+            why = ' '.join(note for note in (state.notes.get(s), blocked.get(s)) if note)
+            if why:
+                result['caught'][i]['note'] = why
             elif not complete:
                 result['caught'][i]['note'] += ' ' + UNWORKED
     if state.m.late():

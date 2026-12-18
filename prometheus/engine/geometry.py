@@ -6,6 +6,7 @@ import manifold3d as m
 import numpy as np
 
 from swarm.judge.solids import TAU, from_triangles, thickness
+from swarm.judge.strict import FILL_LIMIT
 from .directions import candidates, spread
 from .sheets import arrays, shells, sweep
 
@@ -41,16 +42,17 @@ def lumps_of(solid, least=TAU):
     """Connected lumps of a solid, biggest first, dust dropped."""
     if solid.is_empty():
         return []
-    found = [(v, build()) for v, a, build in shells(solid) if v > 0 and a > 0 and 2 * v / a >= least]
-    if any(c.status() != m.Error.NoError for _, c in found):
-        found = [(c.volume(), c) for c in solid.decompose() if c.volume() > 0 and thickness(c) >= least]
+    candidates = [(v, build()) for v, a, build in shells(solid) if v > 0 and a > 0 and 2 * v / a >= least]
+    if any(c.status() != m.Error.NoError for _, c in candidates):
+        candidates = [(c.volume(), c) for c in solid.decompose()]
+    # The signed mesh sum can overestimate near-zero shells, especially on tilted parts.
+    found = [(v, c) for v, c in candidates if c.volume() > 0 and thickness(c) >= least]
     return [c for _, c in sorted(found, key=lambda vc: -vc[0])]
 
 
 def slight(dust, limit=TOL):
-    """The bits of `dust` (steel thinner than a lump) that a half may carry along the pull: those whose shadow
-    along Z is no thicker than `limit` (2 x area / perimeter), since the bite of a bit swept along Z is no thicker
-    than its shadow. On the round walls measured every such bit bit no deeper than its shadow."""
+    """Select possible carriers for dust by mean projected thickness. The opening proof still checks them:
+    a narrow projection can cross far into the part, and many thin intersections can add up."""
     keep = []
     if dust.is_empty():
         return dust
@@ -175,6 +177,14 @@ class Mold:
         self.deadline = deadline
 
     # ---- 1. the two halves and what is caught between them
+    def keep_dust(self, dust):
+        """Use the fin-free cavity's remaining dust allowance when cutting a side piece."""
+        volume = max(0.0, dust.volume())
+        if self.omitted_dust and self.omitted_dust + volume <= self.dust_budget:
+            self.omitted_dust += volume
+            return m.Manifold()
+        return slight(dust)
+
     def halves(self, sweep_part=sweep):
         reach = 2 * self.height
         above = sweep_part(self.part, UP, reach)         # the part and everything over it
@@ -186,10 +196,13 @@ class Mold:
         self.cavity = self.block - (self.core + both)
         rest = both - self.part
         lumps = lumps_of(rest)
-        # Steel between the part and the halves thinner than dust (micrometre slivers along curved walls, where
-        # the faceted wall leans a hair over itself) is not a lump: the slivers the cavity can carry go with it
-        # rather than vanish. Dropping them lost about 2 mm3 on a 44 mm ring, the judge's whole fill allowance.
-        self.cavity = self.cavity + slight(rest - union(lumps))
+        self.omitted_dust = 0.0
+        self.dust_budget = 0.25 * FILL_LIMIT * self.block.volume()
+        dust = rest - union(lumps)
+        fins = slight(dust)
+        self.bare_cavity = self.cavity
+        self.fin_dust = dust.volume() if not fins.is_empty() else 0.0
+        self.cavity = self.cavity + fins
         return lumps
 
     # ---- 2. to 6. free the lumps
