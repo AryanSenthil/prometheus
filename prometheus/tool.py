@@ -205,11 +205,11 @@ def ensure_app(port):
     raise SystemExit(f'The app did not start on port {port}; see {log}.')
 
 
-def take_mcp(source):
-    """Put the prometheus entry of another .mcp.json (the copy's own, written by its start file) into the one beside
-    the prometheus folder, keeping every other server and setting there. Used by ./run start in a checkout."""
-    entry = json.loads(Path(source).read_text(encoding='utf-8'))['mcpServers']['prometheus']
-    target = HERE.parent / '.mcp.json'
+def put_mcp_entry(target, entry):
+    """Add or update the prometheus entry of the .mcp.json at target, keeping every other server and setting there.
+    A file that is not valid JSON is copied aside first. One rule for ./run start in a checkout and for the shared
+    folder's start files (prometheus/package/launch.py calls this)."""
+    target = Path(target)
     doc = {}
     if target.is_file():
         try:
@@ -227,6 +227,13 @@ def take_mcp(source):
     servers['prometheus'] = entry
     doc['mcpServers'] = servers
     target.write_text(json.dumps(doc, indent=2) + '\n', encoding='utf-8')
+
+
+def take_mcp(source):
+    """Put the prometheus entry of another .mcp.json (the copy's own, written by its start file) into the one beside
+    the prometheus folder, keeping every other server and setting there. Used by ./run start in a checkout."""
+    entry = json.loads(Path(source).read_text(encoding='utf-8'))['mcpServers']['prometheus']
+    put_mcp_entry(HERE.parent / '.mcp.json', entry)
 
 
 def main(argv):

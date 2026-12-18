@@ -132,3 +132,56 @@ The account-name scan found 0. These numbers will change when `dist\` is rebuilt
 Self-check after the fixes: `run.py quick --port 8782` gave 30/31. The one failure was engine-ways-deferred, the
 timing-sensitive check ("box odd pull: ways() status is partial"). Run alone it failed twice, then passed
 ("quick: 1/1 checks passed in 21.1 s"). No engine or app file changed in this job.
+
+## After the join (build/pack at 23af538, with the comment and setup jobs)
+
+Changed:
+- `prometheus/package/make.py` copies `setup.ps1`, `setup.bat`, `setup.sh`, `run.cmd` and `run` to the top of the
+  folder (`.bat` and `.cmd` with Windows line endings there). The root `CLAUDE.md` ships as before. After each build
+  it writes `bytes` and `sha256` into `prometheus/package/release.json` and keeps `url`. That file is not in the zip.
+- `prometheus/package/launch.py`: when this folder's window is already up, `Start Prometheus.bat` and `./run start`
+  change nothing in it: "Prometheus is already running on port N." / "Nothing in it was changed." The box and end cap
+  files still open their session. `.mcp.json` is now merged through the same code `./run start` uses in a checkout.
+- `prometheus/tool.py`: `take_mcp` split so that `put_mcp_entry(target, entry)` is the one rule. It adds or updates
+  only the `prometheus` entry, keeps other servers and keys, and copies a file that is not valid JSON aside first.
+- `prometheus/package/feedback.py`: leaves out the comment tool's own `.last-number` counter, and names key C.
+- `READ ME FIRST.txt`: "(or the key C)". `CLAUDE.md` (the setup job's file) was not changed: every line of it held
+  in both routes below.
+
+Proved with PATH cut to Windows' folders, no PYTHON* variables, in scratch folders named `zip route` and `repo route`:
+- **A, the zip.**
+  - `setup.bat -Check` in a fresh unzip: "missing the tools connection ... Not ready. Run ./setup.bat to connect
+    Claude Code to the app; it fetches nothing."
+  - `Start Prometheus.bat 8781`: demo, `view` answered at 16.4 s. Window title "assembly.step · Prometheus beta v1.2".
+  - POST `/tool/comment`: "Comment 1 saved with a picture."; `feedback\` holds `C-001.md`, `C-001.jpg`,
+    `.last-number`. The note (text, who, what was on screen, build) and the picture (the demo, with the Comment pill)
+    were looked at.
+  - `Send feedback.bat`: a zip holding `feedback/C-001.md` and `feedback/C-001.jpg`.
+  - `./run where` and `./run caught` from PowerShell and from Git Bash: exit 0.
+  - `setup.bat -Check` then: "Ready.".
+  - With the box opened through the tool, a second `Start Prometheus.bat`: "Nothing in it was changed." The title
+    stayed "skew-sliders.step · Prometheus beta v1.2" and the decisions were the same.
+  - `.mcp.json` with another server and a key: both kept. A broken `.mcp.json`: copied aside as
+    `.mcp.json.broken-<time>`, then written new.
+- **B, the repository**, a fresh clone with the uncommitted files copied in:
+  - `-Check`: "Not ready. Run ./setup.bat to get the ready-built ...".
+  - `-Zip <dist zip> -ProofPort 8781`: the SHA-256 matched; ends "Ready.".
+  - `./run start 8782 none`.
+  - `./run open_file` on `my parts\end cap copy.step`: "Opened end cap copy.step: 1 part".
+  - `set_pull direction=0,0,1`: "10 lumps caught".
+  - `caught`: "10 of 10 have a proved way out".
+  - `comment`: "Comment 1 saved with a picture."
+  - `picture`: looked at; the end cap copy with 10 issues.
+  - `./run feedback` (Git Bash): made its zip.
+  - `./run start` again: "Nothing in it was changed."; `decisions` still "end-cap-copy ... 1 decision".
+  - `-Check`: Ready, port 8782.
+- **C.**
+  - Name scan of the folder (2,400 files) and of every zip entry: 0.
+  - Two builds: the same folder hash and the same zip, 119,829,114 bytes, SHA-256
+    `3efef09c21003ae840f5fbea8436932ba1d84d67f9dd32aee0d9adea6ba7a936`.
+  - Quick self-check: "quick: 32/32 checks passed in 152.6 s".
+  - Nothing left running; 8781 and 8782 free.
+
+Not checked: `setup -Check` says "Ready." in the shared folder only once a start file (or `./setup.bat`) has written
+`.mcp.json`; a fresh unzip says what to run. Not tried: a real Claude Code session in either folder, Explorer opening
+the feedback zip, a second PC, the default port 8765.

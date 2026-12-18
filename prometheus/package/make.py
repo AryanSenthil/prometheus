@@ -43,7 +43,10 @@ SERVER_DIRS = ['engine', 'window', 'demo']
 SERVER_SKIP = ['__pycache__', '*.pyc', 'app-runs', 'app-choices', 'sessions', '*.log', 'make_*.py', 'build.cmd', 'steps.md', 'cache']
 PACKAGE_FILES = ['launch.py', 'feedback.py']
 # the engine borrows the judge's solid tools from the repository's swarm\judge (manifold3d sweeps and thickness)
-REPO_FILES = ['swarm/judge/solids.py', 'swarm/judge/strict.py']      # prometheus\package\ in the folder: the start files' helpers
+REPO_FILES = ['swarm/judge/solids.py', 'swarm/judge/strict.py']
+# the repository's setup and run doors, at the top of the folder too, so every line of CLAUDE.md works there
+# (.bat and .cmd get Windows line endings in the folder: cmd's labels are only reliable with them)
+TOP_FILES = ['setup.ps1', 'setup.bat', 'setup.sh', 'run.cmd', 'run']      # prometheus\package\ in the folder: the start files' helpers
 
 # the window's own files beside the exe; everything else in build\ (pdb, ilk, lib, logs, settings) stays out
 EXE_KEEP = ['Prometheus.exe', '*.dll']
@@ -301,6 +304,11 @@ def add_python(base, site):
 
 
 def add_texts():
+    for name in TOP_FILES:
+        data = (ROOT / name).read_bytes()
+        if name.endswith(('.bat', '.cmd')):
+            data = data.replace(b'\r\n', b'\n').replace(b'\n', b'\r\n')
+        (OUT / name).write_bytes(data)
     for name, lines in START.items():
         (OUT / name).write_bytes(bat(lines).encode('ascii'))
     # the repository's own CLAUDE.md when it has one (written to read right in a checkout and here); else this folder's
@@ -478,6 +486,12 @@ def main(argv):
     data = target.read_bytes()
     release = dict(name=NAME, zip=target.name, bytes=len(data), sha256=hashlib.sha256(data).hexdigest())
     (DIST / 'release.json').write_text(json.dumps(release, indent=2) + '\n', encoding='utf-8')
+    # the checkout's own record of the zip, which setup checks: bytes and sha256 follow each build, url is kept
+    known = SRC / 'package' / 'release.json'
+    if known.is_file():
+        record = json.loads(known.read_text(encoding='utf-8'))
+        record.update(name=NAME, zip=target.name, bytes=len(data), sha256=release['sha256'])
+        known.write_text(json.dumps(record, indent=2) + '\n', encoding='utf-8')
     say(f'Zip:    {target}, {size_mb(target):.0f} MB, sha256 {release["sha256"]} ({DIST / 'release.json'}).')
 
 

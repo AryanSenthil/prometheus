@@ -157,11 +157,12 @@ def pick_port(asked):
 
 
 def write_mcp(port):
-    """.mcp.json for Claude Code: this folder's Python and door, on the port the window uses."""
-    entry = dict(mcpServers=dict(prometheus=dict(
-        command=Path(sys.executable).resolve().as_posix(),
-        args=['-B', (ROOT / 'prometheus' / 'mcp.py').as_posix(), '--port', str(port)])))
-    (ROOT / '.mcp.json').write_text(json.dumps(entry, indent=2) + '\n', encoding='utf-8')
+    """.mcp.json for Claude Code: this folder's Python and door, on the port the window uses. Only the prometheus
+    entry is added or updated; other servers and keys stay (the same code as ./run start in a checkout: tool.py)."""
+    sys.path.insert(0, str(ROOT / 'prometheus'))
+    from tool import put_mcp_entry
+    put_mcp_entry(ROOT / '.mcp.json', dict(command=Path(sys.executable).resolve().as_posix(),
+                                           args=['-B', (ROOT / 'prometheus' / 'mcp.py').as_posix(), '--port', str(port)]))
 
 
 def main(argv):
@@ -182,6 +183,9 @@ def main(argv):
     port, running = pick_port(asked)
     if running:
         say(f'Prometheus is already running on port {port}.')
+        if which == 'demo':
+            # Start Prometheus.bat and ./run start leave what is open alone; the box and the end cap were asked for
+            nothing = True
     else:
         say(f'Starting Prometheus on port {port} ...')
         flags = 0x00000008 | 0x00000200                  # DETACHED_PROCESS, CREATE_NEW_PROCESS_GROUP
@@ -198,7 +202,9 @@ def main(argv):
                                  f'Its words are in {EXE.parent / f"helper-{port}.log"}.')
             time.sleep(0.3)
     write_mcp(port)
-    if nothing:
+    if nothing and running:
+        say('Nothing in it was changed.')
+    elif nothing:
         say('Prometheus is open with nothing in it.')
     else:
         say(f'Opening {title} ...')
