@@ -46,16 +46,35 @@ struct Lump {
     std::string meshUrl;
     std::shared_ptr<MeshData> mesh;
     occ::handle<AIS_InteractiveObject> prs;
+    // a lump of the quick draft (a part's "draft" block in mold.json, status "draft"): approximate, not proved.
+    // Drawn as caught steel marked draft (NEXT.md, the colour rules); its proposed move never goes into `ways`.
+    bool draft = false;
+    int number = 0;                        // the balloon number n: the same in the card, the pictures and here
+    std::string label;                     // the draft's own name for it ("snap ledge"); `name` is "draft <n>"
+    std::string feature;                   // the draft's plain words for the feature, or ""
+    std::string action;                    // the proposed move: "slider", "lifter", or "" (none)
+    V3 actionDir{0, 0, 0};
+    double frees = -1;                     // the share of the lump the proposed move frees, 0..1 (-1 not given)
+    bool boxed = false;                    // no mesh came with it: a cube of its volume at its point stands in
+    bool noWay() const { return ways.empty() && !draft; }   // the darker red: the exact engine found no way out
 };
 
 struct Part {
     std::string name;
     bool built = false, hasPull = false;
     V3 pull{0, 0, 1};
+    // the quick draft: draftStatus is its block's status ("draft", "checked", "stale"; "" when there is none). It is
+    // drawn (draft set, its lumps in `caught` with Lump::draft) only while "draft" and no exact result is drawn. Its
+    // pull is a proposal, never the decided pull: hasPull stays as it was.
+    std::string draftStatus;
+    bool draft = false, hasDraftPull = false;
+    V3 draftPull{0, 0, 1};
+    double draftGrid = 0;                  // the grid the draft was measured on, in mm (0: not given)
     int solid = -1;                        // its solid in the STEP file (the engine's numbering)
     std::vector<Piece> pieces;
     std::vector<Lump> caught;
     json score;
+    std::string checking, checkingStage;   // its exact build is still going on (or ended unproved): words; empty when not
     std::string bodyUrl;                   // the part's own triangles, if the STEP file cannot be read here
     std::shared_ptr<MeshData> body;
     std::vector<std::array<int, 2>> faceRuns;   // engine face number -> [first triangle, count] in its triangles

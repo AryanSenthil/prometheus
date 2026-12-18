@@ -11,6 +11,7 @@
 #include <cstring>
 #include <filesystem>
 #include <mutex>
+#include <set>
 
 namespace fs = std::filesystem;
 
@@ -112,6 +113,78 @@ static V3 vec(const json& j, V3 fallback) {
     return {j[0].get<double>(), j[1].get<double>(), j[2].get<double>()};
 }
 
+// vec for the draft's numbers: anything that is not three numbers gives the fallback
+static V3 vecSafe(const json& j, V3 fallback) {
+    if (!j.is_array() || j.size() < 3 || !j[0].is_number() || !j[1].is_number() || !j[2].is_number()) return fallback;
+    return vec(j, fallback);
+}
+
+// a draft lump that came without a mesh (or whose mesh could not be fetched): a cube of its volume at its point
+static std::shared_ptr<MeshData> cubeAt(const V3& c, double mm3) {
+    double h = std::max(1.0, std::cbrt(std::max(mm3, 0.0))) / 2;
+    auto m = std::make_shared<MeshData>();
+    static const int quads[6][4] = {{0, 2, 3, 1}, {4, 5, 7, 6}, {0, 1, 5, 4}, {2, 6, 7, 3}, {0, 4, 6, 2}, {1, 3, 7, 5}};
+    auto corner = [&](int i) { return V3{c[0] + ((i & 1) ? h : -h), c[1] + ((i & 2) ? h : -h), c[2] + ((i & 4) ? h : -h)}; };
+    for (auto& q : quads)                                   // each face's corners go round it outward
+        for (int t = 0; t < 2; ++t) {
+            int v[3] = {q[0], q[1 + t], q[2 + t]};
+            for (int k : v) { V3 p = corner(k); for (int a = 0; a < 3; ++a) m->tri.push_back((float)p[a]); }
+        }
+    m->nT = m->tri.size() / 9;
+    m->lo = {c[0] - h, c[1] - h, c[2] - h};
+    m->hi = {c[0] + h, c[1] + h, c[2] + h};
+    return m;
+}
+
+// the part's quick draft (contract section 2): its "draft" block on the file_parts entry, else on its parts entry.
+// Drawn only while its status is "draft" and no exact caught steel is drawn for the part: a part with no exact build,
+// or one whose exact build is still being checked. "checked" and "stale" drafts are read for the report only.
+static void readDraft(httplib::Client& c, Part& p, const json* fp, const json* mp, std::vector<std::string>& problems) {
+    const json* d = nullptr;
+    if (fp && fp->contains("draft") && (*fp)["draft"].is_object()) d = &(*fp)["draft"];
+    else if (mp && mp->contains("draft") && (*mp)["draft"].is_object()) d = &(*mp)["draft"];
+    if (!d) return;
+    p.draftStatus = (*d).contains("status") && (*d)["status"].is_string() ? (*d)["status"].get<std::string>() : std::string("draft");
+    if (p.draftStatus != "draft" || (mp && p.checking.empty())) return;
+    p.draft = true;
+    V3 pl = vecSafe(d->contains("pull") ? (*d)["pull"] : json(), {0, 0, 0});
+    p.hasDraftPull = dot3(pl, pl) > 1e-12;
+    p.draftPull = p.hasDraftPull ? unit3(pl) : V3{0, 0, 1};
+    p.draftGrid = d->contains("grid_mm") && (*d)["grid_mm"].is_number() ? (*d)["grid_mm"].get<double>() : 0.0;
+    if (!d->contains("lumps") || !(*d)["lumps"].is_array()) return;
+    std::set<int> used;
+    int i = 0;
+    for (auto& q : (*d)["lumps"]) {
+        if (!q.is_object()) continue;
+        ++i;
+        Lump l;
+        l.draft = true;
+        l.number = q.contains("n") && q["n"].is_number_integer() ? q["n"].get<int>() : i;
+        while (l.number < 1 || used.count(l.number)) ++l.number;      // the balloon number must say one lump
+        used.insert(l.number);
+        l.name = "draft " + std::to_string(l.number);                  // one name per lump (the draft's may repeat)
+        l.label = q.contains("name") && q["name"].is_string() ? q["name"].get<std::string>() : std::string();
+        l.feature = q.contains("feature") && q["feature"].is_string() ? q["feature"].get<std::string>() : std::string();
+        l.note = l.feature;
+        V3 at = vecSafe(q.contains("at") ? q["at"] : json(), {1e300, 0, 0});
+        if (at[0] < 1e299) l.at = json::array({at[0], at[1], at[2]});
+        l.mm3 = q.contains("mm3") && q["mm3"].is_number() ? std::max(0.0, q["mm3"].get<double>()) : 0.0;
+        if (q.contains("action") && q["action"].is_object()) {
+            const json& a = q["action"];
+            std::string kind = a.contains("kind") && a["kind"].is_string() ? a["kind"].get<std::string>() : std::string();
+            V3 dir = vecSafe(a.contains("dir") ? a["dir"] : json(), {0, 0, 0});
+            if (!kind.empty() && kind != "none" && dot3(dir, dir) > 1e-12) { l.action = kind; l.actionDir = unit3(dir); }
+            if (a.contains("frees") && a["frees"].is_number()) l.frees = std::clamp(a["frees"].get<double>(), 0.0, 1.0);
+            else if (a.contains("frees") && a["frees"].is_boolean()) l.frees = a["frees"].get<bool>() ? 1.0 : 0.0;
+        }
+        l.meshUrl = q.contains("mesh") && q["mesh"].is_string() ? q["mesh"].get<std::string>() : std::string();
+        l.mesh = getMesh(c, l.meshUrl, problems);
+        if (!l.mesh && at[0] < 1e299) { l.mesh = cubeAt(at, l.mm3); l.boxed = true; }
+        if (!l.mesh) { problems.push_back("draft lump " + std::to_string(l.number) + " of " + p.name + " has no point and no mesh"); continue; }
+        p.caught.push_back(std::move(l));
+    }
+}
+
 static void grow(V3& lo, V3& hi, const V3& a, const V3& b, const V3& off) {
     for (int k = 0; k < 3; ++k) { lo[k] = std::min(lo[k], a[k] + off[k]); hi[k] = std::max(hi[k], b[k] + off[k]); }
 }
@@ -197,6 +270,10 @@ std::unique_ptr<Result> fetchResult(httplib::Client& c, const std::string& versi
                 if (!num.empty() && num.find_first_not_of("0123456789") == std::string::npos) p.solid = std::stoi(num);
             }
         }
+        if (fp && fp->contains("checking") && (*fp)["checking"].is_object()) {
+            p.checking = (*fp)["checking"].value("words", std::string("the exact build is still going on"));
+            p.checkingStage = (*fp)["checking"].value("stage", std::string());
+        }
         if (fp && fp->contains("faces"))
             for (auto& run : (*fp)["faces"]) if (run.is_array() && run.size() >= 2) p.faceRuns.push_back({run[0].get<int>(), run[1].get<int>()});
         p.body = getMesh(c, p.bodyUrl, res->problems);
@@ -229,7 +306,8 @@ std::unique_ptr<Result> fetchResult(httplib::Client& c, const std::string& versi
                 p.pieces.push_back(std::move(piece));
             }
             int i = 0;
-            if (mp->contains("caught")) for (auto& q : (*mp)["caught"]) {
+            // red means caught: steel of a build still being checked is never drawn as caught
+            if (p.checking.empty() && mp->contains("caught")) for (auto& q : (*mp)["caught"]) {
                 Lump l;
                 l.name = q.value("name", "caught-" + std::to_string(++i));
                 l.note = q.value("note", std::string());
@@ -242,6 +320,7 @@ std::unique_ptr<Result> fetchResult(httplib::Client& c, const std::string& versi
                 p.caught.push_back(std::move(l));
             }
         }
+        readDraft(c, p, fp, mp, res->problems);
         // what fit frames: the closed mold, and the two halves at full travel (side pieces may leave the frame)
         V3 lo{1e300, 1e300, 1e300}, hi{-1e300, -1e300, -1e300}, zero{0, 0, 0};
         if (p.body) grow(lo, hi, p.body->lo, p.body->hi, zero);

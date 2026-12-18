@@ -64,7 +64,7 @@ void Scene::makeObjects(Part& p, int index) {
     for (size_t i = 0; i < p.caught.size(); ++i) {
         Lump& l = p.caught[i];
         if (!l.mesh) continue;
-        l.prs = new MeshPrs(l.mesh, hexColour(roleHex(l.ways.empty() ? "caught-no-way" : "caught", 0)), edge);
+        l.prs = new MeshPrs(l.mesh, hexColour(roleHex(l.noWay() ? "caught-no-way" : "caught", 0)), edge);
         refs_[l.prs.get()] = BodyRef{index, 2, (int)i};
     }
 }
@@ -243,6 +243,16 @@ static bool faceNormal(const TopoDS_Face& f, const gp_Pnt& at, V3& n) {
     return true;
 }
 
+// what a click on a lump says: caught steel, or a draft lump the exact engine has not checked
+std::string draftWords(const Lump& c) {
+    if (!c.draft) return c.name + " is caught" + (c.note.empty() ? "." : ": " + c.note);
+    std::string what = !c.feature.empty() ? c.feature : c.label;
+    std::string t = "Draft " + std::to_string(c.number) + (what.empty() ? std::string() : " (" + what + ")") +
+                    " is caught steel in the quick draft, not proved";
+    if (!c.action.empty()) t += "; it proposes a " + c.action;
+    return t + ".";
+}
+
 json Scene::click(int x, int y, bool keep) {
     State& S = app_.state;
     auto& ctx = app_.viewer->ctx;
@@ -312,6 +322,11 @@ json Scene::click(int x, int y, bool keep) {
     json rec{{"seq", ++S.clickSeq}, {"part", p.name}, {"kind", kind}, {"name", name(b)}, {"point", round3(point, 4)},
              {"normal", round3(normal, 5)}, {"face", face >= 0 ? json(face) : json(nullptr)}, {"tri", tri}, {"onCut", false},
              {"opening", S.opening}};
+    if (b.kind == 2 && p.caught[b.index].draft) {          // a lump of the quick draft: its balloon number and name
+        rec["draft"] = true;
+        rec["n"] = p.caught[b.index].number;
+        rec["draft_name"] = p.caught[b.index].label;
+    }
     if (b.kind == 0) {
         // a click on the part marks the face (Shift or Ctrl adds); a click on a marked face takes the mark off
         bool had = false;
@@ -330,7 +345,7 @@ json Scene::click(int x, int y, bool keep) {
         std::string n = name(b);
         highlight(S.highlighted == n ? std::string() : n);
         if (!S.highlighted.empty()) {
-            if (b.kind == 2) app_.say(n + " is caught" + (p.caught[b.index].note.empty() ? "." : ": " + p.caught[b.index].note));
+            if (b.kind == 2) app_.say(draftWords(p.caught[b.index]));
             else app_.say(n + " goes " + movesText(p.pieces[b.index]) + ".");
         }
     }

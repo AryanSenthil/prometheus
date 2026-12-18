@@ -34,4 +34,5 @@ private:
     std::map<const Standard_Transient*, BodyRef> refs_;
 };
 
+std::string draftWords(const Lump& c);                      // what a click on a lump says (draft or caught)
 const char* roleHex(const std::string& role, int slot);    // the approved colours

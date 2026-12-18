@@ -137,6 +137,27 @@ public:
         }
         app.report["caught"]["colours"] = colours;
         app.report["caught"]["install_ms"] = std::round((nowSeconds() - t0) * 10000) / 10;
+        // every part's draft block as read (drawn only while "draft" and no exact caught steel is drawn), for checks
+        json drafts = json::array();
+        for (size_t pi = 0; pi < S.parts.size(); ++pi) {
+            Part& p = S.parts[pi];
+            if (p.draftStatus.empty()) continue;
+            json lumps = json::array();
+            int exact = 0;
+            for (size_t i = 0; i < p.caught.size(); ++i) {
+                Lump& c = p.caught[i];
+                if (!c.draft) { ++exact; continue; }
+                auto& sp = extra_[pi].stripes[i];
+                lumps.push_back({{"n", c.number}, {"name", c.label}, {"words", draftLabel(c, S.ways)}, {"mm3", c.mm3},
+                                 {"mesh", c.boxed ? "a cube of its volume (no mesh came)" : c.meshUrl}, {"triangles", c.mesh ? (int)c.mesh->nT : 0},
+                                 {"object", !c.prs.IsNull()}, {"stripes", sp.IsNull() ? 0 : (int)sp->triangles()},
+                                 {"proposed", c.action.empty() ? json() : json(c.action)}, {"dir", c.action.empty() ? json() : json(round3(c.actionDir, 4))}});
+            }
+            drafts.push_back({{"part", p.name}, {"status", p.draftStatus}, {"drawn", p.draft}, {"checking", p.checking.empty() ? json() : json(p.checking)},
+                              {"has_pull", p.hasPull}, {"draft_pull", p.hasDraftPull ? json(round3(p.draftPull, 4)) : json()},
+                              {"grid_mm", p.draftGrid}, {"exact_lumps", exact}, {"lumps", lumps}});
+        }
+        app.report["caught"]["drafts"] = drafts;
         auto& sh = S.caught.showing;
         if (sh.on && !findLump(app, sh.lump)) sh = CaughtState::Showing{};
         warmStripes(app);
@@ -334,6 +355,7 @@ public:
         if (!p || !S.shown) { S.caught.hover.clear(); return; }
         findHover(app);
         if (!S.section.on) drawIssueLines(app, *p, dl);
+        if (!S.section.on) drawDraftMoves(app, *p, dl);
         pinSpots(app, *p);
         if (logPins_ && !pins_.empty()) {                     // where the pins are, once per result (for click checks)
             logPins_ = false;
@@ -417,7 +439,7 @@ private:
         for (size_t i = 0; i < p.caught.size(); ++i) {
             Lump& c = p.caught[i];
             if (c.prs.IsNull()) continue;
-            Quantity_Color red = hexColour(c.ways.empty() ? "#7c1d18" : "#e5483f");
+            Quantity_Color red = hexColour(c.noWay() ? "#7c1d18" : "#e5483f");
             // the lump itself stays in the model's layer, so solid steel in front hides it as it hides anything.
             // The browser then draws caught steel again, fainter, wherever something hides it (pm-gl.js step 6b,
             // depth test reversed). OpenCASCADE has no reversed depth test for one object, so a faint copy sits in
@@ -453,16 +475,38 @@ private:
             std::vector<std::vector<float>> tris(p.caught.size());
             for (size_t t = 0; t < m.nT; ++t) {
                 int w = held.own[t];
-                if (w < 0) continue;
+                if (w < 0 || p.caught[w].draft) continue;            // a draft lump is striped itself (below)
                 const float* q = &m.tri[t * 9];
                 V3 n = unit3(cross3({q[3] - q[0], q[4] - q[1], q[5] - q[2]}, {q[6] - q[0], q[7] - q[1], q[8] - q[2]}));
                 for (int k = 0; k < 9; ++k) tris[w].push_back(q[k] + (float)(n[k % 3] * push));
             }
             for (size_t i = 0; i < p.caught.size(); ++i)
-                if (!tris[i].empty()) x.stripes[i] = new StripePrs(std::move(tris[i]), p.caught[i].ways.empty());
+                if (!tris[i].empty()) x.stripes[i] = new StripePrs(std::move(tris[i]), p.caught[i].noWay());
         }
-        // option B: what holds each lump along the pull
+        // the draft look (NEXT.md, the colour rules): a draft lump is only roughly where the steel is, so no face of
+        // the part is striped for it; its own mesh carries the caught stripes instead, over its faint red glass
+        for (size_t i = 0; i < p.caught.size(); ++i) {
+            Lump& c = p.caught[i];
+            if (!c.draft || !c.mesh || !c.mesh->nT) continue;
+            const MeshData& m = *c.mesh;
+            V3 d = sub3(m.hi, m.lo);
+            double push = std::max(1e-3, std::sqrt(dot3(d, d)) * 2e-3);
+            std::vector<float> t;
+            t.reserve(m.tri.size());
+            for (size_t k = 0; k < m.nT; ++k) {
+                const float* q = &m.tri[k * 9];
+                V3 n = unit3(cross3({q[3] - q[0], q[4] - q[1], q[5] - q[2]}, {q[6] - q[0], q[7] - q[1], q[8] - q[2]}));
+                for (int j = 0; j < 9; ++j) t.push_back(q[j] + (float)(n[j % 3] * push));
+            }
+            x.stripes[i] = new StripePrs(std::move(t), false);
+        }
+        // option B: what holds each lump along the pull. A draft with no decided pull: along the draft's proposed
+        // pull, lent to the part only for this (p.hasPull is never set from a draft)
+        bool lend = useDraftPull(p);
+        V3 kept = p.pull;
+        if (lend) { p.hasPull = true; p.pull = p.draftPull; }
         for (size_t i = 0; i < p.caught.size(); ++i) x.holds[i] = holds(p, p.caught[i]);
+        if (lend) { p.hasPull = false; p.pull = kept; }
     }
 
     // every look of the stripes drawn once, as an invisible speck, when the first result arrives: the GPU builds the
@@ -623,7 +667,7 @@ private:
     void drawIssueLines(App& app, Part& p, ImDrawList* dl) {
         State& S = app.state;
         size_t pi = (size_t)S.cur;
-        if (!p.hasPull || p.caught.empty() || pi >= extra_.size() || !extra_[pi].fits(p)) return;
+        if (!(p.hasPull || useDraftPull(p)) || p.caught.empty() || pi >= extra_.size() || !extra_[pi].fits(p)) return;
         auto& sh = S.caught.showing;
         bool agent = sh.on && sh.agent;
         if (!S.issues && !agent) return;
@@ -635,7 +679,7 @@ private:
             if (!S.issues && c.name != sh.lump) continue;
             bool on = lit == c.name, quiet = !lit.empty() && !on;
             ImVec2 cs = px(lumpAt(c));
-            const char* red = c.ways.empty() ? "#7c1d18" : "#e5483f";
+            const char* red = c.noWay() ? "#7c1d18" : "#e5483f";
             V3 ext = sub3(c.mesh->hi, c.mesh->lo);
             double sz = std::max({ext[0], ext[1], ext[2]}) * mmpx / s, k = clampd(0.55 + sz / 120, 0.6, 1);
             for (auto& x : extra_[pi].holds[i].dirs) {
@@ -677,6 +721,47 @@ private:
             }
         }
     }
+    // the quick draft's lumps have no decided pull; their lines go along the draft's own pull instead
+    static bool useDraftPull(const Part& p) { return !p.hasPull && p.draft && p.hasDraftPull; }
+
+    // the quick draft's proposed move for each lump: a thin dashed arrow from the lump's point along the move, in the
+    // colour the window already gives a proposal (a guessed piece's "proposed by the engine"), labelled with its kind.
+    // Never the green arrow of a proved way out, and never put in the lump's ways.
+    void drawDraftMoves(App& app, Part& p, ImDrawList* dl) {
+        State& S = app.state;
+        if (!S.issues || !p.draft) return;
+        std::string lit = focus(app);
+        float s = (float)s_;
+        double mmpx = pxPerMm();
+        json drawn = json::array();
+        for (auto& c : p.caught) {
+            if (!c.draft || c.action.empty() || app.scene->hidden(p, c.name)) continue;
+            bool on = lit == c.name, quiet = !lit.empty() && !on;
+            double op = on ? 1 : quiet ? 0.35 : 0.85;
+            double sz = 0;
+            if (c.mesh) { V3 ext = sub3(c.mesh->hi, c.mesh->lo); sz = std::max({ext[0], ext[1], ext[2]}) * mmpx / s; }
+            double k = clampd(0.55 + sz / 120, 0.6, 1);
+            ImVec2 a = px(lumpAt(c)), e = screenStep(a, c.actionDir, (c.action == "lifter" ? 44 : 58) * k * s);
+            float dx = e.x - a.x, dy = e.y - a.y, l = std::sqrt(dx * dx + dy * dy);
+            if (l < 8 * s) { drawn.push_back({{"lump", c.name}, {"drawn", false}, {"why", "points at the eye"}}); continue; }
+            float ux = dx / l, uy = dy / l;
+            ImU32 col = hexA("#b7791f", op), under = rgba(255, 255, 255, 0.8 * op);
+            dl->AddLine(a, e, under, 4 * s);
+            dashed(dl, a, ImVec2(e.x - ux * 3 * s, e.y - uy * 3 * s), col, 1.8f * s, 5 * s, 3 * s);
+            ImVec2 head[3] = {ImVec2(e.x - ux * 10 * s - uy * 5.5f * s, e.y - uy * 10 * s + ux * 5.5f * s), e,
+                              ImVec2(e.x - ux * 10 * s + uy * 5.5f * s, e.y - uy * 10 * s - ux * 5.5f * s)};
+            dl->AddPolyline(head, 3, under, 0, 4.5f * s);
+            dl->AddPolyline(head, 3, col, 0, 1.8f * s);
+            std::string t = c.action + "?";
+            if (S.ways) t = "proposed " + c.action + " " + dirText(c.actionDir);
+            ImVec2 ta(e.x + ux * 6 * s + (ux < -0.3f ? -textW(t, 11 * s, true) - 6 * s : 3 * s), e.y + uy * 6 * s - 7 * s);
+            outlinedText(dl, ta, t, hexA("#b7791f", std::max(op, 0.6)), 11 * s, true);
+            wayLabels_.push_back(Box{ta.x, ta.y, textW(t, 11 * s, true), 14 * s});
+            drawn.push_back({{"lump", c.name}, {"drawn", true}, {"from", {std::lround(a.x), std::lround(a.y)}}, {"to", {std::lround(e.x), std::lround(e.y)}}, {"label", t}});
+        }
+        if (!app.spinning) app.report["caught"]["draft_moves"] = drawn;
+    }
+
     void wayArrow(ImDrawList* dl, const std::vector<ImVec2>& pts, double k, double op) {
         float s = (float)s_;
         ImVec2 a = pts[pts.size() - 2], b = pts.back();
@@ -709,7 +794,7 @@ private:
             if (app.scene->hidden(p, c.name)) continue;
             ImVec2 a = px(lumpAt(c));
             bool isSmall = tiny(p, c);
-            pins_.push_back(Pin{a.x, a.y, (isSmall ? 6.5 : 9.5) * s_, c.name, isSmall, c.ways.empty(), issueNo(p, c)});
+            pins_.push_back(Pin{a.x, a.y, (isSmall ? 6.5 : 9.5) * s_, c.name, isSmall, c.noWay(), issueNo(p, c)});
         }
     }
     std::string pinAt(int x, int y) const {
@@ -750,9 +835,10 @@ private:
         if (li < 0) return;
         Lump& c = p->caught[li];
         app.scene->highlight(S.highlighted == c.name ? std::string() : c.name);
-        if (!S.highlighted.empty()) app.say(c.name + " is caught" + (c.note.empty() ? std::string(".") : ": " + c.note));
+        if (!S.highlighted.empty()) app.say(draftWords(c));
         json rec{{"seq", ++S.clickSeq}, {"part", p->name}, {"kind", "caught"}, {"name", c.name}, {"point", round3(lumpAt(c), 4)},
                  {"normal", {0, 0, 0}}, {"face", nullptr}, {"tri", -1}, {"onCut", false}, {"onPin", true}, {"opening", S.opening}};
+        if (c.draft) { rec["draft"] = true; rec["n"] = c.number; rec["draft_name"] = c.label; }
         S.lastClick = rec;
         app.bridge->post("/bridge/click", rec);
         app.scene->refresh();
@@ -772,7 +858,7 @@ private:
         std::string sel = S.highlighted, hov = S.caught.hover;
         auto& ctx = app.viewer->ctx;
         if (!p.prs.IsNull() && ctx->IsDisplayed(p.prs) && p.body) {
-            std::string t = p.name + (p.hasPull ? " \xC2\xB7 " + (S.ways ? "pull " + dirText(p.pull) : pullWords(p.pull)) : std::string());
+            std::string t = p.name + (p.hasPull ? " \xC2\xB7 " + (S.ways ? "pull " + dirText(p.pull) : pullWords(p.pull)) : p.draft ? std::string(" \xC2\xB7 draft") : std::string());
             list.push_back(T{(sel == p.name || hov == p.name) ? 0 : 3, t, px(meshCentre(*p.body)), hexColour("#59616b"), true, false});
         }
         for (size_t i = 0; i < p.pieces.size(); ++i) {
@@ -1003,10 +1089,24 @@ private:
         } else if (b == p.name) {
             lines.push_back({{b, ink, true}, {" part", dim}});
             lines.push_back({{p.hasPull ? (S.ways ? "pull " + dirText(p.pull) : pullWords(p.pull)) : "no pull yet", text}});
+            if (p.draft) {
+                if (p.hasDraftPull && !p.hasPull) lines.push_back({{"the draft proposes " + (S.ways ? "pull " + dirText(p.draftPull) : pullWords(p.draftPull)), hexA("#b7791f", 1)}});
+                lines.push_back({{std::to_string(p.caught.size()) + (p.caught.size() == 1 ? " lump" : " lumps") + " in the draft, not proved", dim}});
+            }
             if (p.body) anchor = meshCentre(*p.body);
         } else if (int li = lumpIndex(p, b); li >= 0) {
             Lump& c = p.caught[li];
             anchor = lumpAt(c);
+            if (c.draft) {
+                lines.push_back({{"Draft " + std::to_string(c.number), hexA("#e5483f", 1), true}, {" about " + mm3Text(c.mm3) + ", draft, not proved", dim}});
+                lines.push_back({{draftLabel(c, S.ways), text}});
+                if (!c.action.empty()) {
+                    V3 pl = p.hasPull ? p.pull : p.draftPull;
+                    std::string t = "proposed " + c.action + ", " + (S.ways ? dirText(c.actionDir) : dirWords(c.actionDir, pl, p.hasPull || p.hasDraftPull));
+                    if (c.frees >= 0) t += c.frees >= 0.995 ? std::string(", frees it") : ", frees about " + std::to_string((int)std::lround(c.frees * 100)) + "%";
+                    lines.push_back({{t, hexA("#b7791f", 1)}});
+                }
+            } else
             lines.push_back({{"Issue " + std::to_string(issueNo(p, c)), hexA("#e5483f", 1), true}, {" caught steel, " + mm3Text(c.mm3), dim}});
             if (!c.score.is_null()) {
                 json v = c.score.is_object() ? c.score.value("value", json()) : c.score;
@@ -1015,7 +1115,7 @@ private:
                     lines.push_back({{"demolding score ", text}, {std::to_string((int)std::lround(v.get<double>())), ink, true}, {" " + bandWord(band), dim}});
                 } else lines.push_back({{"demolding score: scoring\xE2\x80\xA6", dim}});
             }
-            if (S.ways) {
+            if (S.ways && !c.draft) {
                 if (c.ways.empty()) lines.push_back({{"no way out", hexA("#7c1d18", 1), true}});
                 else {
                     std::string w = "way out: ";
@@ -1024,14 +1124,15 @@ private:
                     lines.push_back({{w, hexA("#137a39", 1)}});
                 }
             }
-            if (p.hasPull && (size_t)S.cur < extra_.size() && extra_[S.cur].fits(p))
+            if ((p.hasPull || useDraftPull(p)) && (size_t)S.cur < extra_.size() && extra_[S.cur].fits(p))
                 for (auto& x : extra_[S.cur].holds[li].dirs) {
-                    std::string nm = x.sg > 0 ? "above, along the pull," : "below, against the pull,";
+                    bool dp = !p.hasPull;                  // along the draft's proposed pull
+                    std::string nm = x.sg > 0 ? (dp ? "above, along the draft pull," : "above, along the pull,") : (dp ? "below, against the draft pull," : "below, against the pull,");
                     std::string t = x.min >= 1e299 ? "nothing " + nm + " open to the block edge"
                                                    : "part " + nm + " in the way after " + fmt(x.min) + (x.max - x.min > 0.5 ? "\xE2\x80\x93" + fmt(x.max) : std::string()) + " mm";
                     lines.push_back({{t, dim}});
                 }
-            if (!c.note.empty() && (S.ways || !axisy(c.note))) noteText = c.note;
+            if (!c.draft && !c.note.empty() && (S.ways || !axisy(c.note))) noteText = c.note;
         } else {
             for (size_t i = 0; i < p.pieces.size(); ++i) {
                 Piece& q = p.pieces[i];
