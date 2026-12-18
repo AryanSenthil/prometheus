@@ -79,8 +79,12 @@ So that nobody spends a comment on these. The full list is in `prometheus\native
 
 ## How to leave a comment
 
-Easiest: tell Claude, "add a testing comment", and say it in your own words. Claude writes it below with the next
-number and takes a picture of the window if that helps. Or edit this file yourself.
+Easiest, in the app window: press **C** (or the **Comment** button at the top right, beside the home button), type
+what you did and what you saw, and Save. Or tell Claude, "add a comment", in your own words: Claude saves exactly
+what you said. Either way the comment is saved as `feedback\C-001.md` (the next free number) in the folder that
+holds the `prometheus` folder, with `C-001.jpg`, a picture of the window as it was, and a note of what was on screen
+(the file's name, the part, the timeline, the switches, the cut, the build). Nothing is sent anywhere: zip the
+`feedback` folder and send it back by hand. You can also edit this file yourself.
 
 One comment, one thing. Copy this and fill it in:
 

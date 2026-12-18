@@ -154,6 +154,21 @@ bar: transport (Home, arrows, Space plays, End), the Fusion-style timeline, the 
   the panels' own card. `state.panels.wayLump/wayIndex`: the way-out chip the cursor rests on (Ways on). The Section
   button's place in the bottom bar: `state.panels.sectionX/Y/W/H` (window pixels).
 - The panels draw with the frame buffer's sRGB conversion off (a draw-list callback), and back as it was after.
+- **Comment** (new here, not in the browser window): a pill left of the home button, key C. It opens a card: a box for
+  the comment, a name line (remembered as `name` in `build\prometheus-panels.json`), Save and Cancel (Ctrl+Enter
+  saves, Esc closes and keeps the draft). Save posts the words to the tool server's `comment` tool on its own thread
+  (`panels_comment.cpp`); the tool asks this window for its state and a picture, and the card is drawn see-through in
+  that one frame, so the picture never shows it. The card then says "Saved as comment N in the feedback folder" with
+  a link that opens `feedback\` beside the `prometheus` folder; with the tool server gone it says so and keeps the
+  words. While the card is open `io.WantCaptureKeyboard` is held true, so no key reaches the app's own keys.
+  Test settings: `--test panels.comment_out=FILE` (the card's events, each with the switches, cut, timeline, camera
+  and title, written as they happen), `--test panels.no_explorer=1` (the folder link is recorded, not opened), `--test panels.comment_prefill=FILE`
+  (the box starts with that UTF-8 text, to try the 4,000 character limit in any script). The box holds 4,000
+  characters of any script and says so when full. In a small window (down to 640 x 400) the box shrinks, the line
+  under the title goes and the card moves up, so Save and Cancel stay on screen.
+- The window's title is the build's name from `prometheus\VERSION` ("Prometheus beta v1.2"), with the STEP file's
+  name in front once one is open (from the session, or from `file` in `mold.json` when this window cannot read
+  the session); without that file it stays "Prometheus".
 - The core draws a frame only on events; the panels ask for the next one with `InvalidateRect` (WM_PAINT sets
   `App::dirty`) while something moves (play, a tooltip's wait, the globe fading after a turn).
 

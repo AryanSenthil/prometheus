@@ -1,10 +1,11 @@
 """Prometheus: the one long-running program.
 
-    python -B prometheus/app.py --port 8765 [--home <folder>]
+    python -B prometheus/app.py --port 8765 [--home <folder>] [--feedback <folder>]
 
 Listens on 127.0.0.1 only. Holds the session (the file, its parts, the list of decisions, the latest build of each
 part), keeps the engine imported so builds stay fast, serves the window from prometheus/window/, and answers tool
 calls at POST /tool/<name>. The window talks back through /bridge/*. The two doors (mcp.py, tool.py) forward here.
+Testers' comments are saved in feedback/ beside the prometheus folder (--feedback puts them elsewhere, for tests).
 
 A tool never decides. Every pull and every piece comes from a call that carries the engineer's direction.
 """
@@ -15,6 +16,7 @@ import hashlib
 import importlib
 import json
 import math
+import os
 import re
 import struct
 import sys
@@ -32,6 +34,8 @@ sys.path.insert(0, str(HERE.parent))
 BUDGET = 8.0                       # seconds, the engine's hard ceiling for one build
 NO_WINDOW = 'The window is not connected.'
 NO_WINDOW_DO = 'Open the window beside the chat, then ask again. Everything that does not need it still works.'
+FEEDBACK = HERE.parent / 'feedback'      # comments: beside the prometheus folder, in a checkout and in a shared copy
+COMMENT_MOST = 4000                      # characters in one comment
 
 
 class Refusal(Exception):
@@ -239,6 +243,52 @@ def check_size(file):
 
 def now():
     return datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+
+
+def private(text):
+    """Words gathered for a comment, with no folder of this computer in them and no account name: a path keeps only
+    its last name ("C:\\a\\b\\part.step" -> "part.step"), and the account name becomes "(account)"."""
+    text = str(text)
+    def last_name(m):
+        path = m.group(0)
+        end = len(path.rstrip('\\/.,;:)'))
+        return (re.split(r'[\\/]', path[:end])[-1] or '(a folder)') + path[end:].lstrip('\\/')
+    text = re.sub(r'(?:[A-Za-z]:[\\/]|\\\\|//)[^\s"\'<>|]*', last_name, text)
+    text = re.sub(r'(?<![\w.])/(?:[^\s/"\']+/)+([^\s/"\']+)', r'\1', text)
+    for name in {os.environ.get('USERNAME'), os.environ.get('USER'), Path.home().name}:
+        if name and len(name) > 1:
+            text = re.sub(re.escape(name), '(account)', text, flags=re.I)
+    return text
+
+
+def timeline_words(screen):
+    """Where the timeline stands, in words: closed, open, or how far and which step is moving."""
+    t = screen.get('opening')
+    if not isinstance(t, (int, float)):
+        return 'not known'
+    steps = [g for g in screen.get('steps') or [] if isinstance(g, dict) and isinstance(g.get('at'), (int, float))]
+    if t <= 1e-6:
+        return 'closed (at the start)'
+    if t >= 1 - 1e-6:
+        return 'fully open (at the end)'
+    words = f'{round(t * 100)}% open'
+    for k, g in enumerate(steps):
+        if t <= g['at'] + 1.5e-3:              # 'at' comes rounded to 3 decimals
+            label = g.get('label') or g.get('name') or f'step {k + 1}'
+            words += f', {label}' + (' (just done)' if abs(t - g['at']) < 1.5e-3 else ' (under way)') + f', move {k + 1} of {len(steps)}'
+            break
+    return private(words)
+
+
+def build_words():
+    """Which build the app is: the one line of prometheus/VERSION (the same file the window's title reads)."""
+    try:
+        lines = (HERE / 'VERSION').read_text(encoding='utf-8-sig').strip().splitlines()
+        if lines and lines[0].strip():
+            return private(lines[0].strip()[:80])
+    except OSError:
+        pass
+    return 'Prometheus, development copy'
 
 
 def safe_name(name):
@@ -655,7 +705,7 @@ class Session:
         `file_parts` lists every part in the file, in file order, built or not, for the components bar."""
         self.said = said
         state = self.fold()[0]
-        doc = dict(format='prometheus-mold-3', engine='prometheus', session=self.folder.name, current=self.current, said=said,
+        doc = dict(format='prometheus-mold-3', engine='prometheus', session=self.folder.name, file=self.file.name, current=self.current, said=said,
                    parts=[self.built[p['name']]['entry'] for p in self.parts if p['name'] in self.built],
                    file_parts=[dict(name=p['name'], mesh=f"bodies/{self.file_key}-{p['solid']}.stl", built=p['name'] in self.built,
                                     pull=state[p['name']]['pull']['dir'] if state[p['name']]['pull'] else None,
@@ -678,9 +728,11 @@ class Session:
 # ---------------------------------------------------------------- the tools
 
 class Tools:
-    def __init__(self, engine, home, bridge):
+    def __init__(self, engine, home, bridge, feedback=None):
         self.engine, self.home, self.bridge, self.session = engine, Path(home).resolve(), bridge, None
+        self.feedback = Path(feedback) if feedback else FEEDBACK
         self.lock = threading.RLock()
+        self.comment_lock = threading.Lock()
         self.searches = ThreadPoolExecutor(max_workers=2, thread_name_prefix='ways')
         self.published_builds = {}
         self.spoken = {}             # decision id -> the words its direction was said in (not saved)
@@ -697,6 +749,8 @@ class Tools:
         missing = [k for k in TOOL_REQUIRED[name] if k not in args]
         if missing:
             raise Refusal(f"The call to {name} needs {' and '.join(missing)}.", send_hint(name))
+        if name == 'comment':           # never waits for a build: a comment only reads what is on screen
+            return self.comment(**args)
         with self.lock:
             try:
                 return getattr(self, name)(**args)
@@ -1766,6 +1820,123 @@ class Tools:
         path.write_bytes(base64.b64decode(raw))
         return self.answer(f'Picture taken and saved as {path.name}.', file=str(path), image=raw, kb=round(len(raw) * 3 / 4 / 1024))
 
+    def comment(self, text, who=None):
+        """A tester's comment, saved as feedback/C-NNN.md beside the prometheus folder, with a picture of the window
+        (C-NNN.jpg) when one is connected. Nothing is sent anywhere: the tester sends the folder by hand."""
+        if not isinstance(text, str) or not text.strip():
+            raise Refusal('The comment is empty.', 'Send text: the comment in your own words, what you did and what you saw.')
+        text = text.strip().replace('\r\n', '\n').replace('\r', '\n')
+        if len(text) > COMMENT_MOST:
+            raise Refusal(f'The comment is {len(text):,} characters long; one comment holds at most {COMMENT_MOST:,}.',
+                          'Split it into two comments, one thing each, or shorten it.')
+        if who is not None and not isinstance(who, str):
+            raise Refusal('who is a name in words.', 'Send who as the name the person typed, or leave it out.')
+        who = ' '.join((who or '').split())
+        if len(who) > 80:
+            raise Refusal(f'The name is {len(who)} characters long; at most 80.', 'Send a shorter name, or leave who out.')
+        screen, picture, why_none = None, None, 'no window is connected'
+        if self.bridge.connected():
+            try:
+                screen = self.bridge.call('state', wait=8)
+            except Refusal:
+                screen = None
+            try:
+                data = self.bridge.call('picture', wait=20)
+                if isinstance(data, str) and data.startswith('data:image/jpeg;base64,'):
+                    picture = base64.b64decode(data.split(',', 1)[1])
+                else:
+                    why_none = 'the window did not return one'
+            except Refusal:
+                why_none = 'the window did not return one in time'
+            except ValueError:
+                why_none = 'the window returned a broken one'
+        with self.comment_lock:
+            folder = self.feedback
+            body = None
+            try:
+                folder.mkdir(parents=True, exist_ok=True)
+                number, note, jpg = self.next_comment(folder)
+                body = self.comment_note(number, text, who, screen, jpg.name if picture else None, why_none)
+                if picture:
+                    jpg.write_bytes(picture)
+                temp = folder / (note.name + '.new')
+                temp.write_text(body, encoding='utf-8')
+                temp.replace(note)
+                (folder / '.last-number').write_text(str(number), encoding='utf-8')
+            except OSError:
+                if body is not None:               # nothing half saved: no picture without its note
+                    for f in (jpg, folder / (note.name + '.new')):
+                        try:
+                            if f.exists() and not note.exists():
+                                f.unlink()
+                        except OSError:
+                            pass
+                raise Refusal('The comment was not saved: the feedback folder could not be written.',
+                              'Free some disk space, or put the Prometheus folder somewhere you can write to (your Documents '
+                              'folder, for example), then save again. Your words are not lost: they are still in the card or the chat.')
+        say = f'Comment {number} saved with a picture.' if picture else f'Comment {number} saved, without a picture: {why_none}.'
+        return self.answer(say, number=number, file=note.name, picture=jpg.name if picture else None, folder=folder.name)
+
+    @staticmethod
+    def next_comment(folder):
+        """The next free number: above every C-NNN file there and above the last number given, so none is reused."""
+        taken = [int(m.group(1)) for f in folder.iterdir() if (m := re.fullmatch(r'C-(\d+)\.(md|jpg)', f.name, re.I))]
+        try:
+            taken.append(int((folder / '.last-number').read_text(encoding='utf-8').strip()))
+        except (OSError, ValueError):
+            pass
+        number = max(taken, default=0) + 1
+        while (folder / f'C-{number:03d}.md').exists() or (folder / f'C-{number:03d}.jpg').exists():
+            number += 1
+        return number, folder / f'C-{number:03d}.md', folder / f'C-{number:03d}.jpg'
+
+    def comment_note(self, number, text, who, screen, picture, why_none):
+        s = self.session
+        lines = [f'# C-{number:03d}', '', f"- **When:** {datetime.now().strftime('%Y-%m-%d %H:%M')}"]
+        if who:
+            lines.append(f'- **Who:** {who}')
+        # the person's words exactly as typed, every line indented four spaces: a block that cannot pass for the note's
+        # own headings or lines (take the four spaces off and it is their text, character for character)
+        quoted = ['    ' + line for line in text.split('\n')]
+        lines += [f"- **Picture:** {picture or 'none, ' + why_none}", '', '## Comment', '',
+                  '(exactly as typed; each line indented by four spaces)', ''] + quoted + ['', '## On screen when it was made', '']
+        on = []
+        if s:
+            on.append(('STEP file', s.file.name))
+        part = (screen or {}).get('part') or (s.current if s else None)
+        if part:
+            pull = None
+            if s and part in {p['name'] for p in s.parts}:
+                try:
+                    pull = (s.fold()[0].get(part) or {}).get('pull')
+                except Exception:             # a build changing the list right now: the pull is left out
+                    pull = None
+            on.append(('Part', part + (f", pull {dir_words(pull['dir'])}" if pull and pull.get('dir') else ', no pull yet')))
+        if screen:
+            window = screen.get('window') == 'native' and 'the app window' or 'the browser window'
+            on.append(('Timeline', timeline_words(screen)))
+            sw = screen.get('switches') or {}
+            if sw:
+                on.append(('Switches', ', '.join(f"{w} {'on' if sw.get(k) else 'off'}" for k, w in
+                                                 (('labels', 'Labels'), ('issues', 'Issues'), ('ways', 'Ways'), ('all_parts', 'All parts')) if k in sw)))
+            cut = screen.get('section') or {}
+            on.append(('Cut', ('on, ' + private(str(cut.get('words') or 'laid by hand'))) if cut.get('on') else
+                       'choosing a face' if cut.get('picking') else 'off'))
+            on.append(('Picked out', private(str(screen.get('highlighted'))) if screen.get('highlighted') else 'nothing'))
+            hidden = [private(str(h)).split('/')[-1] for h in screen.get('hidden') or []]
+            if hidden:
+                on.append(('Hidden', ', '.join(hidden)))
+            if screen.get('show_way'):
+                on.append(('Way being shown', private(json.dumps(screen['show_way']))))
+            on.append(('Window', window))
+        else:
+            on.append(('Window', 'none connected, so nothing more of the screen is known'))
+        said = (screen or {}).get('text') or (getattr(s, 'said', '') if s else '')
+        on.append(('The app last said', private(said) if said else 'nothing yet'))
+        on.append(('Build', build_words()))
+        lines += [f'- **{k}:** {private(v)}' for k, v in on]
+        return '\n'.join(lines) + '\n'
+
 
 # ---------------------------------------------------------------- the tool list, as MCP sends it
 
@@ -1891,6 +2062,14 @@ TOOLS = [
     tool('clicked', 'The face the engineer last clicked in the window: which part or piece, the point, which way the face looks, '
                     'and the kind of face (flat, round with radius and axis) when the engine knows it.'),
     tool('picture', 'Take a picture of the window as it is now. Returns the image and the file it was saved to.'),
+    tool('comment', 'When the person says "add a comment" (or asks to leave feedback), call this with their own words. Save the person\'s '
+                    'words unchanged: do not summarise, correct or improve them, and add nothing of your own. Give who only if they gave a name. '
+                    'Saved as feedback/C-NNN.md beside the prometheus folder, with a picture of the window (C-NNN.jpg) when one is connected '
+                    'and a note of what was on screen (file name, part, timeline, switches, cut, what is picked out, the app\'s last words, '
+                    'the build). Nothing is sent anywhere.',
+         {'text': {'type': 'string', 'description': 'The comment, exactly as the person said or typed it (at most 4,000 characters).'},
+          'who': {'type': 'string', 'description': 'Optional: the name the person gave, exactly as they gave it. Leave it out if they gave none.'}},
+         ['text']),
 ]
 TOOL_NAMES = {t['name'] for t in TOOLS}
 TOOL_ARGS = {t['name']: list(t['inputSchema']['properties']) for t in TOOLS}
@@ -1906,6 +2085,7 @@ ARG_WORDS = {
     'at': 'at ([x, y, z] in mm)', 'diameter_mm': 'diameter_mm (a number of mm)', 'point': 'point ([x, y, z], "clicked" or a lump name)',
     'facing': 'facing (a direction)', 'min_area': 'min_area (mm²)', 'limit': 'limit (how many faces)',
     'pieces': 'pieces (guessed piece names, or "all")', 'decision': 'decision (an id such as "d3")',
+    'text': 'text (the comment, in the person\'s own words)', 'who': 'who (the name the person gave)',
 }
 ARG_FOR = {('set_step', 'piece'): 'piece ("cavity" or "core")', ('set_step', 'step'): 'step (a whole number from 0)',
            ('free_lump', 'piece'): 'piece ("slider" or "lifter")', ('add_core_pin', 'direction'): 'direction ("hole", "-hole", "pull" or [x, y, z])',
@@ -2078,14 +2258,14 @@ def make_handler(tools, bridge, port):
 
 
 def main(argv):
-    options = dict(port='8765', home=str(HERE / 'sessions'), engine='prometheus.engine')
-    for flag in ('--port', '--home', '--engine'):
+    options = dict(port='8765', home=str(HERE / 'sessions'), engine='prometheus.engine', feedback=str(FEEDBACK))
+    for flag in ('--port', '--home', '--engine', '--feedback'):
         if flag in argv:
             options[flag[2:]] = argv[argv.index(flag) + 1]
     port = int(options['port'])
     engine = Engine(options['engine'])
     bridge = Bridge()
-    tools = Tools(engine, options['home'], bridge)
+    tools = Tools(engine, options['home'], bridge, options['feedback'])
     Path(options['home']).mkdir(parents=True, exist_ok=True)
     server = ThreadingHTTPServer(('127.0.0.1', port), make_handler(tools, bridge, port))
     server.daemon_threads = True

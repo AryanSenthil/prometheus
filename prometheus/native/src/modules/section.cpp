@@ -1767,12 +1767,12 @@ public:
                 std::string k = st["key"].get<std::string>();
                 WPARAM vk = k == "ESC" ? VK_ESCAPE : k == "RIGHT" ? VK_RIGHT : k == "LEFT" ? VK_LEFT : k == "RETURN" ? VK_RETURN : (WPARAM)toupper((unsigned char)k[0]);
                 post(WM_KEYDOWN, vk, 0, 0);
-                post(WM_KEYUP, vk, 0, 0);
+                post(WM_KEYUP, vk, 1, 0xC000);          // lParam 0xC0000001, as a keyboard's key-up: no second WM_CHAR
                 testWait_ = now + 0.3;
             } else if (st.contains("type")) {
                 for (char c : st["type"].get<std::string>()) post(WM_CHAR, (WPARAM)c, 0, 0);
                 post(WM_KEYDOWN, VK_RETURN, 0, 0);
-                post(WM_KEYUP, VK_RETURN, 0, 0);
+                post(WM_KEYUP, VK_RETURN, 1, 0xC000);
             } else if (st.contains("move")) {
                 if (!resolvePoint(app, st["move"], x, y, why)) throw std::runtime_error(why);
                 post(WM_MOUSEMOVE, 0, x, y);

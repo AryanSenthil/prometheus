@@ -21,6 +21,7 @@ import checks_app as app_checks  # noqa: E402
 import checks_engine as engine_checks  # noqa: E402
 import checks_window as window_checks  # noqa: E402
 import checks_harden as harden_checks  # noqa: E402
+import checks_comment as comment_checks  # noqa: E402
 
 # (name, function, needs the app, in quick). Cheap ones first, so a broken window or app fails before the long judging.
 CHECKS = [
@@ -47,6 +48,7 @@ CHECKS = [
     ('refusal-names', harden_checks.refused_names, True, True),
     ('order-in-answers', harden_checks.order_in_answers, True, True),
     ('direction-words', harden_checks.direction_words, True, True),
+    ('comment-saved', comment_checks.comment, True, True),
     ('engine-official-halves', engine_checks.official_halves, False, True),
     ('engine-official-guess', engine_checks.official_guess, False, True),
     ('engine-hard-halves', engine_checks.hard_halves, False, True),
