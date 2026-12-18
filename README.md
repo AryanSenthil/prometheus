@@ -1,98 +1,84 @@
-# Prometheus
+# Prometheus beta v1.2
 
-> **Try it with Claude Code (Windows).** Clone this repository, open the folder in Claude Code and say *"set this up,
-> then open my STEP file"* with its path. Claude reads [CLAUDE.md](CLAUDE.md), checks what this PC has
-> (`./setup.bat -Check`), gets the ready-built app if it is missing (one zip of about 120 MB, checked; no compiler
-> needed) and then drives the app for you. By hand: `./setup.bat` (Git Bash: `./setup.sh`), then `./run start`. To
-> build it yourself instead: `./setup.bat -FromSource -WhatIf` (Git Bash: `./setup.sh -FromSource -WhatIf`) shows
-> the plan first.
->
-> The rebuild is in `prometheus/`: a native Windows app (`Prometheus.exe`) over a Python tool server that Claude
-> drives. To try it and leave comments, read [TESTING.md](TESTING.md). Where it stands and what comes next is in
-> [prometheus/native/NEXT.md](prometheus/native/NEXT.md). The rest of this page describes the small starting point it
-> grew from.
+Give it a plastic part as a STEP file and say which way it pulls. In about a second Prometheus builds the two mold
+halves, shows them opening, and marks in red any steel that is caught, with a score for how hard it is to free and the
+ways out it has proved. You decide the pull, the sliders, the lifters, the pins and their order; it shows what each
+decision does. You talk to Claude, Claude drives the app, and the mouse is for looking and pointing.
 
-Give it a STEP part and a pull direction; it builds the injection mold and shows it opening. The mold is glass, so the
-part is always visible. This is a small starting point, meant to be rebuilt from the ground up (the prompt is below).
+![The nine-part demo open in Prometheus beta v1.2](docs/prometheus-beta-v1.2.jpg)
 
-![The six-hook ring example, mold half open](docs/screenshot.jpg)
+## Try it: paste one line into Claude Code
 
-## Run it
-
-Windows, Python 3.12.
-
-```powershell
-python -m venv .venv
-.venv\Scripts\pip install -r requirements.txt
-.venv\Scripts\python start.py
-```
-
-It opens the finished example at http://127.0.0.1:8793. To build a mold yourself:
-
-```powershell
-.venv\Scripts\python start.py examples\lid-45-degrees.step --pull 0 0.7071 0.7071
-```
-
-Building needs [SolidCraft](https://github.com/tangency-labs/solidcraft) installed, because the engine uses its command-line
-program to cut solids. Set `SOLIDCRAFT_CLI` if it isn't in `C:\Program Files\SolidCraft`. Looking at finished molds
-doesn't need it. Keep your own parts inside this folder; the app refuses paths outside it.
-
-## Rebuild it with Claude
-
-Open this folder in Claude Code and paste this:
+On a 64-bit Windows 10 or 11 PC with Claude Code, open Claude Code in any folder and paste this:
 
 ```text
-Rebuild this app from the ground up. Treat the code here as a sketch to learn from, not a base to patch.
-
-What the app is for: I give it a STEP part and it gives me the mold, so I can see how the part would be tooled. I want to
-see which way each piece pulls and whether anything is trapped. Nothing else: no draft, filling, cooling or cost.
-
-What it must do:
-1. Part in, mold out, in under 5 minutes. I never have to pick faces.
-2. Any pull direction, not only X, Y and Z. Sliders, lifters and ejector pins can sit at an angle too.
-3. Every piece must really come out. Whatever can't is shown in red, never hidden.
-4. The part is always visible through see-through mold pieces, and the pieces stay on screen whatever I click.
-5. I can play the mold opening, drag it open by hand, and cut a section.
-6. I can click a face and be told which piece forms it and how that piece pulls.
-7. You can drive everything from outside (build, view, open, screenshot), so an agent can do the work and I just look.
-
-The look: keep the feel of viewer/. Dark blue-grey, a faint grid, one small bar at the bottom, a short list of pieces,
-and nothing I didn't ask for. No dashboards, no panels of numbers, no settings I have to learn.
-
-How to work:
-- First read README.md, viewer/, app.py and engine/mold.py, then run the example. Tell me in half a page what is worth
-  keeping, what you would throw away, and the stack you would use. Wait for my yes.
-- Then build the thinnest version that works end to end on examples/lid-45-degrees.step, and show it to me before you
-  add anything.
-- Make the other three examples work one at a time. After each, prove it with numbers: part + pieces fill the block, no
-  two pieces overlap, and every piece moves out without hitting anything.
-- Keep the code small. If a fix needs a special case for one part, stop and tell me, because the approach is wrong.
-- Don't copy code, icons or styling from SolidCraft's interface: its licence doesn't allow that in another app.
-
-What is wrong with the version here:
-- The engine is about 4,000 lines of patches on patches, and hard to change.
-- It is slow: seconds on a simple lid, 2 minutes on a ring with six hooks, and some parts never finish.
-- It checks that the mold opens by sampling points, so a small catch can slip through.
-- Clicking a face sometimes says it catches when a piece already frees it.
-- It needs SolidCraft installed just to cut solids.
+Clone https://github.com/AryanSenthil/prometheus into this folder (update it if it is already here), read the CLAUDE.md inside it and follow it: check the setup and, if the app is missing, run setup. I agree to the one 120 MB download it needs. Then start the Prometheus window, tell me in two sentences what I am looking at, and ask me for the path of my STEP file and which way the part pulls.
 ```
 
-## What's here
+What Claude then does:
 
-| Folder | What |
+1. Clones this repository and reads [CLAUDE.md](CLAUDE.md), the instructions written for it.
+2. Checks what the PC has. The check changes nothing.
+3. Fetches the ready-built app: one zip of about 120 MB from this repository's releases, checked against its
+   SHA-256 and unpacked inside the folder. No compiler, no Python, no administrator rights.
+4. Starts the window with a nine-part demo, then asks for your own STEP file and its pull.
+
+Claude never chooses a pull, a slider, a lifter or a pin for you. It says what is caught and what would free it, and
+asks. Your parts stay on your computer; nothing is uploaded.
+
+After the first time, open Claude Code in the `prometheus` folder it made, and just say what to open.
+
+## Leave a comment
+
+This is a beta, and comments are the point of it.
+
+- Press **C** in the window, or say **"add a comment"** to Claude. Your words are saved as you gave them, with a
+  picture of the window as it was.
+- Say **"send feedback"**. Claude puts the comments in one small zip and tells you where it is; you send it yourself.
+
+What to try, and the list the comments go into, are in [TESTING.md](TESTING.md).
+
+## Without Claude Code, or by hand
+
+- **Just look at it:** download `Prometheus-beta-v1.2.zip` from the
+  [beta-v1.2 release](https://github.com/AryanSenthil/prometheus/releases/tag/beta-v1.2), unzip it and double-click
+  `Start Prometheus.bat`. Windows warns once that it does not know the publisher, because the app is not signed.
+  Without an agent you can turn the demo, play the timeline, cut sections and read the issues, but not open your own
+  part: opening a file and setting a pull are done by an agent.
+- **In a clone, by hand:** `./setup.bat` in PowerShell (`./setup.sh` in Git Bash), then `./run start`.
+- **Build it yourself:** `./setup.bat -FromSource -WhatIf` shows what that would install (a compiler and libraries,
+  about 10 GB and an hour) before anything happens.
+
+## What was wrong with the first version
+
+The first version is still in this repository's top folder (`start.py`, `engine/`, `viewer/`), kept for the record.
+The beta does not use it. The five lines below are from its own README. Under each is what the rebuild does about
+it. The boxes are for ticking once it has been seen to hold on real parts.
+
+- [ ] **The engine is about 4,000 lines of patches on patches, and hard to change.**
+  Written again from nothing in `prometheus/engine/`: 3,174 lines in 10 files. Whether it is easy to change is still
+  to be judged by changing it.
+- [ ] **It is slow: seconds on a simple lid, 2 minutes on a ring with six hooks, and some parts never finish.**
+  Measured on this build: the lid in 0.5 s; the six-hook ring's halves and caught steel in 0.2 s, its proved ways
+  out after 1.1 s. Every test part in this repository finishes. Large real parts have not been tried.
+- [ ] **It checks that the mold opens by sampling points, so a small catch can slip through.**
+  No sampling. Every piece is swept as a solid along its whole path, against the part and the other steel, before it
+  is shown (`swarm/judge/solids.py`). Very thin grazes, near the limit it works to, are the known weak spot.
+- [ ] **Clicking a face sometimes says it catches when a piece already frees it.**
+  What is caught is worked out again from the solids after every decision, so steel a piece has freed leaves the
+  list. The case that used to fail has not been tried by hand.
+- [ ] **It needs SolidCraft installed just to cut solids.**
+  Nothing to install. The libraries that cut (OpenCASCADE and Manifold) ship inside the app.
+
+## Where things are
+
+| | |
 |---|---|
-| `viewer/` | The page: plain JavaScript and WebGL, no libraries |
-| `app.py`, `start.py` | The local server: opens molds, runs builds, answers clicks |
-| `engine/` | Builds the mold. Starts at `mold.py` |
-| `faces/` | Reads a part's faces and works out which way they can release |
-| `examples/` | Four made-up test parts |
-| `results/` | One finished mold, so there is something to look at |
-
-| Example | Pull | What it tests |
-|---|---|---|
-| `lid-45-degrees.step` | `0 0.7071 0.7071` | A plain lid that opens at 45 degrees |
-| `angled-spout.step` | `0 0 1` | One slider at an angle |
-| `skew-sliders.step` | `0 0 1` | Two sliders at different angles; two spots still catch, shown in red |
-| `six-hook-ring.step` | `0 0 1` | Six lifters inside a ring |
-
-The molds are for looking at how a part could be tooled. They are not checked for manufacturing.
+| [CLAUDE.md](CLAUDE.md) | what a tester's Claude reads: check, set up, start, open a STEP file, leave the decisions to the engineer |
+| [TESTING.md](TESTING.md) | what to try, and the numbered comments |
+| [prometheus/native/NEXT.md](prometheus/native/NEXT.md) | what works, what does not, what was not checked, what to build next |
+| `prometheus/engine/`, `prometheus/app.py` | the engine and the tool server (Python); agents reach it through MCP or `./run` |
+| `prometheus/native/` | `Prometheus.exe`, the window (C++, OpenCASCADE, Dear ImGui) |
+| `prometheus/package/` | builds the zip that runs with nothing installed |
+| `prometheus/tests/` | one command that says whether what the owner relies on still holds |
+| `swarm/` | the judge and the hard test parts the engine is held to |
