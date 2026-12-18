@@ -1,0 +1,158 @@
+/* Prometheus window, look "new-f": a whiteboard with one sentence on it.
+   Layout: the model owns the whole sheet; text sits directly on it, no panels. */
+:root {
+  --sheet: #eceef1;
+  --ink: #14171c;
+  --mute: #6d747e;
+  --hair: rgba(20, 23, 28, .16);
+  --point: #1f38f2;
+  --caught: #db3321;
+  --display: "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --text: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --mono: "Cascadia Mono", Consolas, "SF Mono", Menlo, monospace;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; overflow: hidden; background: var(--sheet); color: var(--ink);
+  font: 13px/1.35 var(--text); -webkit-font-smoothing: antialiased; user-select: none; }
+canvas#gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; touch-action: none; cursor: default; }
+canvas#gl.grab { cursor: grabbing; }
+canvas#gl.hit { cursor: pointer; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--point); outline-offset: 2px; border-radius: 4px; }
+canvas#gl:focus-visible { outline: none; }
+svg { display: block; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+
+/* The one line. It is the largest thing on the sheet after the model. */
+#line { position: fixed; left: 28px; top: 22px; margin: 0; max-width: min(34ch, 38vw);
+  font: 600 21px/1.24 var(--display); letter-spacing: -.012em; text-wrap: balance; pointer-events: none;
+  transition: opacity .18s; }
+#line.swap { opacity: .25; }
+#line.bad { color: var(--caught); }
+
+/* Parts: the sheet's title. Line drawings of each part, the current one underlined. */
+#parts { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); display: flex; align-items: flex-end; gap: 6px;
+  max-width: 44vw; }
+#parts .strip { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+#parts .strip::-webkit-scrollbar { display: none; }
+#parts .p { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 2px 10px 7px;
+  color: var(--mute); border-bottom: 2px solid transparent; flex: none; }
+#parts .p canvas { width: 64px; height: 46px; opacity: .55; transition: opacity .15s; }
+#parts .p:hover canvas { opacity: .9; }
+#parts .p .n { font: 600 12.5px/1.2 var(--text); max-width: 96px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#parts .p .n i { font: 400 11px var(--mono); font-style: normal; margin-right: 5px; opacity: .7; }
+#parts .p[aria-current="true"] { color: var(--ink); border-bottom-color: var(--ink); }
+#parts .p[aria-current="true"] canvas { opacity: 1; }
+#parts .p .c { position: absolute; top: 2px; right: 6px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px;
+  background: var(--caught); color: #fff; font: 600 10.5px/16px var(--mono); text-align: center; }
+#parts .arrow { width: 28px; height: 28px; margin-bottom: 20px; color: var(--mute); flex: none; }
+#parts .arrow:hover { color: var(--ink); }
+#parts .arrow svg { width: 20px; height: 20px; margin: 4px; }
+#parts.one .arrow { display: none; }
+
+/* Axes marker and home. */
+#compass { position: fixed; right: 22px; top: 14px; width: 116px; display: flex; flex-direction: column; align-items: center; }
+#axes { width: 116px; height: 116px; overflow: visible; }
+#axes line { stroke: var(--ink); stroke-width: 1.3; }
+#axes .up line { stroke-width: 2.4; }
+#axes .back line { stroke: var(--mute); stroke-dasharray: 2.5 2.5; }
+#axes circle.tip { fill: var(--sheet); stroke: var(--ink); stroke-width: 1.1; cursor: pointer; }
+#axes .back circle.tip { stroke: var(--mute); }
+#axes g:hover circle.tip { fill: var(--ink); }
+#axes g:hover text { fill: var(--sheet); }
+#axes text { font: 600 9.5px var(--text); fill: var(--ink); stroke: none; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+#axes .back text { fill: var(--mute); }
+#axes .pull line { stroke: var(--point); stroke-width: 1.8; }
+#axes .pull path { fill: var(--point); stroke: none; cursor: pointer; }
+#axes .pull text { fill: var(--point); font-size: 8px; font-weight: 600; pointer-events: auto; cursor: pointer; }
+#home { width: 30px; height: 30px; color: var(--mute); margin-top: -2px; }
+#home:hover { color: var(--ink); }
+#home svg { width: 20px; height: 20px; margin: 5px; }
+
+/* The key: colour, name, which way it goes. */
+#key { position: fixed; left: 28px; bottom: 132px; margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 1px;
+  max-height: 46vh; overflow: hidden; }
+#key li { display: grid; grid-template-columns: 12px auto 20px auto; align-items: center; column-gap: 9px; justify-content: start;
+  padding: 3px 8px 3px 0; cursor: pointer; border-radius: 3px; position: relative; }
+#key li::before { content: ""; position: absolute; left: -12px; top: 50%; width: 5px; height: 5px; margin-top: -2.5px; border-radius: 50%;
+  background: var(--point); opacity: 0; }
+#key li.on::before { opacity: 1; }
+#key li.on .n, #key li:hover .n { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+#key .s { width: 12px; height: 12px; border-radius: 2px; box-shadow: inset 0 0 0 1px rgba(20,23,28,.55); }
+#key .n { font-weight: 600; }
+#key .a { width: 20px; height: 20px; color: var(--ink); }
+#key .a svg { width: 20px; height: 20px; overflow: visible; }
+#key .d { color: var(--mute); font: 12px var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+#key li.caught .n { color: var(--caught); }
+#key li.caught .s { background: var(--caught); border-radius: 50%; }
+#key li.more { cursor: default; color: var(--caught); grid-template-columns: auto; padding-left: 21px; }
+#key li.gone .n { color: var(--mute); }
+
+#tag { position: fixed; left: 0; top: 0; padding: 2px 7px 3px; background: var(--ink); color: var(--sheet); border-radius: 3px;
+  font: 600 12px var(--text); pointer-events: none; opacity: 0; white-space: nowrap; z-index: 5; }
+#tag.on { opacity: 1; }
+
+#pins { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+#pins b { position: absolute; left: 0; top: 0; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%;
+  background: var(--point); color: #fff; font: 600 11.5px/20px var(--text); text-align: center; }
+#pins b.agent { background: var(--ink); width: auto; min-width: 20px; padding: 0 7px; border-radius: 10px; margin-left: 0; transform-origin: left; white-space: nowrap; }
+
+/* The timeline: a ruler, one stretch per piece in that piece's colour. */
+#time { position: fixed; left: 28px; right: 28px; bottom: 18px; height: 92px; display: grid;
+  grid-template-columns: auto 1fr auto; column-gap: 22px; align-items: start; }
+#transport { display: flex; gap: 2px; padding-top: 18px; }
+#transport button, #cutbtn { width: 34px; height: 34px; border-radius: 50%; color: var(--ink); }
+#transport button svg, #cutbtn svg { width: 20px; height: 20px; margin: 7px; }
+#transport button:hover, #cutbtn:hover { background: rgba(20,23,28,.07); }
+#play { background: var(--ink) !important; color: var(--sheet) !important; margin-right: 6px; }
+#play .i-play { fill: currentColor; stroke-width: 1; }
+#play .i-pause { display: none; stroke-width: 2.6; stroke-linecap: butt; }
+#play.playing .i-play { display: none; }
+#play.playing .i-pause { display: block; }
+#time.none #transport, #time.none #track { opacity: .3; pointer-events: none; }
+
+/* Every label ends at its own mark, so labels never run into each other. "Closed" sits before the first mark. */
+#track { position: relative; height: 92px; margin-left: 46px; cursor: ew-resize; touch-action: none; outline-offset: -2px; }
+#rail { position: absolute; left: 0; right: 0; top: 30px; height: 10px; }
+#rail .seg { position: absolute; top: 0; bottom: 0; background: color-mix(in srgb, var(--c) 30%, var(--sheet)); overflow: hidden;
+  box-shadow: inset 0 0 0 1px rgba(20,23,28,.5); }
+#rail .seg i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--c); box-shadow: inset 0 0 0 1px rgba(20,23,28,.5); }
+#rail .seg + .seg { margin-left: -1px; }
+#stops .stop { position: absolute; top: 22px; width: 0; }
+#stops .stop::before { content: ""; position: absolute; left: -.5px; top: 0; width: 1px; height: 26px; background: var(--ink); }
+#stops .stop span { position: absolute; top: 31px; left: 2px; transform: translateX(-100%); white-space: nowrap; color: var(--mute);
+  font: 600 10.5px var(--text); letter-spacing: .06em; text-transform: uppercase; padding: 2px 4px; cursor: pointer; border-radius: 3px;
+  max-width: var(--w); overflow: hidden; text-overflow: ellipsis; }
+#stops .stop span:hover { color: var(--ink); }
+#stops .stop.at span { color: var(--ink); }
+#stops .stop.at::before { width: 2px; left: -1px; }
+#head { position: absolute; top: 12px; width: 0; height: 46px; pointer-events: none; }
+#head::before { content: ""; position: absolute; left: -1.5px; top: 6px; width: 3px; height: 40px; background: var(--ink); border-radius: 1.5px;
+  box-shadow: 0 0 0 1.5px var(--sheet); }
+#head::after { content: ""; position: absolute; left: -7px; top: 0; width: 14px; height: 14px; border-radius: 50%; background: var(--ink);
+  box-shadow: 0 0 0 1.5px var(--sheet); }
+#read { position: absolute; top: -17px; left: 0; transform: translateX(-50%); white-space: nowrap; font: 11.5px var(--mono); color: var(--ink); }
+#read.l { transform: none; left: -7px; }
+#read.r { transform: translateX(-100%); left: 7px; }
+
+#cut { display: flex; align-items: center; gap: 8px; padding-top: 18px; }
+#cutbtn .i-fill { fill: currentColor; stroke: none; opacity: .28; }
+#cutbtn[aria-pressed="true"] { background: var(--ink); color: var(--sheet); }
+#cutbtn[aria-pressed="true"] .i-fill { opacity: .9; }
+/* The depth rule keeps its room when the cut is off, so the timeline never changes length. */
+#depth { position: relative; width: 92px; height: 34px; cursor: ew-resize; touch-action: none; opacity: 0; pointer-events: none; transition: opacity .18s; }
+#cut.on #depth { opacity: 1; pointer-events: auto; }
+#depth::before { content: ""; position: absolute; left: 0; right: 0; top: 16.5px; height: 1px; background: var(--ink); }
+#depth::after { content: ""; position: absolute; left: 50%; top: 12px; width: 1px; height: 10px; background: var(--ink); }
+#depth i { position: absolute; top: 10px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: var(--ink);
+  box-shadow: 0 0 0 1.5px var(--sheet); display: none; }
+#cut.on #depth i { display: block; }
+
+@media (max-width: 760px) {
+  #line { font-size: 16px; max-width: 46vw; left: 16px; top: 14px; }
+  #parts { top: 78px; left: 16px; transform: none; max-width: 70vw; }
+  #time { left: 14px; right: 14px; column-gap: 10px; }
+  #key { left: 16px; }
+  #prev, #next { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

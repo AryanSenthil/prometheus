@@ -1,0 +1,477 @@
+{
+ "format": "prometheus-session-2",
+ "file": "assembly.step",
+ "parts": [
+  {
+   "solid": 0,
+   "name": "Lid:1"
+  },
+  {
+   "solid": 1,
+   "name": "Spout:1"
+  },
+  {
+   "solid": 2,
+   "name": "SkewBody:1"
+  },
+  {
+   "solid": 3,
+   "name": "HookRing:1"
+  },
+  {
+   "solid": 4,
+   "name": "LipCup:1"
+  },
+  {
+   "solid": 5,
+   "name": "GroovePost:1"
+  },
+  {
+   "solid": 6,
+   "name": "MountBlock:1"
+  },
+  {
+   "solid": 7,
+   "name": "SnapHook:1"
+  },
+  {
+   "solid": 8,
+   "name": "RibPlate:1"
+  }
+ ],
+ "current": "HookRing:1",
+ "decisions": [
+  {
+   "id": "d1",
+   "part": "Lid:1",
+   "kind": "pull",
+   "dir": [
+    0.0,
+    0.7071067811865475,
+    0.7071067811865475
+   ],
+   "from": "numbers",
+   "why": "demo: the pull this sample part was made for",
+   "time": "2026-12-17T21:12:48Z",
+   "result": {
+    "built": true,
+    "caught": 0,
+    "caught_mm3": 0.0
+   }
+  },
+  {
+   "id": "d2",
+   "part": "Spout:1",
+   "kind": "pull",
+   "dir": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "from": "numbers",
+   "why": "demo: the pull this sample part was made for",
+   "time": "2026-12-17T21:12:49Z",
+   "result": {
+    "built": true,
+    "caught": 1,
+    "caught_mm3": 1511.7
+   }
+  },
+  {
+   "id": "d3",
+   "part": "SkewBody:1",
+   "kind": "pull",
+   "dir": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "from": "numbers",
+   "why": "demo: the pull this sample part was made for",
+   "time": "2026-12-17T21:12:50Z",
+   "result": {
+    "built": true,
+    "caught": 2,
+    "caught_mm3": 492.6
+   }
+  },
+  {
+   "id": "d4",
+   "part": "HookRing:1",
+   "kind": "pull",
+   "dir": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "from": "numbers",
+   "why": "demo: the pull this sample part was made for",
+   "time": "2026-12-17T21:12:51Z",
+   "result": {
+    "built": true,
+    "caught": 6,
+    "caught_mm3": 3780.0
+   }
+  },
+  {
+   "id": "d5",
+   "part": "LipCup:1",
+   "kind": "pull",
+   "dir": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "from": "numbers",
+   "why": "demo: the pull this sample part was made for",
+   "time": "2026-12-17T21:12:51Z",
+   "result": {
+    "built": true,
+    "caught": 1,
+    "caught_mm3": 16582.1
+   }
+  },
+  {
+   "id": "d6",
+   "part": "GroovePost:1",
+   "kind": "pull",
+   "dir": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "from": "numbers",
+   "why": "demo: the pull this sample part was made for",
+   "time": "2026-12-17T21:12:52Z",
+   "result": {
+    "built": true,
+    "caught": 1,
+    "caught_mm3": 960.4
+   }
+  },
+  {
+   "id": "d7",
+   "part": "MountBlock:1",
+   "kind": "pull",
+   "dir": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "from": "numbers",
+   "why": "demo: the pull this sample part was made for",
+   "time": "2026-12-17T21:12:52Z",
+   "result": {
+    "built": true,
+    "caught": 1,
+    "caught_mm3": 155.9
+   }
+  },
+  {
+   "id": "d8",
+   "part": "SnapHook:1",
+   "kind": "pull",
+   "dir": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "from": "numbers",
+   "why": "demo: the pull this sample part was made for",
+   "time": "2026-12-17T21:12:53Z",
+   "result": {
+    "built": true,
+    "caught": 1,
+    "caught_mm3": 320.0
+   }
+  },
+  {
+   "id": "d9",
+   "part": "RibPlate:1",
+   "kind": "pull",
+   "dir": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "from": "numbers",
+   "why": "demo: the pull this sample part was made for",
+   "time": "2026-12-17T21:12:53Z",
+   "result": {
+    "built": true,
+    "caught": 1,
+    "caught_mm3": 0.038
+   }
+  },
+  {
+   "id": "d10",
+   "part": "SkewBody:1",
+   "kind": "slider",
+   "under": "d3",
+   "faces": [
+    0
+   ],
+   "dir": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "from": "face",
+   "why": "no draft on this wall",
+   "time": "2026-12-17T21:12:53Z",
+   "result": {
+    "built": true,
+    "caught": 2,
+    "caught_mm3": 492.6,
+    "made": 1,
+    "of": 1
+   },
+   "name": "slider-1"
+  },
+  {
+   "id": "d11",
+   "part": "SkewBody:1",
+   "kind": "slider",
+   "under": "d3",
+   "faces": [
+    2
+   ],
+   "dir": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "from": "face",
+   "why": "no draft on this wall",
+   "time": "2026-12-17T21:12:54Z",
+   "result": {
+    "built": true,
+    "caught": 2,
+    "caught_mm3": 492.6,
+    "made": 1,
+    "of": 1
+   },
+   "name": "slider-2"
+  },
+  {
+   "id": "d12",
+   "part": "SkewBody:1",
+   "kind": "slider",
+   "under": "d3",
+   "faces": [
+    4
+   ],
+   "dir": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "from": "face",
+   "why": "no draft on this wall",
+   "time": "2026-12-17T21:12:55Z",
+   "result": {
+    "built": true,
+    "caught": 2,
+    "caught_mm3": 492.6,
+    "made": 1,
+    "of": 1
+   },
+   "name": "slider-3"
+  },
+  {
+   "id": "d13",
+   "part": "SkewBody:1",
+   "kind": "slider",
+   "under": "d3",
+   "faces": [
+    6
+   ],
+   "dir": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "from": "face",
+   "why": "no draft on this wall",
+   "time": "2026-12-17T21:12:55Z",
+   "result": {
+    "built": true,
+    "caught": 2,
+    "caught_mm3": 492.6,
+    "made": 1,
+    "of": 1
+   },
+   "name": "slider-4"
+  },
+  {
+   "id": "d14",
+   "part": "SkewBody:1",
+   "kind": "slider",
+   "under": "d3",
+   "lump": "caught-1",
+   "at": [
+    346.116,
+    -34.0246,
+    17.2393
+   ],
+   "dir": [
+    0.9396831758050744,
+    -0.3420460920300133,
+    -5.9904345431279756e-06
+   ],
+   "from": "way 1",
+   "why": "along the hole",
+   "time": "2026-12-17T21:12:56Z",
+   "result": {
+    "built": true,
+    "caught": 1,
+    "caught_mm3": 204.9,
+    "made": 1,
+    "of": 1
+   },
+   "name": "slider-5"
+  },
+  {
+   "id": "d15",
+   "part": "SkewBody:1",
+   "kind": "slider",
+   "under": "d3",
+   "lump": "caught-2",
+   "at": [
+    411.4366,
+    -39.2288,
+    17.0126
+   ],
+   "dir": [
+    0.34201572947346154,
+    -0.9396942272429671,
+    8.887014979528702e-06
+   ],
+   "from": "way 1",
+   "why": "along the hole",
+   "time": "2026-12-17T21:12:57Z",
+   "result": {
+    "built": true,
+    "caught": 0,
+    "caught_mm3": 0.0,
+    "made": 1,
+    "of": 1
+   },
+   "name": "slider-6"
+  }
+ ],
+ "lump_book": {
+  "Lid:1": {
+   "pull": "d1",
+   "next": 1,
+   "known": {}
+  },
+  "Spout:1": {
+   "pull": "d2",
+   "next": 2,
+   "known": {
+    "caught-1": [
+     190.00004033891724,
+     -35.59267083424854,
+     25.780324704427898
+    ]
+   }
+  },
+  "SkewBody:1": {
+   "pull": "d3",
+   "next": 1,
+   "known": {}
+  },
+  "HookRing:1": {
+   "pull": "d4",
+   "next": 7,
+   "known": {
+    "caught-1": [
+     17.799999844336693,
+     159.16950222456896,
+     11.250000000000004
+    ],
+    "caught-2": [
+     -17.799999844336714,
+     220.8304977754313,
+     11.250000000000007
+    ],
+    "caught-3": [
+     17.799999844336707,
+     220.8304977754308,
+     11.250000000000007
+    ],
+    "caught-4": [
+     -17.799999844336693,
+     159.169502224569,
+     11.250000000000007
+    ],
+    "caught-5": [
+     35.60000038146971,
+     190.0,
+     11.25
+    ],
+    "caught-6": [
+     -35.600000381469705,
+     190.0,
+     11.25
+    ]
+   }
+  },
+  "LipCup:1": {
+   "pull": "d5",
+   "next": 2,
+   "known": {
+    "caught-1": [
+     190.00000302361354,
+     190.00000000000003,
+     19.500000000000025
+    ]
+   }
+  },
+  "GroovePost:1": {
+   "pull": "d6",
+   "next": 2,
+   "known": {
+    "caught-1": [
+     380.00000763853785,
+     190.00000000000003,
+     23.0
+    ]
+   }
+  },
+  "MountBlock:1": {
+   "pull": "d7",
+   "next": 2,
+   "known": {
+    "caught-1": [
+     27.464723709948533,
+     380.0000157182689,
+     15.99999906763641
+    ]
+   }
+  },
+  "SnapHook:1": {
+   "pull": "d8",
+   "next": 2,
+   "known": {
+    "caught-1": [
+     163.0,
+     380.0,
+     10.0
+    ]
+   }
+  },
+  "RibPlate:1": {
+   "pull": "d9",
+   "next": 2,
+   "known": {
+    "caught-1": [
+     380.0000000001507,
+     380.0000000001753,
+     15.000001405329224
+    ]
+   }
+  }
+ }
+}

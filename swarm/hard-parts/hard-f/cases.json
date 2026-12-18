@@ -1,0 +1,541 @@
+[
+ {
+  "name": "hole-15",
+  "step": "parts/hole-15.step",
+  "expect": "one slider along the hole, 15 degrees off square to the wall; nothing caught",
+  "parts": [
+   {
+    "solid": 0,
+    "name": "tray",
+    "pull": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   }
+  ],
+  "answer": {
+   "parts": [
+    {
+     "name": "tray",
+     "pieces": {
+      "cavity": 1,
+      "core": 1,
+      "slider": 1
+     },
+     "side_actions": {
+      "min": 1,
+      "moves_each": 1,
+      "dir": [
+       [
+        0.9659258262890683,
+        0.25881904510252074,
+        0.0
+       ]
+      ],
+      "either_way": true
+     },
+     "caught_mm3": 0,
+     "two_halves_mm3": 156.116,
+     "tolerance": 0.01,
+     "why": "The plug of steel in the hole has wall over it and under it. A round plug in a round hole can only slide along the hole, so one slider along the hole axis, which lies flat and 15 degrees off the wall normal."
+    }
+   ]
+  }
+ },
+ {
+  "name": "hole-45-turned",
+  "step": "parts/hole-45-turned.step",
+  "expect": "one slider along the hole, 45 degrees from the pull; nothing caught; part turned in space",
+  "parts": [
+   {
+    "solid": 0,
+    "name": "tray",
+    "pull": [
+     -0.25820648567420396,
+     -0.5247771449750578,
+     0.8111339956305644
+    ]
+   }
+  ],
+  "answer": {
+   "parts": [
+    {
+     "name": "tray",
+     "pieces": {
+      "cavity": 1,
+      "core": 1,
+      "slider": 1
+     },
+     "side_actions": {
+      "min": 1,
+      "moves_each": 1,
+      "dir": [
+       [
+        0.48033840466750305,
+        -0.3239725188927587,
+        0.8150563317978453
+       ]
+      ],
+      "either_way": true
+     },
+     "caught_mm3": 0,
+     "two_halves_mm3": 213.258,
+     "tolerance": 0.01,
+     "why": "Same tray, but the hole climbs at 45 degrees to the pull as it goes out through the wall, and the whole part is turned in space. One slider along the hole axis, 45 degrees from the pull."
+    }
+   ]
+  }
+ },
+ {
+  "name": "lip-cup",
+  "step": "parts/lip-cup.step",
+  "expect": "inside of the cup cannot leave in one piece: centre first, then at least 4 pieces that step inward and up; nothing caught",
+  "parts": [
+   {
+    "solid": 0,
+    "name": "cup",
+    "pull": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   }
+  ],
+  "answer": {
+   "parts": [
+    {
+     "name": "cup",
+     "pieces": {
+      "cavity": 1,
+      "core": 1,
+      "lifter": 4
+     },
+     "side_actions": {
+      "min": 4,
+      "moves_each": 2
+     },
+     "caught_mm3": 0,
+     "two_halves_mm3": 16587.609,
+     "tolerance": 0.01,
+     "why": "The steel under the lip (a ring 18 to 22 mm from the axis, 33 mm tall) has lip over it and floor under it. It must first move inward, then up through the mouth. A piece that holds an arc of the 22 mm wall must fit through the 18 mm mouth after one sideways shift, so it can span at most 2*asin(18/22) = 109.8 degrees: at least 4 stepped pieces, each with two moves, after the middle of the core has left. A single straight move cannot work: steel touching the underside of the lip can only start sideways, and sideways for ever runs into the far wall."
+    }
+   ]
+  }
+ },
+ {
+  "name": "groove-post",
+  "step": "parts/groove-post.step",
+  "expect": "two sliders, one from each side, square to the pull; nothing caught",
+  "parts": [
+   {
+    "solid": 0,
+    "name": "post",
+    "pull": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   }
+  ],
+  "answer": {
+   "parts": [
+    {
+     "name": "post",
+     "pieces": {
+      "cavity": 1,
+      "core": 1,
+      "slider": 2
+     },
+     "side_actions": {
+      "min": 2,
+      "moves_each": 1,
+      "plane_normal": [
+       0.0,
+       0.0,
+       1.0
+      ],
+      "note": "first moves lie in the plane square to the post"
+     },
+     "caught_mm3": 0,
+     "two_halves_mm3": 961.327,
+     "tolerance": 0.01,
+     "why": "The ring of steel in the groove has post over it and under it. A piece that wraps more than half way around the 7 mm neck cannot slide off it, so at least two sliders, moving square to the post and away from each other."
+    }
+   ]
+  }
+ },
+ {
+  "name": "snap-hook",
+  "step": "parts/snap-hook.step",
+  "expect": "one lifter: sideways off the hook, then up; nothing caught",
+  "parts": [
+   {
+    "solid": 0,
+    "name": "tray",
+    "pull": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   }
+  ],
+  "answer": {
+   "parts": [
+    {
+     "name": "tray",
+     "pieces": {
+      "cavity": 1,
+      "core": 1,
+      "lifter": 1
+     },
+     "side_actions": {
+      "min": 1,
+      "moves_each": 2
+     },
+     "caught_mm3": 0,
+     "two_halves_mm3": 320,
+     "tolerance": 0.01,
+     "why": "The steel under the hook (2 x 10 x 16 mm) has hook over it and floor under it, and it is inside the tray, so it cannot leave sideways in one move: walls all round. One lifter: at least 2 mm away from the wall (or 10 mm along it), then up along the pull."
+    }
+   ]
+  }
+ },
+ {
+  "name": "closed-pocket",
+  "step": "parts/closed-pocket.step",
+  "expect": "cavity + core; exactly 1000 mm3 must stay caught",
+  "parts": [
+   {
+    "solid": 0,
+    "name": "cube",
+    "pull": [
+     0.30076793861678297,
+     0.20051195907785532,
+     0.9323806097120272
+    ]
+   }
+  ],
+  "answer": {
+   "parts": [
+    {
+     "name": "cube",
+     "pieces": {
+      "cavity": 1,
+      "core": 1
+     },
+     "side_actions": {
+      "min": 0,
+      "moves_each": 0
+     },
+     "caught_mm3": 1000.0,
+     "two_halves_mm3": 1000.0,
+     "tolerance": 0.001,
+     "why": "The hollow is closed on every side. Its 1000 mm3 of steel cannot leave by any path and must be listed as caught. An engine that reports less than 1000 mm3 caught has hidden it or freed it wrongly."
+    }
+   ]
+  }
+ },
+ {
+  "name": "tilt-hole-square",
+  "step": "parts/tilt-hole-square.step",
+  "expect": "one pin along the hole, 30 degrees from the pull; nothing caught",
+  "parts": [
+   {
+    "solid": 0,
+    "name": "plate",
+    "pull": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   }
+  ],
+  "answer": {
+   "parts": [
+    {
+     "name": "plate",
+     "pieces": {
+      "cavity": 1,
+      "core": 1,
+      "pin": 1
+     },
+     "side_actions": {
+      "min": 1,
+      "moves_each": 1,
+      "dir": [
+       [
+        0.49999999999999994,
+        0.0,
+        0.8660254037844387
+       ]
+      ],
+      "either_way": true
+     },
+     "caught_mm3": 0,
+     "two_halves_mm3": 12.703,
+     "tolerance": 0.03,
+     "why": "Pulled square to the plate, the hole leans 30 degrees. Most of its steel leaves with one half or the other, but two thin crescents along the sides of the hole have plate over them and under them. They touch the round wall, so they can only slide along the hole: one pin along the hole axis, 30 degrees from the pull."
+    }
+   ]
+  }
+ },
+ {
+  "name": "tilt-hole-along",
+  "step": "parts/tilt-hole-square.step",
+  "expect": "the same file pulled along the hole: cavity + core only; nothing caught",
+  "parts": [
+   {
+    "solid": 0,
+    "name": "plate",
+    "pull": [
+     0.49999999999999994,
+     0.0,
+     0.8660254037844387
+    ]
+   }
+  ],
+  "answer": {
+   "parts": [
+    {
+     "name": "plate",
+     "pieces": {
+      "cavity": 1,
+      "core": 1
+     },
+     "side_actions": {
+      "min": 0,
+      "moves_each": 0
+     },
+     "caught_mm3": 0,
+     "two_halves_mm3": 0,
+     "tolerance": 0.01,
+     "why": "The same plate pulled along the hole. Nothing is undercut: cavity and core only, nothing caught, no side actions."
+    }
+   ]
+  }
+ },
+ {
+  "name": "t-slot",
+  "step": "parts/t-slot.step",
+  "expect": "at least one slider along the slot; nothing caught",
+  "parts": [
+   {
+    "solid": 0,
+    "name": "block",
+    "pull": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   }
+  ],
+  "answer": {
+   "parts": [
+    {
+     "name": "block",
+     "pieces": {
+      "cavity": 1,
+      "core": 1,
+      "slider": 1
+     },
+     "side_actions": {
+      "min": 1,
+      "moves_each": 1,
+      "dir": [
+       [
+        1.0,
+        0.0,
+        0.0
+       ]
+      ],
+      "either_way": true
+     },
+     "caught_mm3": 0,
+     "two_halves_mm3": 2000,
+     "tolerance": 0.01,
+     "why": "The two wings of the T (5 x 5 x 40 mm each) have block over them and under them. They leave along the slot, either end. One slider can carry both wings; two sliders, or two lifters stepping into the stem, are also right."
+    }
+   ]
+  }
+ },
+ {
+  "name": "blind-compound-turned",
+  "step": "parts/blind-compound-turned.step",
+  "expect": "one slider out along the hole, one way only; nothing caught; part turned in space",
+  "parts": [
+   {
+    "solid": 0,
+    "name": "block",
+    "pull": [
+     0.7421611839140448,
+     -0.36852908960097625,
+     0.5598062943636657
+    ]
+   }
+  ],
+  "answer": {
+   "parts": [
+    {
+     "name": "block",
+     "pieces": {
+      "cavity": 1,
+      "core": 1,
+      "slider": 1
+     },
+     "side_actions": {
+      "min": 1,
+      "moves_each": 1,
+      "dir": [
+       [
+        0.7814505123834081,
+        -0.10090586190467488,
+        -0.6157540935543862
+       ]
+      ],
+      "either_way": false
+     },
+     "caught_mm3": 0,
+     "two_halves_mm3": 703.717,
+     "tolerance": 0.01,
+     "why": "A blind hole 14 mm deep going into a side face, off square both ways (24.7 degrees from the face normal). The plug can only leave out of the mouth, along the hole: one slider, one direction only."
+    }
+   ]
+  }
+ },
+ {
+  "name": "thin-rib",
+  "step": "parts/thin-rib.step",
+  "expect": "thin rib and tiny holes: cavity + core + one tiny pin through the rib; nothing caught",
+  "parts": [
+   {
+    "solid": 0,
+    "name": "plate",
+    "pull": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   }
+  ],
+  "answer": {
+   "parts": [
+    {
+     "name": "plate",
+     "pieces": {
+      "cavity": 1,
+      "core": 1,
+      "pin": 1
+     },
+     "side_actions": {
+      "min": 1,
+      "moves_each": 1,
+      "dir": [
+       [
+        0.0,
+        1.0,
+        0.0
+       ]
+      ],
+      "either_way": true
+     },
+     "caught_mm3": 0,
+     "two_halves_mm3": 0.038,
+     "tolerance": 0.15,
+     "why": "The 0.3 mm rib and the 0.3 mm hole down through the plate need nothing: they leave with the halves, and the 225 mm3 rib slot and the hole must not be lost as dust. The 0.4 mm hole sideways through the rib holds a plug of only 0.038 mm3. It is 0.3 mm thick, far more than dust: it needs a tiny pin along Y, or it must be listed as caught. An engine that drops it silently is wrong (and the judge will not notice: see the report)."
+    }
+   ]
+  }
+ },
+ {
+  "name": "three-parts",
+  "step": "parts/three-parts.step",
+  "expect": "three parts in one file: a lifter, two sliders, and nothing, each with its own pull",
+  "parts": [
+   {
+    "solid": 0,
+    "name": "tray",
+    "pull": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   {
+    "solid": 1,
+    "name": "post",
+    "pull": [
+     0.15320974906956414,
+     -0.43542652416475974,
+     0.887091040899319
+    ]
+   },
+   {
+    "solid": 2,
+    "name": "plate",
+    "pull": [
+     0.9494340095674033,
+     0.20706360324832182,
+     0.23600789327178334
+    ]
+   }
+  ],
+  "answer": {
+   "parts": [
+    {
+     "name": "tray",
+     "pieces": {
+      "cavity": 1,
+      "core": 1,
+      "lifter": 1
+     },
+     "side_actions": {
+      "min": 1,
+      "moves_each": 2
+     },
+     "caught_mm3": 0,
+     "two_halves_mm3": 320,
+     "tolerance": 0.01,
+     "why": "The steel under the hook (2 x 10 x 16 mm) has hook over it and floor under it, and it is inside the tray, so it cannot leave sideways in one move: walls all round. One lifter: at least 2 mm away from the wall (or 10 mm along it), then up along the pull."
+    },
+    {
+     "name": "post",
+     "pieces": {
+      "cavity": 1,
+      "core": 1,
+      "slider": 2
+     },
+     "side_actions": {
+      "min": 2,
+      "moves_each": 1,
+      "plane_normal": [
+       0.15320974906956414,
+       -0.43542652416475974,
+       0.887091040899319
+      ],
+      "note": "first moves lie in the plane square to the post"
+     },
+     "caught_mm3": 0,
+     "two_halves_mm3": 961.327,
+     "tolerance": 0.01,
+     "why": "The ring of steel in the groove has post over it and under it. A piece that wraps more than half way around the 7 mm neck cannot slide off it, so at least two sliders, moving square to the post and away from each other."
+    },
+    {
+     "name": "plate",
+     "pieces": {
+      "cavity": 1,
+      "core": 1
+     },
+     "side_actions": {
+      "min": 0,
+      "moves_each": 0
+     },
+     "caught_mm3": 0,
+     "two_halves_mm3": 0,
+     "tolerance": 0.01,
+     "why": "The tilted-hole plate pulled along its hole, turned in space: nothing needed."
+    }
+   ]
+  }
+ }
+]

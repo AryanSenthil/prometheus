@@ -1,0 +1,10 @@
+home/
+sessions/
+scratch/
+__pycache__/
+out/
+scoreboard.json
+scoreboard-strict.json
+cache/
+reports/*.png
+reports/*.jpg

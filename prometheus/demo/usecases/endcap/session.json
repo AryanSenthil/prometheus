@@ -1,0 +1,538 @@
+{
+ "format": "prometheus-session-2",
+ "file": "endcap.step",
+ "parts": [
+  {
+   "solid": 0,
+   "name": "endcap"
+  }
+ ],
+ "current": "endcap",
+ "decisions": [
+  {
+   "id": "d1",
+   "part": "endcap",
+   "kind": "pull",
+   "dir": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "from": "numbers",
+   "why": "Axis of the cap; the closed end is up, the pin withdraws down out of the open end.",
+   "time": "2026-12-18T00:19:28Z",
+   "result": {
+    "built": true,
+    "caught": 10,
+    "caught_mm3": 577.0
+   }
+  },
+  {
+   "id": "d2",
+   "part": "endcap",
+   "kind": "slider",
+   "under": "d1",
+   "lump": "caught-1",
+   "at": [
+    16.8599,
+    0.0,
+    17.3333
+   ],
+   "dir": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "from": "numbers",
+   "why": "Step 2 of the drawing: the side core retracts from the port window at 0 deg.",
+   "time": "2026-12-18T00:20:13Z",
+   "name": "slider-1",
+   "result": {
+    "built": true,
+    "caught": 10,
+    "caught_mm3": 318.1,
+    "made": 1,
+    "of": 1
+   }
+  },
+  {
+   "id": "d3",
+   "part": "endcap",
+   "kind": "slider",
+   "under": "d1",
+   "faces": [
+    0
+   ],
+   "dir": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "step": 1,
+   "cut": [
+    {
+     "at": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "normal": [
+      1.0,
+      0.0,
+      0.0
+     ]
+    }
+   ],
+   "from": "numbers",
+   "why": "Step 3: half A opens sideways, square to the port window; split on the centre plane through 90 and 270 deg.",
+   "time": "2026-12-18T00:20:28Z",
+   "name": "slider-2",
+   "result": {
+    "built": true,
+    "caught": 10,
+    "caught_mm3": 318.1,
+    "made": 1,
+    "of": 1
+   }
+  },
+  {
+   "id": "d4",
+   "part": "endcap",
+   "kind": "slider",
+   "under": "d1",
+   "faces": [
+    0
+   ],
+   "dir": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "step": 1,
+   "cut": [
+    {
+     "at": [
+      0.0,
+      0.0,
+      0.0
+     ],
+     "normal": [
+      -1.0,
+      0.0,
+      0.0
+     ]
+    }
+   ],
+   "from": "numbers",
+   "why": "Step 3: half B opens the other way, together with half A.",
+   "time": "2026-12-18T00:20:32Z",
+   "name": "slider-3",
+   "result": {
+    "built": true,
+    "caught": 10,
+    "caught_mm3": 318.1,
+    "made": 1,
+    "of": 1
+   }
+  },
+  {
+   "id": "d5",
+   "part": "endcap",
+   "kind": "pin",
+   "under": "d1",
+   "dir": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "step": 2,
+   "at": [
+    0.0,
+    0.0,
+    10.0
+   ],
+   "diameter_mm": 12,
+   "from": "numbers",
+   "why": "Step 4: the centre pin withdraws along the axis, leaving room for the segments to collapse.",
+   "time": "2026-12-18T00:20:50Z",
+   "name": "pin-1",
+   "result": {
+    "built": true,
+    "caught": 10,
+    "caught_mm3": 318.1,
+    "made": 1,
+    "of": 1
+   }
+  },
+  {
+   "id": "d6",
+   "part": "endcap",
+   "kind": "order",
+   "under": "d1",
+   "piece": "core",
+   "step": 2,
+   "why": "Nearest honest thing: the segments are core steel the tool cannot carve, so the core body leaves with the pin.",
+   "time": "2026-12-18T00:21:17Z",
+   "result": {
+    "built": true,
+    "caught": 10,
+    "caught_mm3": 318.1,
+    "made": true,
+    "note": "The core clears the remaining steel at step 2."
+   }
+  },
+  {
+   "id": "d7",
+   "part": "endcap",
+   "kind": "lifter",
+   "under": "d1",
+   "lump": "caught-11",
+   "at": [
+    16.7353,
+    0.8333,
+    4.6667
+   ],
+   "dir": [
+    -1.0,
+    -0.0,
+    0.0
+   ],
+   "step": 3,
+   "from": "numbers",
+   "why": "Step 5: narrow segment set collapses inward and withdraws.",
+   "time": "2026-12-18T00:21:26Z",
+   "name": "lifter-1",
+   "result": {
+    "built": true,
+    "caught": 9,
+    "caught_mm3": 286.4,
+    "made": 1,
+    "of": 1
+   }
+  },
+  {
+   "id": "d8",
+   "part": "endcap",
+   "kind": "lifter",
+   "under": "d1",
+   "lump": "caught-5",
+   "at": [
+    1.7798,
+    15.892,
+    9.6667
+   ],
+   "dir": [
+    -0.30898884415916883,
+    -0.9510656623941277,
+    0.0
+   ],
+   "step": 3,
+   "from": "numbers",
+   "why": "Step 5: narrow segment set collapses inward and withdraws.",
+   "time": "2026-12-18T00:21:30Z",
+   "name": "lifter-2",
+   "result": {
+    "built": true,
+    "caught": 8,
+    "caught_mm3": 254.6,
+    "made": 1,
+    "of": 1
+   }
+  },
+  {
+   "id": "d9",
+   "part": "endcap",
+   "kind": "lifter",
+   "under": "d1",
+   "lump": "caught-8",
+   "at": [
+    -13.5997,
+    8.4128,
+    18.6667
+   ],
+   "dir": [
+    0.8090041097513163,
+    -0.5878029860467536,
+    0.0
+   ],
+   "step": 3,
+   "from": "numbers",
+   "why": "Step 5: narrow segment set collapses inward and withdraws.",
+   "time": "2026-12-18T00:21:34Z",
+   "name": "lifter-3",
+   "result": {
+    "built": true,
+    "caught": 7,
+    "caught_mm3": 222.8,
+    "made": 1,
+    "of": 1
+   }
+  },
+  {
+   "id": "d10",
+   "part": "endcap",
+   "kind": "lifter",
+   "under": "d1",
+   "lump": "caught-9",
+   "at": [
+    -13.5997,
+    -8.4128,
+    18.6667
+   ],
+   "dir": [
+    0.8090041097513163,
+    0.5878029860467536,
+    0.0
+   ],
+   "step": 3,
+   "from": "numbers",
+   "why": "Step 5: narrow segment set collapses inward and withdraws.",
+   "time": "2026-12-18T00:21:38Z",
+   "name": "lifter-4",
+   "result": {
+    "built": true,
+    "caught": 6,
+    "caught_mm3": 191.0,
+    "made": 1,
+    "of": 1
+   }
+  },
+  {
+   "id": "d11",
+   "part": "endcap",
+   "kind": "lifter",
+   "under": "d1",
+   "lump": "caught-4",
+   "at": [
+    1.7837,
+    -15.8915,
+    9.0
+   ],
+   "dir": [
+    -0.30898884415916883,
+    0.9510656623941277,
+    0.0
+   ],
+   "step": 3,
+   "from": "numbers",
+   "why": "Step 5: narrow segment set collapses inward and withdraws.",
+   "time": "2026-12-18T00:21:41Z",
+   "name": "lifter-5",
+   "result": {
+    "built": true,
+    "caught": 5,
+    "caught_mm3": 159.2,
+    "made": 1,
+    "of": 1
+   }
+  },
+  {
+   "id": "d12",
+   "part": "endcap",
+   "kind": "lifter",
+   "under": "d1",
+   "lump": "caught-2",
+   "at": [
+    10.8518,
+    11.7469,
+    9.6667
+   ],
+   "dir": [
+    -0.8090041097513163,
+    -0.5878029860467536,
+    0.0
+   ],
+   "step": 4,
+   "from": "numbers",
+   "why": "Step 6: wide segment set collapses inward and withdraws.",
+   "time": "2026-12-18T00:21:52Z",
+   "name": "lifter-6",
+   "result": {
+    "built": true,
+    "caught": 4,
+    "caught_mm3": 127.3,
+    "made": 1,
+    "of": 1
+   }
+  },
+  {
+   "id": "d13",
+   "part": "endcap",
+   "kind": "lifter",
+   "under": "d1",
+   "lump": "caught-6",
+   "at": [
+    -7.6402,
+    14.0465,
+    20.2422
+   ],
+   "dir": [
+    0.30898884415916883,
+    -0.9510656623941277,
+    0.0
+   ],
+   "step": 4,
+   "from": "numbers",
+   "why": "Step 6: wide segment set collapses inward and withdraws.",
+   "time": "2026-12-18T00:21:55Z",
+   "name": "lifter-7",
+   "result": {
+    "built": true,
+    "caught": 3,
+    "caught_mm3": 95.5,
+    "made": 1,
+    "of": 1
+   }
+  },
+  {
+   "id": "d14",
+   "part": "endcap",
+   "kind": "lifter",
+   "under": "d1",
+   "lump": "caught-10",
+   "at": [
+    -15.9904,
+    0.1784,
+    18.6667
+   ],
+   "dir": [
+    1.0,
+    -0.0,
+    0.0
+   ],
+   "step": 4,
+   "from": "numbers",
+   "why": "Step 6: wide segment set collapses inward and withdraws.",
+   "time": "2026-12-18T00:21:59Z",
+   "name": "lifter-8",
+   "result": {
+    "built": true,
+    "caught": 2,
+    "caught_mm3": 63.7,
+    "made": 1,
+    "of": 1
+   }
+  },
+  {
+   "id": "d15",
+   "part": "endcap",
+   "kind": "lifter",
+   "under": "d1",
+   "lump": "caught-7",
+   "at": [
+    -6.6557,
+    -14.5411,
+    11.9089
+   ],
+   "dir": [
+    0.30898884415916883,
+    0.9510656623941277,
+    0.0
+   ],
+   "step": 4,
+   "from": "numbers",
+   "why": "Step 6: wide segment set collapses inward and withdraws.",
+   "time": "2026-12-18T00:22:03Z",
+   "name": "lifter-9",
+   "result": {
+    "built": true,
+    "caught": 1,
+    "caught_mm3": 31.9,
+    "made": 1,
+    "of": 1
+   }
+  },
+  {
+   "id": "d16",
+   "part": "endcap",
+   "kind": "lifter",
+   "under": "d1",
+   "lump": "caught-3",
+   "at": [
+    10.8674,
+    -11.7321,
+    9.0
+   ],
+   "dir": [
+    -0.8090041097513163,
+    0.5878029860467536,
+    0.0
+   ],
+   "step": 4,
+   "from": "numbers",
+   "why": "Step 6: wide segment set collapses inward and withdraws.",
+   "time": "2026-12-18T00:22:07Z",
+   "name": "lifter-10",
+   "result": {
+    "built": true,
+    "caught": 0,
+    "caught_mm3": 0.0,
+    "made": 1,
+    "of": 1
+   }
+  }
+ ],
+ "lump_book": {
+  "endcap": {
+   "pull": "d1",
+   "next": 12,
+   "known": {
+    "caught-1": [
+     17.717627434055867,
+     -1.8398785511838335e-08,
+     14.696101071380617
+    ],
+    "caught-2": [
+     13.513477383498198,
+     9.812498800703988,
+     4.147948236469115
+    ],
+    "caught-3": [
+     13.51347752133626,
+     -9.812498720233483,
+     4.147948117987149
+    ],
+    "caught-4": [
+     5.170194447428374,
+     -15.882041903219452,
+     4.124336554529214
+    ],
+    "caught-5": [
+     5.170194427475412,
+     15.882041901407225,
+     4.124336558687519
+    ],
+    "caught-6": [
+     -5.15357476952407,
+     15.888856348161866,
+     4.108034825449739
+    ],
+    "caught-7": [
+     -5.153574954881099,
+     -15.888856189740194,
+     4.108035144978275
+    ],
+    "caught-8": [
+     -13.511993860295632,
+     9.821343681003652,
+     4.101873127506609
+    ],
+    "caught-9": [
+     -13.51199386029552,
+     -9.82134368098686,
+     4.101873127465288
+    ],
+    "caught-10": [
+     -16.70541352970659,
+     3.658344168288338e-16,
+     4.080662758081198
+    ],
+    "caught-11": [
+     16.706887449256588,
+     -8.166677000569497e-08,
+     4.019583523926821
+    ]
+   }
+  }
+ }
+}

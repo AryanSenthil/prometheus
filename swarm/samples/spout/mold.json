@@ -1,0 +1,56 @@
+{
+ "format": "prometheus-mold-2",
+ "engine": "reference",
+ "parts": [
+  {
+   "name": "spout",
+   "pull": [
+    0,
+    0,
+    1
+   ],
+   "part": "spout/part.stl",
+   "block": "spout/block.stl",
+   "pieces": [
+    {
+     "name": "cavity",
+     "role": "cavity",
+     "mesh": "spout/cavity.stl",
+     "moves": [
+      {
+       "dir": [
+        0.0,
+        0.0,
+        1.0
+       ],
+       "mm": 102.256727523
+      }
+     ]
+    },
+    {
+     "name": "core",
+     "role": "core",
+     "mesh": "spout/core.stl",
+     "moves": [
+      {
+       "dir": [
+        0.0,
+        0.0,
+        -1.0
+       ],
+       "mm": 102.256727523
+      }
+     ]
+    }
+   ],
+   "caught": [
+    {
+     "name": "caught-1",
+     "mesh": "spout/caught-1.stl",
+     "note": "part above and below along the pull"
+    }
+   ],
+   "seconds": 0.727
+  }
+ ]
+}

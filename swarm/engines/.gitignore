@@ -1,0 +1,5 @@
+out/
+scoreboard.json
+__pycache__/
+target/
+cache/

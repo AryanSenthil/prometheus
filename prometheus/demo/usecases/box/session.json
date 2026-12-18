@@ -1,0 +1,453 @@
+{
+ "format": "prometheus-session-2",
+ "file": "skew-sliders.step",
+ "parts": [
+  {
+   "solid": 0,
+   "name": "skew-sliders"
+  }
+ ],
+ "current": "skew-sliders",
+ "decisions": [
+  {
+   "id": "d1",
+   "part": "skew-sliders",
+   "kind": "pull",
+   "dir": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "from": "numbers",
+   "why": "The box opens straight up.",
+   "time": "2026-12-18T00:15:40Z",
+   "result": {
+    "built": true,
+    "caught": 2,
+    "caught_mm3": 492.6
+   }
+  },
+  {
+   "id": "d2",
+   "part": "skew-sliders",
+   "kind": "slider",
+   "under": "d1",
+   "faces": [
+    0
+   ],
+   "dir": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "from": "face",
+   "why": "No draft on the outer walls, for looks.",
+   "time": "2026-12-18T00:15:54Z",
+   "name": "slider-1",
+   "result": {
+    "built": true,
+    "caught": 2,
+    "caught_mm3": 492.6,
+    "made": 1,
+    "of": 1
+   }
+  },
+  {
+   "id": "d3",
+   "part": "skew-sliders",
+   "kind": "slider",
+   "under": "d1",
+   "faces": [
+    2
+   ],
+   "dir": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "from": "face",
+   "why": "No draft on the outer walls, for looks.",
+   "time": "2026-12-18T00:15:57Z",
+   "name": "slider-2",
+   "result": {
+    "built": true,
+    "caught": 2,
+    "caught_mm3": 492.6,
+    "made": 1,
+    "of": 1
+   }
+  },
+  {
+   "id": "d4",
+   "part": "skew-sliders",
+   "kind": "slider",
+   "under": "d1",
+   "faces": [
+    4
+   ],
+   "dir": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "from": "face",
+   "why": "No draft on the outer walls, for looks.",
+   "time": "2026-12-18T00:16:00Z",
+   "name": "slider-3",
+   "result": {
+    "built": true,
+    "caught": 2,
+    "caught_mm3": 492.6,
+    "made": 1,
+    "of": 1
+   }
+  },
+  {
+   "id": "d5",
+   "part": "skew-sliders",
+   "kind": "slider",
+   "under": "d1",
+   "faces": [
+    6
+   ],
+   "dir": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "from": "face",
+   "why": "No draft on the outer walls, for looks.",
+   "time": "2026-12-18T00:16:02Z",
+   "name": "slider-4",
+   "result": {
+    "built": true,
+    "caught": 2,
+    "caught_mm3": 492.6,
+    "made": 1,
+    "of": 1
+   }
+  },
+  {
+   "id": "d6",
+   "part": "skew-sliders",
+   "kind": "slider",
+   "under": "d1",
+   "lump": "caught-1",
+   "at": [
+    -33.884,
+    -38.5385,
+    17.2393
+   ],
+   "dir": [
+    0.939683175802412,
+    -0.34204609203732766,
+    -5.9904393086135374e-06
+   ],
+   "from": "way 1",
+   "why": "Free the angled hole its proved way.",
+   "time": "2026-12-18T00:16:15Z",
+   "name": "slider-5",
+   "result": {
+    "built": true,
+    "caught": 1,
+    "caught_mm3": 204.9,
+    "made": 1,
+    "of": 1
+   }
+  },
+  {
+   "id": "d7",
+   "part": "skew-sliders",
+   "kind": "slider",
+   "under": "d1",
+   "lump": "caught-2",
+   "at": [
+    31.4366,
+    -43.7426,
+    17.0126
+   ],
+   "dir": [
+    0.34201572947862446,
+    -0.939694227241088,
+    8.887016975311729e-06
+   ],
+   "from": "way 1",
+   "why": "Free the angled hole its proved way.",
+   "time": "2026-12-18T00:16:19Z",
+   "name": "slider-6",
+   "result": {
+    "built": true,
+    "caught": 0,
+    "caught_mm3": 0.0,
+    "made": 1,
+    "of": 1
+   }
+  },
+  {
+   "id": "d8",
+   "part": "skew-sliders",
+   "kind": "order",
+   "under": "d1",
+   "piece": "cavity",
+   "step": 1,
+   "why": "Walls first, then the top lifts off.",
+   "time": "2026-12-18T00:16:40Z",
+   "result": {
+    "built": true,
+    "caught": 0,
+    "caught_mm3": 0.0,
+    "made": true,
+    "note": "The cavity clears the remaining steel at step 1."
+   }
+  },
+  {
+   "id": "d9",
+   "part": "skew-sliders",
+   "kind": "undo",
+   "undoes": "d7",
+   "time": "2026-12-18T00:16:56Z",
+   "result": {
+    "built": true,
+    "caught": 1,
+    "caught_mm3": 204.9
+   }
+  },
+  {
+   "id": "d10",
+   "part": "skew-sliders",
+   "kind": "undo",
+   "undoes": "d6",
+   "time": "2026-12-18T00:16:57Z",
+   "result": {
+    "built": true,
+    "caught": 2,
+    "caught_mm3": 492.6
+   }
+  },
+  {
+   "id": "d11",
+   "part": "skew-sliders",
+   "kind": "undo",
+   "undoes": "d5",
+   "time": "2026-12-18T00:16:57Z",
+   "result": {
+    "built": true,
+    "caught": 2,
+    "caught_mm3": 492.6
+   }
+  },
+  {
+   "id": "d12",
+   "part": "skew-sliders",
+   "kind": "undo",
+   "undoes": "d4",
+   "time": "2026-12-18T00:16:59Z",
+   "result": {
+    "built": true,
+    "caught": 2,
+    "caught_mm3": 492.6
+   }
+  },
+  {
+   "id": "d13",
+   "part": "skew-sliders",
+   "kind": "undo",
+   "undoes": "d3",
+   "time": "2026-12-18T00:17:00Z",
+   "result": {
+    "built": true,
+    "caught": 2,
+    "caught_mm3": 492.6
+   }
+  },
+  {
+   "id": "d14",
+   "part": "skew-sliders",
+   "kind": "undo",
+   "undoes": "d2",
+   "time": "2026-12-18T00:17:01Z",
+   "result": {
+    "built": true,
+    "caught": 2,
+    "caught_mm3": 492.6
+   }
+  },
+  {
+   "id": "d15",
+   "part": "skew-sliders",
+   "kind": "slider",
+   "under": "d1",
+   "faces": [
+    0
+   ],
+   "dir": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "step": 2,
+   "from": "face",
+   "why": "Top lifts off first, then the walls.",
+   "time": "2026-12-18T00:17:07Z",
+   "name": "slider-7",
+   "result": {
+    "built": true,
+    "caught": 2,
+    "caught_mm3": 492.6,
+    "made": 1,
+    "of": 1
+   }
+  },
+  {
+   "id": "d16",
+   "part": "skew-sliders",
+   "kind": "slider",
+   "under": "d1",
+   "faces": [
+    2
+   ],
+   "dir": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "step": 2,
+   "from": "face",
+   "why": "Top lifts off first, then the walls.",
+   "time": "2026-12-18T00:17:10Z",
+   "name": "slider-8",
+   "result": {
+    "built": true,
+    "caught": 2,
+    "caught_mm3": 492.6,
+    "made": 1,
+    "of": 1
+   }
+  },
+  {
+   "id": "d17",
+   "part": "skew-sliders",
+   "kind": "slider",
+   "under": "d1",
+   "faces": [
+    4
+   ],
+   "dir": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "step": 2,
+   "from": "face",
+   "why": "Top lifts off first, then the walls.",
+   "time": "2026-12-18T00:17:14Z",
+   "name": "slider-9",
+   "result": {
+    "built": true,
+    "caught": 2,
+    "caught_mm3": 492.6,
+    "made": 1,
+    "of": 1
+   }
+  },
+  {
+   "id": "d18",
+   "part": "skew-sliders",
+   "kind": "slider",
+   "under": "d1",
+   "faces": [
+    6
+   ],
+   "dir": [
+    0.0,
+    -1.0,
+    0.0
+   ],
+   "from": "face",
+   "why": "The top cannot lift before the front wall: the bosses hold it. Front wall first.",
+   "time": "2026-12-18T00:17:31Z",
+   "name": "slider-10",
+   "result": {
+    "built": true,
+    "caught": 2,
+    "caught_mm3": 492.6,
+    "made": 1,
+    "of": 1
+   }
+  },
+  {
+   "id": "d19",
+   "part": "skew-sliders",
+   "kind": "slider",
+   "under": "d1",
+   "lump": "caught-1",
+   "at": [
+    -33.884,
+    -38.5385,
+    17.2393
+   ],
+   "dir": [
+    0.939683175802412,
+    -0.34204609203732766,
+    -5.9904393086135374e-06
+   ],
+   "from": "way 1",
+   "why": "Free the angled hole its proved way.",
+   "time": "2026-12-18T00:17:41Z",
+   "name": "slider-11",
+   "result": {
+    "built": true,
+    "caught": 1,
+    "caught_mm3": 204.9,
+    "made": 1,
+    "of": 1
+   }
+  },
+  {
+   "id": "d20",
+   "part": "skew-sliders",
+   "kind": "slider",
+   "under": "d1",
+   "lump": "caught-2",
+   "at": [
+    31.4366,
+    -43.7426,
+    17.0126
+   ],
+   "dir": [
+    0.34201572947862446,
+    -0.939694227241088,
+    8.887016975311729e-06
+   ],
+   "from": "way 1",
+   "why": "Free the angled hole its proved way.",
+   "time": "2026-12-18T00:17:46Z",
+   "name": "slider-12",
+   "result": {
+    "built": true,
+    "caught": 0,
+    "caught_mm3": 0.0,
+    "made": 1,
+    "of": 1
+   }
+  }
+ ],
+ "lump_book": {
+  "skew-sliders": {
+   "pull": "d1",
+   "next": 3,
+   "known": {
+    "caught-1": [
+     -29.83471532805962,
+     -40.16353775359052,
+     17.000023488475794
+    ],
+    "caught-2": [
+     30.89498310278658,
+     -42.417828052441784,
+     16.999963249838604
+    ]
+   }
+  }
+ }
+}

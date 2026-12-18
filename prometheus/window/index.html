@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prometheus</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="Tooling concept"></canvas>
+<svg id="overlay" aria-hidden="true"></svg>
+<div id="tag" hidden></div>
+
+<!-- every icon on this page is drawn here, by hand -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-left" viewBox="0 0 16 16"><path d="M10 3.5 5.5 8l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-right" viewBox="0 0 16 16"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-down" viewBox="0 0 16 16"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-home" viewBox="0 0 16 16"><path d="M2.5 8 8 3l5.5 5M4.2 7v6h7.6V7" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-cut" viewBox="0 0 16 16"><path d="M2.5 4.5 8 2l5.5 2.5v7L8 14l-5.5-2.5z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M8 2v12" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M9.6 6.2 12 5.1M9.6 8.7 12 7.6M9.6 11.2 12 10.1" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></symbol>
+    <symbol id="i-flip" viewBox="0 0 16 16"><path d="M8 2.5v11" fill="none" stroke="currentColor" stroke-width="1.2" stroke-dasharray="1.6 1.6"/><path d="M6 5 3 8l3 3M10 5l3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 16 16"><path d="M1.8 8C3.4 5.2 5.6 3.8 8 3.8s4.6 1.4 6.2 4.2C12.6 10.8 10.4 12.2 8 12.2S3.4 10.8 1.8 8z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><circle cx="8" cy="8" r="2.1" fill="currentColor"/></symbol>
+    <symbol id="i-eye-off" viewBox="0 0 16 16"><path d="M1.8 8C3.4 5.2 5.6 3.8 8 3.8s4.6 1.4 6.2 4.2C12.6 10.8 10.4 12.2 8 12.2S3.4 10.8 1.8 8z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" opacity=".55"/><path d="M3 13 13 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+    <symbol id="i-panel" viewBox="0 0 16 16"><rect x="2" y="2.5" width="12" height="11" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M6 2.8v10.4" stroke="currentColor" stroke-width="1.3"/></symbol>
+    <symbol id="i-part" viewBox="0 0 16 16"><path d="M8 1.8 13.6 5v6L8 14.2 2.4 11V5z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M2.6 5.1 8 8.2l5.4-3.1M8 8.2v5.8" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"/></symbol>
+    <symbol id="i-issue" viewBox="0 0 16 16"><circle cx="8" cy="7" r="4.6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 4.6v2.9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="9.4" r=".9" fill="currentColor"/><path d="M8 11.6v2.6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></symbol>
+    <symbol id="i-way" viewBox="0 0 16 16"><rect x="2.3" y="6" width="5" height="5" rx="1" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M8.8 8.5h4.6M11.4 6.3l2.2 2.2-2.2 2.2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2 1.4"/></symbol>
+    <symbol id="i-all" viewBox="0 0 16 16"><rect x="1.8" y="2.5" width="5.4" height="5" rx="1" fill="none" stroke="currentColor" stroke-width="1.3"/><rect x="8.8" y="2.5" width="5.4" height="5" rx="1" fill="none" stroke="currentColor" stroke-width="1.3"/><rect x="5.3" y="9" width="5.4" height="5" rx="1" fill="currentColor" opacity=".4" stroke="currentColor" stroke-width="1.3"/></symbol>
+    <symbol id="i-tag" viewBox="0 0 16 16"><path d="M2.5 3.2h5.2l5.8 5.8-4.5 4.5-5.8-5.8z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><circle cx="5.4" cy="6" r="1.1" fill="currentColor"/></symbol>
+    <!-- navigation -->
+    <symbol id="n-orbit" viewBox="0 0 16 16"><ellipse cx="8" cy="8" rx="6.2" ry="2.8" fill="none" stroke="currentColor" stroke-width="1.3" transform="rotate(-20 8 8)"/><circle cx="8" cy="8" r="2.2" fill="currentColor"/><path d="M12.6 4.2l1.4.3-.5 1.4" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="n-pan" viewBox="0 0 16 16"><path d="M8 1.8v12.4M1.8 8h12.4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><path d="M6.3 3.5 8 1.8l1.7 1.7M6.3 12.5 8 14.2l1.7-1.7M3.5 6.3 1.8 8l1.7 1.7M12.5 6.3 14.2 8l-1.7 1.7" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="n-zoom" viewBox="0 0 16 16"><circle cx="6.8" cy="6.8" r="4.4" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M10.1 10.1 14 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M4.8 6.8h4M6.8 4.8v4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></symbol>
+    <symbol id="n-3d" viewBox="0 0 16 16"><path d="M2.2 10.2v1.6c0 1.2 2.6 2.2 5.8 2.2s5.8-1 5.8-2.2v-1.6" fill="none" stroke="currentColor" stroke-width="1.3"/><ellipse cx="8" cy="10.2" rx="5.8" ry="2.2" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M4.8 9.4V6.2c0-.9 1.4-1.6 3.2-1.6s3.2.7 3.2 1.6v3.2" fill="none" stroke="currentColor" stroke-width="1.3"/><ellipse cx="8" cy="6.2" rx="3.2" ry="1.2" fill="currentColor" opacity=".35"/><path d="M8 1.6v1.6M6.6 2.4 8 1.4l1.4 1" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="n-fit"viewBox="0 0 16 16"><path d="M2.5 5.5v-3h3M10.5 2.5h3v3M13.5 10.5v3h-3M5.5 13.5h-3v-3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="5.5" y="5.5" width="5" height="5" rx="1" fill="none" stroke="currentColor" stroke-width="1.2"/></symbol>
+    <!-- transport -->
+    <symbol id="t-start" viewBox="0 0 16 16"><path d="M3.5 3.5v9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M12.5 3.8v8.4L5.8 8z" fill="currentColor"/></symbol>
+    <symbol id="t-back" viewBox="0 0 16 16"><path d="M11.5 4v8L6 8z" fill="currentColor"/><path d="M4.2 4.2v7.6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" opacity=".7"/></symbol>
+    <symbol id="t-play" viewBox="0 0 16 16"><path d="M5 3.2v9.6L12.6 8z" fill="currentColor" stroke="currentColor" stroke-width=".8" stroke-linejoin="round"/></symbol>
+    <symbol id="t-pause" viewBox="0 0 16 16"><rect x="4.2" y="3.4" width="2.6" height="9.2" rx=".8" fill="currentColor"/><rect x="9.2" y="3.4" width="2.6" height="9.2" rx=".8" fill="currentColor"/></symbol>
+    <symbol id="t-fwd" viewBox="0 0 16 16"><path d="M4.5 4v8L10 8z" fill="currentColor"/><path d="M11.8 4.2v7.6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" opacity=".7"/></symbol>
+    <symbol id="t-end" viewBox="0 0 16 16"><path d="M12.5 3.5v9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M3.5 3.8v8.4L10.2 8z" fill="currentColor"/></symbol>
+    <!-- one per role -->
+    <symbol id="r-cavity" viewBox="0 0 16 16"><path d="M2.5 3.5h11v8h-3V8h-5v3.5h-3z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></symbol>
+    <symbol id="r-core" viewBox="0 0 16 16"><path d="M2.5 12.5h11v-4h-3v-4h-5v4h-3z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></symbol>
+    <symbol id="r-slider" viewBox="0 0 16 16"><path d="M2.5 5H8v6H2.5z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M9.8 8h4M12 6l2 2-2 2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="r-lifter" viewBox="0 0 16 16"><path d="M4.5 13.5 7.5 4H11l-1 3.2H8.8l-2 6.3z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></symbol>
+    <symbol id="r-ejector" viewBox="0 0 16 16"><path d="M7 2.5h2v9H7zM5.2 11.5h5.6v2H5.2z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></symbol>
+    <symbol id="r-pin" viewBox="0 0 16 16"><ellipse cx="8" cy="3.6" rx="3.2" ry="1.3" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M4.8 3.6v8.8c0 .7 1.4 1.3 3.2 1.3s3.2-.6 3.2-1.3V3.6" fill="none" stroke="currentColor" stroke-width="1.3"/></symbol>
+    <symbol id="r-caught" viewBox="0 0 16 16"><path d="M8 2.2 14 13H2z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M8 6.5v3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="11.2" r=".9" fill="currentColor"/></symbol>
+  </defs>
+</svg>
+
+<!-- the components bar: one row per part in the file -->
+<aside id="browser" aria-label="Parts in the file">
+  <div class="bh">
+    <button id="br-toggle" class="ib" title="Show or hide the parts bar  ( B )"><svg><use href="#i-panel"/></svg></button>
+    <span class="bt">Parts</span><span id="br-count" class="bc"></span>
+  </div>
+  <div id="br-list" role="tree"></div>
+  <div id="br-dots"></div>
+</aside>
+
+<!-- switches along the top, like pills -->
+<div id="pills">
+  <button id="pill-labels" class="pill on" title="Labels: name tags on the pieces  ( L )"><svg><use href="#i-tag"/></svg><span>Labels</span></button>
+  <button id="pill-issues" class="pill on" title="Issues: caught steel on the model (pins, stripes, what holds it) and the issue list  ( I )"><svg><use href="#i-issue"/></svg><span>Issues</span></button>
+  <button id="pill-ways" class="pill" title="Ways: the engine's proved ways out, as chips, arrows and the moving preview. Off: the way out is yours and the agent's to talk over  ( W )"><svg><use href="#i-way"/></svg><span>Ways</span></button>
+  <button id="pill-all" class="pill" title="All parts: every part of the file together, where it sits, each with its tooling. The current part stays the one the tools and the timeline act on  ( A )"><svg><use href="#i-all"/></svg><span>All parts</span></button>
+</div>
+<!-- what is hidden or picked out, in words, with one click back to everything -->
+<div id="shown" hidden><span></span><button id="shown-all" title="Show everything again  ( Esc )">Show all</button>
+</div>
+
+<div id="corner">
+  <canvas id="axes" width="96" height="96" title="Click an axis to look along it"></canvas>
+  <button id="home" class="ib" title="Home view  ( H )"><svg><use href="#i-home"/></svg></button>
+</div>
+
+<!-- navigation: a plain drag turns the view, Shift+drag slides it, the wheel zooms -->
+<div id="nav" role="toolbar" aria-label="Navigation">
+  <button id="nav-zoom" class="nb" data-mode="zoom" title="Zoom: lit, a drag up and down zooms  ( wheel )"><svg><use href="#n-zoom"/></svg></button>
+  <button id="nav-fit" class="nb" title="Fit the mold in view"><svg><use href="#n-fit"/></svg></button>
+  <i class="sep"></i>
+  <button id="nav-3d" class="nb" title="3D mouse: connect a SpaceMouse"><svg><use href="#n-3d"/></svg></button>
+  <div id="nav-note" hidden></div>
+</div>
+
+<div id="cut" hidden title="Click a face to cut on it. Then drag the arrow on the model to push the cut, drag the ring to turn it, or double-click another face to move it there. Esc leaves.">
+  <div class="seg" id="cut-axes">
+    <button data-axis="pick" title="Click a face on the model to lay the cut on it">Face</button>
+    <i class="sep"></i>
+    <button data-axis="x" title="Cut across X">X</button><button data-axis="y" title="Cut across Y">Y</button><button data-axis="z" title="Cut across Z">Z</button>
+    <i class="sep"></i>
+    <button data-axis="pull" title="A cut that contains the pull">Pull</button><button data-axis="across" title="A cut across the pull">Across</button><button data-axis="view" title="A cut facing you, as you look now">View</button>
+  </div>
+  <span id="cut-read" aria-live="polite"></span>
+  <label id="cut-dist-l" hidden title="How far the cut is: type a number and press Enter"><input id="cut-dist" type="text" inputmode="decimal" autocomplete="off" spellcheck="false"><span id="cut-unit">mm</span></label>
+  <button id="cut-flip" class="ib" title="Keep the other side"><svg><use href="#i-flip"/></svg></button>
+</div>
+
+<footer id="bar">
+  <div id="transport">
+    <button id="tp-start" class="tb" title="To the start: mold closed  ( Home )"><svg><use href="#t-start"/></svg></button>
+    <button id="tp-back" class="tb" title="Step back one piece  ( ← )"><svg><use href="#t-back"/></svg></button>
+    <button id="tp-play" class="tb" title="Play  ( Space )"><svg><use href="#t-play"/></svg></button>
+    <button id="tp-fwd" class="tb" title="Step forward one piece  ( → )"><svg><use href="#t-fwd"/></svg></button>
+    <button id="tp-end" class="tb" title="To the end: mold open  ( End )"><svg><use href="#t-end"/></svg></button>
+  </div>
+  <div id="tl" aria-label="Opening timeline: drag the playhead to open the mold">
+    <div id="tl-in">
+      <div id="tl-rail"><div id="tl-fill"></div></div>
+      <div id="tl-marks"></div>
+      <div id="tl-head"><i></i></div>
+    </div>
+  </div>
+  <div id="switch" hidden>
+    <button id="sw-prev" class="tb" title="Previous part  ( [ )"><svg><use href="#i-left"/></svg></button>
+    <div id="sw-name"><svg><use href="#i-part"/></svg><b></b><span></span></div>
+    <button id="sw-next" class="tb" title="Next part  ( ] )"><svg><use href="#i-right"/></svg></button>
+  </div>
+  <button id="btn-cut" class="ib wide" title="Section cut  ( S )"><svg><use href="#i-cut"/></svg><span>Section</span></button>
+</footer>
+
+<script src="pm-mesh.js"></script>
+<script src="pm-gl.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,590 @@
+[
+ {
+  "name": "ribbed-box",
+  "step": "parts/ribbed-box.step",
+  "expect": "nothing caught on +Z (ribs and walls are straight); the four chosen wall sliders each form their whole wall",
+  "aim": "no-draft outer walls on a box with internal ribs: a slider on each of the four walls, pull +Z",
+  "parts": [
+   {
+    "solid": 0,
+    "name": "part",
+    "pull": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   }
+  ],
+  "answer": {
+   "parts": [
+    {
+     "name": "part",
+     "caught_mm3": 0.0
+    }
+   ]
+  }
+ },
+ {
+  "name": "ribbed-box-odd",
+  "step": "parts/ribbed-box.step",
+  "expect": "awkward pull [0.348, 0.199, 0.916]; same part",
+  "aim": "no-draft outer walls on a box with internal ribs: a slider on each of the four walls, pull +Z",
+  "parts": [
+   {
+    "solid": 0,
+    "name": "part",
+    "pull": [
+     0.34845281980220766,
+     0.19911589702983296,
+     0.9159331263372317
+    ]
+   }
+  ],
+  "answer": {
+   "parts": [
+    {
+     "name": "part",
+     "caught_mm3": 0.0
+    }
+   ]
+  }
+ },
+ {
+  "name": "groove-cap",
+  "step": "parts/groove-cap.step",
+  "expect": "the groove ring (265 mm3) is caught on +Z; no straight slider frees it whole; it needs inward-stepping pieces",
+  "aim": "snap ring groove inside a cap bore: centre pin, then a collapsing core (lifters stepping inward), pull +Z",
+  "parts": [
+   {
+    "solid": 0,
+    "name": "part",
+    "pull": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   }
+  ],
+  "answer": {
+   "parts": [
+    {
+     "name": "part",
+     "two_halves_mm3": 265.402
+    }
+   ]
+  }
+ },
+ {
+  "name": "groove-cap-odd",
+  "step": "parts/groove-cap.step",
+  "expect": "awkward pull [0.421, 0.0, 0.907]; same part",
+  "aim": "snap ring groove inside a cap bore: centre pin, then a collapsing core (lifters stepping inward), pull +Z",
+  "parts": [
+   {
+    "solid": 0,
+    "name": "part",
+    "pull": [
+     0.4205816460303303,
+     0.0,
+     0.9072546935797126
+    ]
+   }
+  ],
+  "answer": {
+   "parts": [
+    {
+     "name": "part",
+     "two_halves_mm3": 265.402
+    }
+   ]
+  }
+ },
+ {
+  "name": "window-housing",
+  "step": "parts/window-housing.step",
+  "expect": "caught: window plug, two hole plugs, steel under each boss; window slides +Y, holes slide -X, under-boss needs a lifter",
+  "aim": "window slider on the +Y wall, screw-hole sliders out of the -X wall, lifters under the bosses, pull +Z",
+  "parts": [
+   {
+    "solid": 0,
+    "name": "part",
+    "pull": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   }
+  ],
+  "answer": {
+   "parts": [
+    {
+     "name": "part"
+    }
+   ]
+  }
+ },
+ {
+  "name": "window-housing-odd",
+  "step": "parts/window-housing.step",
+  "expect": "awkward pull [-0.302, 0.302, 0.905]; same part",
+  "aim": "window slider on the +Y wall, screw-hole sliders out of the -X wall, lifters under the bosses, pull +Z",
+  "parts": [
+   {
+    "solid": 0,
+    "name": "part",
+    "pull": [
+     -0.30151134457776363,
+     0.30151134457776363,
+     0.9045340337332909
+    ]
+   }
+  ],
+  "answer": {
+   "parts": [
+    {
+     "name": "part"
+    }
+   ]
+  }
+ },
+ {
+  "name": "four-hooks",
+  "step": "parts/four-hooks.step",
+  "expect": "four lumps of 2 x 12 x 18 mm (432 mm3 each, 1728 total), each freed by a lifter stepping >= 2 mm off its wall",
+  "aim": "four inward snap hooks: one lifter under each, stepping away from its wall, pull +Z",
+  "parts": [
+   {
+    "solid": 0,
+    "name": "part",
+    "pull": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   }
+  ],
+  "answer": {
+   "parts": [
+    {
+     "name": "part",
+     "two_halves_mm3": 1728.0,
+     "caught_mm3": 0.0
+    }
+   ]
+  }
+ },
+ {
+  "name": "four-hooks-odd",
+  "step": "parts/four-hooks.step",
+  "expect": "awkward pull [0.2, -0.249, 0.948]; same part",
+  "aim": "four inward snap hooks: one lifter under each, stepping away from its wall, pull +Z",
+  "parts": [
+   {
+    "solid": 0,
+    "name": "part",
+    "pull": [
+     0.1995018672215266,
+     -0.24937733402690823,
+     0.9476338693022512
+    ]
+   }
+  ],
+  "answer": {
+   "parts": [
+    {
+     "name": "part",
+     "two_halves_mm3": 1728.0,
+     "caught_mm3": 0.0
+    }
+   ]
+  }
+ },
+ {
+  "name": "angled-bosses",
+  "step": "parts/angled-bosses.step",
+  "expect": "caught: crescents under each tilted boss and the steel in each tilted hole; all leave along their boss axis",
+  "aim": "bosses at compound angles: a pin along each boss hole, then the crescents under the bosses, pull +Z",
+  "parts": [
+   {
+    "solid": 0,
+    "name": "part",
+    "pull": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   }
+  ],
+  "answer": {
+   "parts": [
+    {
+     "name": "part"
+    }
+   ]
+  }
+ },
+ {
+  "name": "angled-bosses-odd",
+  "step": "parts/angled-bosses.step",
+  "expect": "awkward pull [0.3, 0.25, 0.921]; same part",
+  "aim": "bosses at compound angles: a pin along each boss hole, then the crescents under the bosses, pull +Z",
+  "parts": [
+   {
+    "solid": 0,
+    "name": "part",
+    "pull": [
+     0.3001651362499015,
+     0.2501376135415846,
+     0.9205064178330312
+    ]
+   }
+  ],
+  "answer": {
+   "parts": [
+    {
+     "name": "part"
+    }
+   ]
+  }
+ },
+ {
+  "name": "hooded-channel",
+  "step": "parts/hooded-channel.step",
+  "expect": "channel lump (10 x 34 x 17 mm plus the gap) has no whole way out; a share may leave through the 3 mm gap; notes must say what blocks it",
+  "aim": "a channel closed in behind the hood wall: the engineer wants to know it has no way out, pull +Z",
+  "parts": [
+   {
+    "solid": 0,
+    "name": "part",
+    "pull": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   }
+  ],
+  "answer": {
+   "parts": [
+    {
+     "name": "part"
+    }
+   ]
+  }
+ },
+ {
+  "name": "hooded-channel-odd",
+  "step": "parts/hooded-channel.step",
+  "expect": "awkward pull [0.0, 0.0, -1.0]; same part",
+  "aim": "a channel closed in behind the hood wall: the engineer wants to know it has no way out, pull +Z",
+  "parts": [
+   {
+    "solid": 0,
+    "name": "part",
+    "pull": [
+     0.0,
+     0.0,
+     -1.0
+    ]
+   }
+  ],
+  "answer": {
+   "parts": [
+    {
+     "name": "part"
+    }
+   ]
+  }
+ },
+ {
+  "name": "lip-box",
+  "step": "parts/lip-box.step",
+  "expect": "one ring lump under the lip (8362 mm3); side lifters free shares; corners may stay caught",
+  "aim": "thin lip round the opening: lifters along each side stepping inward (corners are the hard bit), pull +Z",
+  "parts": [
+   {
+    "solid": 0,
+    "name": "part",
+    "pull": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   }
+  ],
+  "answer": {
+   "parts": [
+    {
+     "name": "part",
+     "two_halves_mm3": 8361.6
+    }
+   ]
+  }
+ },
+ {
+  "name": "lip-box-odd",
+  "step": "parts/lip-box.step",
+  "expect": "awkward pull [0.0, 0.301, 0.954]; same part",
+  "aim": "thin lip round the opening: lifters along each side stepping inward (corners are the hard bit), pull +Z",
+  "parts": [
+   {
+    "solid": 0,
+    "name": "part",
+    "pull": [
+     0.0,
+     0.3011313679370974,
+     0.9535826651341417
+    ]
+   }
+  ],
+  "answer": {
+   "parts": [
+    {
+     "name": "part",
+     "two_halves_mm3": 8361.6
+    }
+   ]
+  }
+ },
+ {
+  "name": "louvre-panel",
+  "step": "parts/louvre-panel.step",
+  "expect": "on +Z, the steel between each pair of overlapping blades is caught and leaves along the blades (1,0,1); pulled along the blades nothing is caught",
+  "aim": "overlapping louvre blades: pull +Z for the frame; the steel between blades then needs side pieces (or pull along the blades)",
+  "parts": [
+   {
+    "solid": 0,
+    "name": "part",
+    "pull": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   }
+  ],
+  "answer": {
+   "parts": [
+    {
+     "name": "part"
+    }
+   ]
+  }
+ },
+ {
+  "name": "louvre-panel-odd",
+  "step": "parts/louvre-panel.step",
+  "expect": "awkward pull [0.707, 0.0, 0.707]; same part",
+  "aim": "overlapping louvre blades: pull +Z for the frame; the steel between blades then needs side pieces (or pull along the blades)",
+  "parts": [
+   {
+    "solid": 0,
+    "name": "part",
+    "pull": [
+     0.7071067811865476,
+     0.0,
+     0.7071067811865476
+    ]
+   }
+  ],
+  "answer": {
+   "parts": [
+    {
+     "name": "part"
+    }
+   ]
+  }
+ },
+ {
+  "name": "bayonet-ring",
+  "step": "parts/bayonet-ring.step",
+  "expect": "the horizontal leg of each L (outside the vertical leg) is caught; a radial slider outward frees it",
+  "aim": "three bayonet L-slots: a radial slider out of each horizontal leg, pull +Z",
+  "parts": [
+   {
+    "solid": 0,
+    "name": "part",
+    "pull": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   }
+  ],
+  "answer": {
+   "parts": [
+    {
+     "name": "part"
+    }
+   ]
+  }
+ },
+ {
+  "name": "bayonet-ring-odd",
+  "step": "parts/bayonet-ring.step",
+  "expect": "awkward pull [0.302, 0.302, 0.905]; same part",
+  "aim": "three bayonet L-slots: a radial slider out of each horizontal leg, pull +Z",
+  "parts": [
+   {
+    "solid": 0,
+    "name": "part",
+    "pull": [
+     0.30151134457776363,
+     0.30151134457776363,
+     0.9045340337332909
+    ]
+   }
+  ],
+  "answer": {
+   "parts": [
+    {
+     "name": "part"
+    }
+   ]
+  }
+ },
+ {
+  "name": "crossing-holes",
+  "step": "parts/crossing-holes.step",
+  "expect": "two hole plugs caught; each leaves along its hole; whichever is made first takes the crossing steel, so the other must leave after it",
+  "aim": "two angled holes whose sliders cross outside the wall: the order of the two sliders matters, pull +Z",
+  "parts": [
+   {
+    "solid": 0,
+    "name": "part",
+    "pull": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   }
+  ],
+  "answer": {
+   "parts": [
+    {
+     "name": "part"
+    }
+   ]
+  }
+ },
+ {
+  "name": "crossing-holes-odd",
+  "step": "parts/crossing-holes.step",
+  "expect": "awkward pull [0.25, 0.0, 0.968]; same part",
+  "aim": "two angled holes whose sliders cross outside the wall: the order of the two sliders matters, pull +Z",
+  "parts": [
+   {
+    "solid": 0,
+    "name": "part",
+    "pull": [
+     0.24957608068848225,
+     0.0,
+     0.9683551930713111
+    ]
+   }
+  ],
+  "answer": {
+   "parts": [
+    {
+     "name": "part"
+    }
+   ]
+  }
+ },
+ {
+  "name": "thread-bore",
+  "step": "parts/thread-bore.step",
+  "expect": "four ring lumps (886 mm3 in all); no straight way frees a whole ring",
+  "aim": "internal coarse thread as ring grooves: centre pin, then a collapsing core, pull +Z",
+  "parts": [
+   {
+    "solid": 0,
+    "name": "part",
+    "pull": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   }
+  ],
+  "answer": {
+   "parts": [
+    {
+     "name": "part",
+     "two_halves_mm3": 885.929
+    }
+   ]
+  }
+ },
+ {
+  "name": "thread-bore-odd",
+  "step": "parts/thread-bore.step",
+  "expect": "awkward pull [0.17, 0.0, 0.985]; same part",
+  "aim": "internal coarse thread as ring grooves: centre pin, then a collapsing core, pull +Z",
+  "parts": [
+   {
+    "solid": 0,
+    "name": "part",
+    "pull": [
+     0.17007442384421062,
+     0.0,
+     0.9854312205091027
+    ]
+   }
+  ],
+  "answer": {
+   "parts": [
+    {
+     "name": "part",
+     "two_halves_mm3": 885.929
+    }
+   ]
+  }
+ },
+ {
+  "name": "perfume-cap",
+  "step": "parts/perfume-cap.step",
+  "expect": "caught: outer groove ring, inner ring under the bead, the vent plug; outer halves free the groove, the bead needs stepping pieces",
+  "aim": "thin perfume over-cap turned in space: two outer half-sliders (the decoration groove), a vent slider, then the bead inside",
+  "parts": [
+   {
+    "solid": 0,
+    "name": "part",
+    "pull": [
+     0.5942065632733491,
+     -0.07849832810246055,
+     0.8004727182409117
+    ]
+   }
+  ],
+  "answer": {
+   "parts": [
+    {
+     "name": "part"
+    }
+   ]
+  }
+ },
+ {
+  "name": "perfume-cap-odd",
+  "step": "parts/perfume-cap.step",
+  "expect": "awkward pull [0.799, 0.027, 0.601]; same part",
+  "aim": "thin perfume over-cap turned in space: two outer half-sliders (the decoration groove), a vent slider, then the bead inside",
+  "parts": [
+   {
+    "solid": 0,
+    "name": "part",
+    "pull": [
+     0.7988528644210138,
+     0.027015117414580788,
+     0.6009195324146303
+    ]
+   }
+  ],
+  "answer": {
+   "parts": [
+    {
+     "name": "part"
+    }
+   ]
+  }
+ }
+]

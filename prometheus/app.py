@@ -1,0 +1,2100 @@
+"""Prometheus: the one long-running program.
+
+    python -B prometheus/app.py --port 8765 [--home <folder>]
+
+Listens on 127.0.0.1 only. Holds the session (the file, its parts, the list of decisions, the latest build of each
+part), keeps the engine imported so builds stay fast, serves the window from prometheus/window/, and answers tool
+calls at POST /tool/<name>. The window talks back through /bridge/*. The two doors (mcp.py, tool.py) forward here.
+
+A tool never decides. Every pull and every piece comes from a call that carries the engineer's direction.
+"""
+import base64
+import copy
+import filecmp
+import hashlib
+import importlib
+import json
+import math
+import re
+import struct
+import sys
+import threading
+import tempfile
+import time
+from concurrent.futures import ThreadPoolExecutor, TimeoutError as SearchTimeout
+from datetime import datetime, timezone
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import parse_qs, unquote, urlsplit
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent))
+BUDGET = 8.0                       # seconds, the engine's hard ceiling for one build
+NO_WINDOW = 'The window is not connected.'
+NO_WINDOW_DO = 'Open the window beside the chat, then ask again. Everything that does not need it still works.'
+
+
+class Refusal(Exception):
+    """A tool could not do what was asked. `do` says what would make it work."""
+
+    def __init__(self, error, do=''):
+        super().__init__(error)
+        self.error, self.do = error, do
+
+
+# ---------------------------------------------------------------- small helpers
+
+def r(x, places=3):
+    if isinstance(x, (list, tuple)):
+        return [r(v, places) for v in x]
+    v = round(float(x), places)
+    return 0.0 if v == 0 else v
+
+
+def vol(x):
+    return round(float(x), 1 if abs(x) >= 10 else 3)
+
+
+def plural(n, word, many=None):
+    return f'{n} {word if n == 1 else (many or word + "s")}'
+
+
+def unit(v):
+    n = math.sqrt(sum(float(c) * float(c) for c in v))
+    if n < 1e-12:
+        raise Refusal('That direction has no length.', 'Give a direction that points somewhere.')
+    return [float(c) / n for c in v]
+
+
+def dot(a, b):
+    return sum(x * y for x, y in zip(a, b))
+
+
+PENDING = dict(value=None, band=None, because=[])     # a demolding score while the ways are still searched
+
+
+def part_score(lumps):
+    """A part's demolding score: its lowest caught lump's value and band (None while any is unknown), and how many."""
+    scores = [l.get('score') or PENDING for l in lumps]
+    if any(s.get('value') is None for s in scores):
+        return dict(value=None, band=None, of=len(scores))
+    low = min(scores, key=lambda s: s['value'])
+    return dict(value=low['value'], band=low['band'], of=len(scores))
+
+
+def score_words(name, score):
+    """'caught-2 scores 34, hard: a slider frees only 68% of it.' (one sentence), or '' with no score yet."""
+    if not score or score.get('value') is None:
+        return ''
+    why = (score.get('because') or [{}])[0].get('text', '')
+    why = why[:1].lower() + why[1:] if why else ''
+    return f"{name} scores {score['value']}, {score['band']}" + (f': {why}' if why else '.')
+
+
+def dir_words(d):
+    """A direction as the nearest axis and how far it leans toward each other axis, so two directions that differ
+    only in a sign never read the same: '+Z', '+X 36° toward -Y', '+X 26° toward +Y, 29° toward +Z'. Each lean is
+    the angle in the plane of the main axis and that other axis, so the words give the direction back."""
+    k = max(range(3), key=lambda i: abs(d[i]))
+    name = ('+' if d[k] > 0 else '-') + 'XYZ'[k]
+    leans = []
+    for i in range(3):
+        if i != k:
+            angle = math.degrees(math.atan2(abs(d[i]), abs(d[k])))
+            if angle >= 0.5:
+                leans.append(f"{angle:.0f}° toward {'+' if d[i] > 0 else '-'}{'XYZ'[i]}")
+    return name if not leans else f'{name} ' + ', '.join(leans)
+
+
+SOURCE_WORDS = {'face': 'straight out of the face', '-face': 'straight into the face', 'hole': 'along the hole',
+                '-hole': 'along the hole, the other way', 'pull': 'with the pull', '-pull': 'against the pull'}
+
+
+def way_words(d, source=None, pull=None):
+    """Where something goes, in the engineer's terms when it follows a face, a hole or the pull, else in axis words."""
+    if source in SOURCE_WORDS:
+        return SOURCE_WORDS[source]
+    if pull is not None:
+        along = dot(unit(d), unit(pull))
+        if along > 0.99985:                    # within 1°
+            return 'with the pull'
+        if along < -0.99985:
+            return 'against the pull'
+    return dir_words(d)
+
+
+# ---------------------------------------------------------------- paths that come from outside
+
+DEVICE_NAMES = {'CON', 'PRN', 'AUX', 'NUL', 'CONIN$', 'CONOUT$', *(f'{p}{n}' for p in ('COM', 'LPT') for n in '123456789¹²³')}
+NOT_LOCAL = ('That path is on another computer or is a device, and this app only opens files on this computer.',
+             'Copy the file to a folder on this computer (a drive letter such as C:), then give that path.')
+
+
+def is_remote_or_device(text):
+    """True for a network path (\\\\host\\share, //host/share), a device or raw path (\\\\.\\, \\\\?\\, \\??\\), a
+    reserved device name (NUL, COM1 ...), or a NUL byte. Looks only at the text: nothing on disk is touched."""
+    t = str(text).replace('/', '\\')
+    if '\0' in t or t.startswith('\\\\') or t.startswith('\\??\\'):
+        return True
+    last = t.rstrip('\\').rsplit('\\', 1)[-1].rsplit(':', 1)[-1]
+    return last.split('.', 1)[0].rstrip(' ').upper() in DEVICE_NAMES
+
+
+def local_path(text):
+    """A path from outside (a tool argument, a session file) as a Path, refused before any disk access if it is a
+    network or device path."""
+    if not isinstance(text, str) or not text.strip().strip('"'):
+        raise Refusal('The path is missing or is not text.', 'Give the full path of a STEP file, or of a session.json saved earlier.')
+    text = text.strip().strip('"')
+    if is_remote_or_device(text):
+        raise Refusal(*NOT_LOCAL)
+    return Path(text)
+
+
+def checked_resolve(path):
+    """resolve(), refusing a result that turned into a network path (a link on this computer pointing elsewhere)."""
+    out = path.resolve()
+    if is_remote_or_device(str(out)):
+        raise Refusal(*NOT_LOCAL)
+    return out
+
+
+PATH_TEXT = re.compile(r'(?:[A-Za-z]:[\\/]|\\\\|//)[^\s\'"<>|*?]*')
+
+
+def bare(text):
+    """Error text with every full path cut to its file name: answers name the file, not the folders above it."""
+    return PATH_TEXT.sub(lambda m: re.split(r'[\\/]', m.group(0).rstrip('\\/.,;:)'))[-1] or 'a file', str(text))
+
+
+def is_step(path):
+    with open(path, 'rb') as f:
+        return b'ISO-10303-21' in f.read(400)
+
+
+# ---------------------------------------------------------------- a part too big to mesh
+
+MAX_SIDE_MM = 1000            # the largest side of any one solid. The owner's parts are 20-300 mm: this is over 3x that.
+MAX_CURVED_MM2 = 2_000_000    # curved face area in the whole file. A 300 mm sphere has 283,000 mm²; the test parts have
+                              # at most 49,331 mm² (the 9-part assembly). A sphere of R 395 mm (1,960,000 mm², just under)
+                              # read in 9 s with the app under 1 GB; R 1,500 mm took 86 s and 5.4 GB. Meshing grows with
+                              # curved area because the engine meshes every curved face to 0.02 mm.
+_sizes = {}
+
+
+def part_size(file):
+    """(largest side of any solid in mm, curved face area in mm²) from the STEP geometry, without meshing it. Uses
+    Open CASCADE's exact bounds of the surfaces, which are quick (0.01-0.4 s on the example and test files)."""
+    key = hashlib.sha256(Path(file).read_bytes()).digest()
+    if key not in _sizes:
+        from OCP.BRepAdaptor import BRepAdaptor_Surface
+        from OCP.BRepBndLib import BRepBndLib
+        from OCP.BRepGProp import BRepGProp
+        from OCP.Bnd import Bnd_Box
+        from OCP.GProp import GProp_GProps
+        from OCP.GeomAbs import GeomAbs_Plane
+        from OCP.IFSelect import IFSelect_RetDone
+        from OCP.STEPControl import STEPControl_Reader
+        from OCP.TopAbs import TopAbs_FACE, TopAbs_SOLID
+        from OCP.TopExp import TopExp_Explorer
+        from OCP.TopoDS import TopoDS
+        reader = STEPControl_Reader()
+        if reader.ReadFile(str(file)) != IFSelect_RetDone:
+            return None                         # the engine's own reader says what is wrong
+        reader.TransferRoots()
+        side, curved = 0.0, 0.0
+        solids = TopExp_Explorer(reader.OneShape(), TopAbs_SOLID)
+        while solids.More():
+            box = Bnd_Box()
+            BRepBndLib.Add_s(solids.Current(), box, False)
+            if not box.IsVoid():
+                lo, hi = box.CornerMin(), box.CornerMax()
+                side = max(side, hi.X() - lo.X(), hi.Y() - lo.Y(), hi.Z() - lo.Z())
+            faces = TopExp_Explorer(solids.Current(), TopAbs_FACE)
+            while faces.More():
+                face = TopoDS.Face(faces.Current())
+                if BRepAdaptor_Surface(face).GetType() != GeomAbs_Plane:
+                    props = GProp_GProps()
+                    BRepGProp.SurfaceProperties_s(face, props)
+                    curved += props.Mass()
+                faces.Next()
+            solids.Next()
+        _sizes[key] = (side, curved)
+    return _sizes[key]
+
+
+def check_size(file):
+    size = part_size(file)
+    if size is None:
+        return
+    side, curved = size
+    if side > MAX_SIDE_MM or curved > MAX_CURVED_MM2:
+        what = (f'The part in {Path(file).name} is {side:,.0f} mm across at its largest' if side > MAX_SIDE_MM
+                else f'The part in {Path(file).name} has {curved:,.0f} mm² of curved faces')
+        raise Refusal(f'{what}, over the limit of {MAX_SIDE_MM:,} mm across and {MAX_CURVED_MM2:,} mm² of curved faces, '
+                      f'so it was not read: meshed to 0.02 mm it would take minutes and gigabytes.',
+                      'Check the file is in millimetres and holds only the part (a 20-300 mm part is well inside the limit); '
+                      'export the part alone, then open it again.')
+
+
+def now():
+    return datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+
+
+def safe_name(name):
+    """A part name as a folder may hold it: 'Lid:1' -> 'Lid-1'. People read the name as the file gives it."""
+    return re.sub(r'[^A-Za-z0-9_-]+', '-', str(name)).strip('-') or 'part'
+
+
+def part_names(solids, stem):
+    """Names for the parts of a file when the engineer gave none: the name the STEP file carries for each solid
+    (`name` from engine.read, when the engine gives one), as written there, else the file name, numbered when
+    there are several. Two solids with one name get #1, #2 ... so every name, and its folder form, is different."""
+    out, many = [], len(solids) > 1
+    for i, solid in enumerate(solids):
+        given = solid.get('name') if isinstance(solid, dict) else None
+        given = str(given).strip() if given else ''
+        out.append(given or (f'{stem}-{i + 1}' if many else stem) or f'part-{i + 1}')
+    count, seen = {}, {}
+    for n in out:
+        count[safe_name(n)] = count.get(safe_name(n), 0) + 1
+    for i, name in enumerate(out):
+        if count[safe_name(name)] > 1:
+            seen[safe_name(name)] = seen.get(safe_name(name), 0) + 1
+            out[i] = f'{name} #{seen[safe_name(name)]}'
+    return out
+
+
+def face_words(faces):
+    """[0] -> 'face 0'; [0, 7] -> 'faces 0, 7'; a point -> 'the face at (x, y, z)'."""
+    nums = [str(f) for f in faces if isinstance(f, int)]
+    pts = [f"the face at {r(f['at'], 1)}" for f in faces if isinstance(f, dict)]
+    out = ([('face ' if len(nums) == 1 else 'faces ') + ', '.join(nums)] if nums else []) + pts
+    return ' and '.join(out) or 'no face'
+
+
+def open_ahead(tri, run, n, size):
+    """Share of a face's area with nothing of the part in front of it along its normal: 1.0 for a clear outer wall,
+    a little less for a wall with a boss standing on it, 0 for a face that looks into the part. Rays from each
+    triangle's centre, Moller-Trumbore against every triangle of the part."""
+    import numpy as np
+    own = tri[run]
+    if not len(own):
+        return None
+    c = own.mean(axis=1) + n * (1e-4 * size + 1e-3)
+    w = np.linalg.norm(np.cross(own[:, 1] - own[:, 0], own[:, 2] - own[:, 0]), axis=1)
+    a, e1, e2 = tri[:, 0], tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]
+    h = np.cross(n, e2)
+    det = (e1 * h).sum(1)
+    ok = np.abs(det) > 1e-12
+    a, e1, e2, h, det = a[ok], e1[ok], e2[ok], h[ok], det[ok]
+    blocked = np.zeros(len(c), bool)
+    for k in range(0, len(c), 64):
+        sv = c[k:k + 64, None, :] - a[None]
+        u = (sv * h[None]).sum(2) / det
+        q = np.cross(sv, e1[None])
+        v = (q @ n) / det
+        t = (q * e2[None]).sum(2) / det
+        blocked[k:k + 64] = ((u >= 0) & (v >= 0) & (u + v <= 1) & (t > 0)).any(1)
+    return round(float(w[~blocked].sum() / max(w.sum(), 1e-12)), 3)
+
+
+def mm2(x):
+    return f'{float(x):,.0f}'
+
+
+def write_stl(path, tri):
+    """Triangles (n, 3, 3) -> binary STL, for the window to show a part that has no build yet."""
+    import numpy as np
+    t = np.asarray(tri, dtype=np.float32).reshape(-1, 3, 3)
+    n = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0])
+    n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-20)
+    rec = np.zeros(len(t), dtype=np.dtype([('n', '<f4', 3), ('v', '<f4', (3, 3)), ('a', '<u2')]))
+    rec['n'], rec['v'] = n, t
+    Path(path).write_bytes(b'\0' * 80 + struct.pack('<I', len(t)) + rec.tobytes())
+
+
+def read_stl(path):
+    """Binary STL -> (volume, centroid, low corner, high corner)."""
+    raw = Path(path).read_bytes()
+    count = struct.unpack_from('<I', raw, 80)[0]
+    import numpy as np
+    rec = np.frombuffer(raw, dtype=np.dtype([('n', '<f4', 3), ('v', '<f4', (3, 3)), ('a', '<u2')]), offset=84, count=count)
+    t = rec['v'].astype(np.float64)
+    six = np.einsum('ij,ij->i', t[:, 0], np.cross(t[:, 1], t[:, 2]))
+    volume = six.sum() / 6
+    pts = t.reshape(-1, 3)
+    centre = ((t.sum(axis=1) / 4) * six[:, None]).sum(axis=0) / six.sum() if abs(volume) > 1e-9 else pts.mean(axis=0)
+    return abs(volume), centre.tolist(), pts.min(axis=0).tolist(), pts.max(axis=0).tolist()
+
+
+# ---------------------------------------------------------------- the engine, imported once, off the main thread
+
+class Engine:
+    def __init__(self, name):
+        self.name, self.module, self.error, self.ready = name, None, None, threading.Event()
+        threading.Thread(target=self._load, daemon=True).start()
+
+    def _load(self):
+        try:
+            started = time.perf_counter()
+            self.module = importlib.import_module(self.name)
+            for heavy in ('numpy', 'manifold3d'):       # what every build needs; loaded now so the first build is quick
+                try:
+                    importlib.import_module(heavy)
+                except ImportError:
+                    pass
+            print(f'engine {self.name} imported in {time.perf_counter() - started:.2f} s', flush=True)
+        except Exception as error:                       # reported on the first tool call that needs it
+            self.error = f'{type(error).__name__}: {error}'
+        self.ready.set()
+
+    def get(self):
+        self.ready.wait(120)
+        if self.module is None:
+            raise Refusal(f'The engine could not be loaded ({bare(self.error)}).', 'Check the engine package, then restart the app.')
+        return self.module
+
+
+# ---------------------------------------------------------------- the bridge to the window
+
+class Bridge:
+    """The window waits at /bridge/next. It gets either a call to make, or word that a new result is ready."""
+
+    def __init__(self):
+        self.cond = threading.Condition()
+        self.jobs, self.answers, self.n = [], {}, 0
+        self.version = int(time.time() * 1000)      # a new app never looks like an old result to a waiting window
+        self.written = {}
+        self.visible = None
+        self.polling, self.last_seen, self.page = 0, 0.0, None
+        self.shown = []                              # (version, seconds from result written to window showing it)
+
+    def connected(self):
+        return self.polling > 0 or time.time() - self.last_seen < 4
+
+    def next(self, have, page=''):
+        """Wait for work. Only the newest page gets calls: a reloaded page leaves a dead wait behind."""
+        with self.cond:
+            if page != self.page:
+                self.page = page
+                self.visible = None
+                self.cond.notify_all()
+            self.polling += 1
+            self.last_seen = time.time()
+            try:
+                def ready():
+                    return self.jobs and self.page == page and (not self.written or
+                           (have == str(self.version) and self.visible == have))
+                self.cond.wait_for(lambda: ready() or str(self.version) != have, timeout=20)
+                job = self.jobs.pop(0) if ready() else None
+                return dict(version=str(self.version), job=job)
+            finally:
+                self.polling -= 1
+                self.last_seen = time.time()
+
+    def published(self):
+        with self.cond:
+            self.version += 1
+            self.written[str(self.version)] = time.perf_counter()
+            self.cond.notify_all()
+
+    def call(self, name, args=None, wait=10.0):
+        if not self.connected():
+            raise Refusal(NO_WINDOW, NO_WINDOW_DO)
+        done = threading.Event()
+        with self.cond:
+            self.n += 1
+            n = self.n
+            self.answers[n] = [done, None]
+            self.jobs.append(dict(n=n, call=name, args=args or {}))
+            self.cond.notify_all()
+        job = dict(n=n, call=name, args=args or {})
+        if not done.wait(min(3.0, wait)):               # lost on the way (a page that just closed)? ask once more
+            with self.cond:
+                if job not in self.jobs:
+                    self.jobs.append(job)
+                    self.cond.notify_all()
+            done.wait(max(0.0, wait - 3.0))
+        if not done.is_set():
+            with self.cond:
+                self.answers.pop(n, None)
+                self.jobs = [j for j in self.jobs if j['n'] != n]
+            raise Refusal(f'The window did not answer within {wait:.0f} s.', 'Check the window is still open, then ask again.')
+        answer = self.answers.pop(n)[1]
+        if answer.get('error'):
+            raise Refusal(f"The window could not do that: {answer['error']}", 'Check the window is showing the part, then ask again.')
+        return answer.get('result')
+
+    def done(self, body):
+        if body.get('shown') is not None:
+            with self.cond:
+                if str(body['shown']) == str(self.version):
+                    self.visible = str(self.version)
+                    self.cond.notify_all()
+            started = self.written.get(str(body['shown']))
+            if started is not None:
+                self.shown.append((str(body['shown']), round(time.perf_counter() - started, 3)))
+                print(f"window showed result {body['shown']} {self.shown[-1][1]} s after it was written", flush=True)
+            return
+        slot = self.answers.get(body.get('n'))
+        if slot:
+            slot[1] = body
+            slot[0].set()
+
+
+def order_of(pieces):
+    """The proved opening order of a build, from its pieces in leaving order: pieces with the same step move together.
+    -> {'order': [{'step': n or None, 'pieces': [...]}, ...], 'order_words': 'Opens: slider-1, then ...'}"""
+    groups = []
+    for p in pieces:
+        step = p.get('step')
+        if groups and step is not None and groups[-1]['step'] == step:
+            groups[-1]['pieces'].append(p['name'])
+        else:
+            groups.append(dict(step=step, pieces=[p['name']]))
+    if not groups:
+        return {}
+
+    def said(g):
+        names = g['pieces']
+        text = names[0] if len(names) == 1 else ', '.join(names[:-1]) + ' and ' + names[-1] + ' together'
+        return text + (f" (step {g['step']})" if g['step'] is not None else '')
+    return dict(order=groups, order_words='Opens: ' + ', then '.join(said(g) for g in groups) + '.')
+
+
+# ---------------------------------------------------------------- the session: one open file
+
+PIECE_KINDS = ('slider', 'lifter', 'ejector', 'pin', 'keep')
+
+
+class Session:
+    def __init__(self, folder, file, parts, solids):
+        self.folder, self.file, self.parts, self.solids = Path(folder), Path(file), parts, solids
+        self.log, self.current = [], parts[0]['name']
+        self.built = {}          # part name -> dict(entry, lumps, seconds, cached)
+        self.cache = {}          # build key -> mold.json entry (paths inside the session folder)
+        self.book = {}           # part name -> steady lump names
+        self.file_key = hashlib.sha1(self.file.read_bytes()).hexdigest()[:16]
+
+    # ---- the list of decisions
+
+    def record(self, **fields):
+        taken = [int(d['id'][1:]) for d in self.log if re.fullmatch(r'd[1-9][0-9]*', str(d.get('id')))]
+        entry = dict(id=f'd{max([len(self.log)] + taken) + 1}', **{k: v for k, v in fields.items() if v not in (None, '')}, time=now())
+        if entry['kind'] in PIECE_KINDS:
+            self.assign_names(entry)
+        self.log.append(entry)
+        return entry
+
+    def assign_names(self, entry, items=None):
+        """Reserve names across the part's history, including pieces an undo can bring back."""
+        high = {}
+        for d in self.log:
+            if d['part'] == entry['part']:
+                for item in d.get('items', [d]):
+                    match = re.fullmatch(r'(slider|lifter|pin)-([1-9][0-9]*)', item.get('name', ''))
+                    if match:
+                        prefix, number = match.groups()
+                        high[prefix] = max(high.get(prefix, 0), int(number))
+        for item in entry.get('items', [entry]) if items is None else items:
+            prefix = 'pin' if item['kind'] == 'ejector' else item['kind']
+            high[prefix] = high.get(prefix, 0) + 1
+            item['name'] = f'{prefix}-{high[prefix]}'
+
+    def fold(self):
+        """Read the list from the top: for each part the pull, the piece decisions and the guess in force,
+        and for every entry where it stands now."""
+        dead, by = set(), {}
+        for d in reversed(self.log):
+            if d['kind'] == 'undo' and d['id'] not in dead:
+                dead.add(d['undoes'])
+                by[d['undoes']] = d['id']
+        state = {p['name']: dict(pull=None, pieces=[], guess=None) for p in self.parts}
+        status = {}
+        for d in self.log:
+            s = state.get(d['part'])
+            if d['id'] in dead:
+                status[d['id']] = f"undone by {by[d['id']]}"
+            elif d['kind'] == 'undo':
+                status[d['id']] = 'in force'
+            elif d['kind'] == 'pull':
+                if s['pull']:
+                    status[s['pull']['id']] = f"replaced by {d['id']}"
+                s.update(pull=d, pieces=[], guess=None)
+                status[d['id']] = 'in force'
+            elif not s['pull'] or s['pull']['id'] != d.get('under'):
+                status[d['id']] = f"set aside with {d.get('under')}"
+            elif d['kind'] == 'guess':
+                s['guess'] = d
+                status[d['id']] = 'in force'
+            else:
+                s['pieces'].append(d)
+                status[d['id']] = 'in force'
+        for d in self.log:                     # pieces of a replaced pull read as set aside, not in force
+            if d['kind'] not in ('pull', 'undo') and status[d['id']] == 'in force':
+                s = state[d['part']]
+                if d not in s['pieces'] and s['guess'] is not d:
+                    status[d['id']] = f"set aside with {d.get('under')}"
+        return state, status
+
+    @staticmethod
+    def engine_decisions(pieces):
+        out = []
+        for d in pieces:
+            items = d['items'] if d['kind'] == 'keep' else [d]
+            for k, item in enumerate(items, 1):
+                if item['kind'] == 'order':
+                    out.append({k: item[k] for k in ('id', 'kind', 'piece', 'step')})
+                    continue
+                one = dict(id=d['id'] if d['kind'] != 'keep' else f"{d['id']}-{k}", kind=item['kind'], dir=item['dir'])
+                for extra in ('name', 'at', 'faces', 'step_mm', 'diameter_mm', 'step', 'cut'):
+                    if item.get(extra) is not None:
+                        one[extra] = item[extra]
+                out.append(one)
+        return out
+
+    @staticmethod
+    def words(d):
+        k = d['kind']
+        if k == 'order':
+            return f"open the {d['piece']} of {d['part']} at step {d['step']}"
+        if k == 'pull':
+            return f"pull {d['part']} {dir_words(d['dir'])}"
+        order = (f", in step {d['step']}" if d.get('step') else '') + (f", cut by {plural(len(d['cut']), 'plane')}" if d.get('cut') else '')
+        if k == 'slider' and d.get('faces'):
+            return f"slider on {face_words(d['faces'])} of {d['part']}, {way_words(d['dir'], d.get('from'))}" + order
+        if k == 'pin':
+            what = f"filling {face_words(d['faces'])}" if d.get('faces') else f"at {r(d['at'], 2)}, {d.get('diameter_mm')} mm"
+            return f"core pin on {d['part']} {what}, {way_words(d['dir'], d.get('from'))}" + order
+        if k in ('slider', 'lifter'):
+            return (f"{k} from {d['lump']} on {d['part']}, {way_words(d['dir'], d.get('from'))}" + (f", step {d['step_mm']} mm" if d.get('step_mm') else '')
+                    + order)
+        if k == 'ejector':
+            return f"ejector pin on {d['part']} at {r(d['at'], 2)}, {way_words(d['dir'], d.get('from'))}" + (f", {d['diameter_mm']} mm" if d.get('diameter_mm') else '')
+        if k == 'guess':
+            return f"show what it would take on {d['part']}"
+        if k == 'keep':
+            return f"keep {', '.join(i['piece'] for i in d['items'])} on {d['part']} as decisions"
+        return f"undo {d['undoes']}"
+
+    # ---- building
+
+    def build(self, eng, name):
+        """Build one part from what is in force. Returns its record in self.built. Raises Refusal if it cannot."""
+        state = self.fold()[0][name]
+        self.built.pop(name, None)
+        if not state['pull']:
+            raise Refusal(f'{name} has no pull.', 'Ask the engineer which way it pulls, then call set_pull.')
+        part = next(p for p in self.parts if p['name'] == name)
+        decisions = self.engine_decisions(state['pieces'])
+        guess = state['guess'] is not None
+        key = hashlib.sha1(json.dumps([self.file_key, part['solid'], state['pull']['dir'], decisions, guess],
+                                      sort_keys=True).encode()).hexdigest()[:12]
+        started = time.perf_counter()
+        cached = key in self.cache
+        built = None
+        tri = self.solids[part['solid']]['tri']
+        args = dict(decisions=decisions, guess=guess, budget=BUDGET)
+        if not cached:
+            try:
+                built = eng.build(tri, state['pull']['dir'], **args, ways=False)
+                entry = eng.save(built, self.folder / 'builds' / key, safe_name(name))
+            except Refusal:
+                raise
+            except Exception as error:
+                raise Refusal(f'The engine failed on {name}: {type(error).__name__}: {bare(error)[:200]}',
+                              'Undo the last decision, or try another.')
+            prefix = f'builds/{key}/'
+            entry['part'], entry['block'] = prefix + entry['part'], prefix + entry['block']
+            for body in entry.get('pieces', []) + entry.get('caught', []):
+                body['mesh'] = prefix + body['mesh']
+            self.cache[key] = entry
+        entry = copy.deepcopy(self.cache[key])
+        entry['name'] = name                       # the folder holds the safe form; people read the file's own name
+        entry.setdefault('caught', [])
+        entry.setdefault('decisions', [])
+        lumps = self.name_lumps(name, state['pull']['id'], entry)
+        entry.setdefault('ways_status', 'pending' if lumps else 'complete')
+        self.built[name] = dict(entry=entry, lumps=lumps, cached=cached, seconds=round(time.perf_counter() - started, 2),
+                                retained=built if entry['ways_status'] == 'pending' else None,
+                                args=args, tri=tri, key=key)
+        return self.built[name]
+
+    def name_lumps(self, name, pull_id, entry):
+        """Engines number caught lumps afresh on every build. A name that jumped from one lump to another would make
+        the agent free the wrong one, so a name follows its lump, matched by where it is. A new pull starts again."""
+        book = self.book.get(name)
+        if not book or book['pull'] != pull_id:
+            book = self.book[name] = dict(pull=pull_id, next=1, known={})
+        lumps, unused = {}, dict(book['known'])
+        for c in entry['caught']:
+            volume, centre, lo, hi = read_stl(self.folder / c['mesh'])
+            limit = max(0.5, 0.25 * math.dist(lo, hi))
+            near = min(unused, key=lambda k: math.dist(unused[k], centre), default=None)
+            if near is not None and math.dist(unused[near], centre) <= limit:
+                label = near
+                del unused[near]
+            else:
+                label, book['next'] = f"caught-{book['next']}", book['next'] + 1
+            c['engine_name'], c['name'] = c.get('name'), label
+            book['known'][label] = centre
+            lumps[label] = dict(c, mm3=c.get('mm3', volume), point=c.get('at') or centre, centre=centre)
+        return lumps
+
+    def write_bodies(self):
+        """Every part of the file as an STL, so the window can show the parts that have no build yet."""
+        (self.folder / 'bodies').mkdir(exist_ok=True)
+        for p in self.parts:
+            path = self.folder / 'bodies' / f"{self.file_key}-{p['solid']}.stl"
+            if not path.exists():
+                write_stl(path, self.solids[p['solid']]['tri'])
+
+    def write(self, said):
+        """The result folder the window shows: one mold.json with every part that has a build, and the last sentence.
+        `file_parts` lists every part in the file, in file order, built or not, for the components bar."""
+        self.said = said
+        state = self.fold()[0]
+        doc = dict(format='prometheus-mold-3', engine='prometheus', session=self.folder.name, current=self.current, said=said,
+                   parts=[self.built[p['name']]['entry'] for p in self.parts if p['name'] in self.built],
+                   file_parts=[dict(name=p['name'], mesh=f"bodies/{self.file_key}-{p['solid']}.stl", built=p['name'] in self.built,
+                                    pull=state[p['name']]['pull']['dir'] if state[p['name']]['pull'] else None,
+                                    faces=[[f['first'], f['count']] for f in self.solids[p['solid']].get('faces') or []
+                                           if 'first' in f and 'count' in f])
+                               for p in self.parts])
+        encoded = json.dumps(doc, indent=1).encode('utf-8')
+        temp = self.folder / 'mold.json.new'
+        temp.write_bytes(encoded)
+        temp.replace(self.folder / 'mold.json')
+        self.mold_json = encoded
+        temp = self.folder / 'session.json.new'
+        temp.write_text(json.dumps(dict(
+            format='prometheus-session-2', file=str(self.file), parts=self.parts, current=self.current, decisions=self.log,
+            lump_book=self.book),
+            indent=1), encoding='utf-8')
+        temp.replace(self.folder / 'session.json')
+
+
+# ---------------------------------------------------------------- the tools
+
+class Tools:
+    def __init__(self, engine, home, bridge):
+        self.engine, self.home, self.bridge, self.session = engine, Path(home).resolve(), bridge, None
+        self.lock = threading.RLock()
+        self.searches = ThreadPoolExecutor(max_workers=2, thread_name_prefix='ways')
+        self.published_builds = {}
+        self.spoken = {}             # decision id -> the words its direction was said in (not saved)
+
+    def run(self, name, args):
+        if name not in TOOL_NAMES:
+            raise Refusal(f'There is no tool called "{name}".', 'Tools: ' + ', '.join(sorted(TOOL_NAMES)) + '.')
+        if not isinstance(args, dict):
+            raise Refusal('The arguments must be a JSON object.')
+        allowed = TOOL_ARGS[name]
+        wrong = [k for k in args if k not in allowed]
+        if wrong:
+            raise Refusal(f"The call to {name} has {', '.join(wrong)}, which it does not take.", send_hint(name))
+        missing = [k for k in TOOL_REQUIRED[name] if k not in args]
+        if missing:
+            raise Refusal(f"The call to {name} needs {' and '.join(missing)}.", send_hint(name))
+        with self.lock:
+            try:
+                return getattr(self, name)(**args)
+            except Refusal as refusal:
+                if not refusal.do:
+                    refusal.do = send_hint(name)
+                raise
+
+    # ---- what every tool needs
+
+    def need_session(self):
+        if not self.session:
+            raise Refusal('No file is open.', 'Call open_file with the path of a STEP file.')
+        return self.session
+
+    def need_build(self):
+        s = self.need_session()
+        if s.current not in s.built:
+            if not s.fold()[0][s.current]['pull']:
+                raise Refusal(f'{s.current} has no pull yet, so nothing is built.', 'Ask the engineer which way it pulls, then call set_pull.')
+            raise Refusal(f'{s.current} did not build.', 'Undo the last decision or set the pull again.')
+        return s, s.built[s.current]
+
+    def pull_of(self, s):
+        pull = s.fold()[0][s.current]['pull']
+        if not pull:
+            raise Refusal(f'{s.current} has no pull yet.', 'Set the pull first.')
+        return pull
+
+    def direction(self, spec):
+        """A direction as a tool takes it -> (unit vector, where it came from)."""
+        s = self.need_session()
+        if isinstance(spec, str) and re.fullmatch(r'\s*\[?\s*[-+\d.eE]+(\s*[, ]\s*[-+\d.eE]+){2}\s*\]?\s*', spec):
+            try:
+                spec = [float(x) for x in re.split(r'[,\s]+', spec.strip(' []'))]
+            except ValueError:
+                pass
+        if isinstance(spec, (list, tuple)):
+            if len(spec) != 3 or not all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in spec):
+                raise Refusal('A direction given as numbers is three numbers: [x, y, z].')
+            return unit(spec), 'numbers'
+        how = 'Use [x, y, z], or one of "view", "face", "hole", "pull", with "-" in front to reverse it.'
+        if not isinstance(spec, str):
+            raise Refusal('That is not a direction.', how)
+        word = spec.strip().lower()
+        flip = word.startswith('-')
+        word = word.lstrip('+-')
+        if word == 'pull':
+            d = self.pull_of(s)['dir']
+        elif word == 'view':
+            d = self.bridge.call('state')['view']['from']
+        elif word in ('face', 'hole'):
+            click = self.bridge.call('clicked')
+            if not click:
+                raise Refusal('No face has been clicked yet.', 'Ask the engineer to click the face in the window.')
+            d = click['normal']
+            if word == 'hole':
+                face = self.face_at(s, click)
+                if not face or face['kind'] not in ('cylinder', 'cone') or not face.get('axis'):
+                    raise Refusal('The clicked face is not a round hole or boss, or the engine gave no face list for this file.',
+                                  'Ask the engineer to click the wall of the hole, or give the axis as numbers.')
+                d = unit(face['axis'])
+                toward = self.bridge.call('state')['view']['from']
+                if dot(d, toward) < 0:
+                    d = [-c for c in d]
+        else:
+            raise Refusal(f'Unknown direction "{spec}".', how)
+        d = unit(d)
+        return ([-c for c in d] if flip else d), ('-' if flip else '') + word
+
+    def point(self, spec):
+        if isinstance(spec, (list, tuple)) and len(spec) == 3 and all(isinstance(x, (int, float)) for x in spec):
+            return [float(x) for x in spec]
+        if isinstance(spec, str) and spec.strip().lower() == 'clicked':
+            click = self.bridge.call('clicked')
+            if not click:
+                raise Refusal('Nothing has been clicked yet.', 'Ask the engineer to click the spot in the window.')
+            return click['point']
+        s = self.session
+        if isinstance(spec, str) and s and s.current in s.built and spec in s.built[s.current]['lumps']:
+            return s.built[s.current]['lumps'][spec]['point']
+        raise Refusal('That is not a point.', 'Use [x, y, z] in millimetres, "clicked", or the name of a caught lump.')
+
+    # ---- faces of the current part, as read() numbers them
+
+    def face_table(self, s, name=None):
+        """Per face of a part: kind, area, normal (one way it looks, or None for a face that looks all round),
+        centre, and whether it is outermost along its normal. Worked out once per part."""
+        import numpy as np
+        name = name or s.current
+        cache = s.__dict__.setdefault('faces_cache', {})
+        if name in cache:
+            return cache[name]
+        part = next(p for p in s.parts if p['name'] == name)
+        solid = s.solids[part['solid']]
+        faces = solid.get('faces') or []
+        tri = np.asarray(solid['tri'], dtype=float).reshape(-1, 3, 3)
+        cr = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0])
+        pts = tri.reshape(-1, 3)
+        size = float(np.linalg.norm(pts.max(0) - pts.min(0))) or 1.0
+        rows = []
+        for i, f in enumerate(faces):
+            run = slice(f.get('first', 0), f.get('first', 0) + f.get('count', 0))
+            n = f.get('normal')
+            if not n and f.get('count'):
+                v = cr[run].sum(0) / 2
+                area = float(np.linalg.norm(cr[run], axis=1).sum() / 2) or 1.0
+                n = (v / np.linalg.norm(v)).tolist() if np.linalg.norm(v) > 0.3 * area else None
+            out = ahead = None
+            if n and f.get('count'):
+                nn = np.asarray(n, float)
+                out = bool((tri[run].reshape(-1, 3) @ nn).max() >= (pts @ nn).max() - max(0.01, 1e-4 * size))
+                ahead = open_ahead(tri, run, nn, size)
+            rows.append(dict(face=i, kind=f.get('kind'), area=float(f.get('area') or 0), normal=n, centre=f.get('centre') or f.get('point'),
+                             outermost=out, open_ahead=ahead, first=f.get('first'), count=f.get('count'), axis=f.get('axis'), radius=f.get('radius')))
+        cache[name] = rows
+        return rows
+
+    def face_of_tri(self, s, part, tri):
+        if tri is None or tri < 0 or part not in {p['name'] for p in s.parts}:
+            return None
+        for f in self.face_table(s, part):
+            if f['first'] is not None and f['first'] <= tri < f['first'] + (f['count'] or 0):
+                return f['face']
+        return None
+
+    def marked(self, s):
+        """The faces the engineer has marked on the current part (Shift+click adds), as face numbers, or points
+        when the engine gave no face list."""
+        click = self.bridge.call('clicked') or {}
+        marks = click.get('marks') or ([click] if click.get('kind') == 'part' else [])
+        marks = [m for m in marks if (m.get('part') or click.get('part')) == s.current]
+        out = []
+        for m in marks:
+            f = self.face_of_tri(s, s.current, m.get('tri'))
+            item = f if f is not None else dict(at=r(m['point'], 4))
+            if item not in out:
+                out.append(item)
+        if not out:
+            raise Refusal(f'No face of {s.current} is marked.', 'Ask the engineer to click the face in the window (Shift+click adds more), '
+                          'or give face numbers from the faces tool.')
+        return out
+
+    def chosen_faces(self, s, faces):
+        n = len(self.face_table(s))
+        if isinstance(faces, str) and faces.strip().lower() == 'clicked':
+            return self.marked(s)
+        if isinstance(faces, (int, float)) and not isinstance(faces, bool):
+            faces = [faces]
+        if not isinstance(faces, list) or not faces:
+            raise Refusal('faces is "clicked", or a list of face numbers or [x, y, z] points.', 'Call faces to see the numbers.')
+        if len(faces) == 3 and all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in faces) and any(isinstance(x, float) for x in faces):
+            faces = [faces]                       # one point given bare
+        out = []
+        for f in faces:
+            if isinstance(f, str) and f.strip().isdigit():
+                f = int(f)
+            if isinstance(f, bool):
+                raise Refusal('A face is a number or a point.')
+            if isinstance(f, int):
+                if not 0 <= f < n:
+                    raise Refusal(f'{s.current} has faces 0 to {n - 1}; there is no face {f}.', 'Call faces to see them.')
+                item = f
+            elif isinstance(f, (list, tuple)) and len(f) == 3 and all(isinstance(x, (int, float)) for x in f):
+                item = dict(at=[float(x) for x in f])
+            elif isinstance(f, dict) and isinstance(f.get('at'), (list, tuple)) and len(f['at']) == 3:
+                item = dict(at=[float(x) for x in f['at']])
+            else:
+                raise Refusal('A face is a number from the faces tool, or an [x, y, z] point on it.')
+            if item not in out:
+                out.append(item)
+        return out
+
+    def face_direction(self, s, chosen, direction):
+        """"face" (or "-face") means straight out of the chosen faces: the area-weighted way they look."""
+        word = direction.strip().lower() if isinstance(direction, str) else None
+        if word in ('face', '-face', '+face') and any(isinstance(f, int) for f in chosen):
+            table = self.face_table(s)
+            total, v = 0.0, [0.0, 0.0, 0.0]
+            for f in chosen:
+                if isinstance(f, int):
+                    row = table[f]
+                    if not row['normal']:
+                        raise Refusal(f"Face {f} is {row['kind']} and looks all round, so it has no one way out.",
+                                      'Give the direction as numbers.')
+                    total += row['area']
+                    v = [a + row['area'] * c for a, c in zip(v, row['normal'])]
+            length = math.sqrt(sum(c * c for c in v))
+            if length < 0.85 * total:
+                raise Refusal('Those faces look different ways, so there is no one way straight out of them.',
+                              'Make one slider per face, or give the direction as numbers.')
+            d = [c / length for c in v]
+            return ([-c for c in d] if word.startswith('-') else d), 'face'
+        return self.direction(direction)
+
+    @staticmethod
+    def check_step(step):
+        if step is None:
+            return None
+        if isinstance(step, bool) or not isinstance(step, (int, float)) or step != int(step) or step < 1:
+            raise Refusal('step is a whole number from 1: pieces with the same step move together, lower steps first.')
+        return int(step)
+
+    @staticmethod
+    def check_cut(cut):
+        if cut is None:
+            return None
+        if isinstance(cut, dict):
+            cut = [cut]
+        out = []
+        for c in cut if isinstance(cut, list) else [None]:
+            ok = isinstance(c, dict) and all(isinstance(c.get(k), (list, tuple)) and len(c[k]) == 3 for k in ('at', 'normal'))
+            if not ok:
+                raise Refusal('cut is a list of planes, each {"at": [x, y, z], "normal": [x, y, z]}; only steel on the side the normal '
+                              'points to is used.')
+            out.append(dict(at=[float(x) for x in c['at']], normal=unit(c['normal'])))
+        return out
+
+    def formed_words(self, b, entry, d):
+        """What a chosen slider or a pin forms, said first: the whole face, or how much of it and why not the rest."""
+        name = d.get('piece') or 'the piece'
+        piece = next((p for p in b['entry']['pieces'] if p['name'] == name), {})
+        move = piece['moves'][0]['dir'] if piece.get('moves') else entry['dir']
+        goes = (self.spoken.get(entry['id']) or way_words(entry['dir'], entry.get('from'), self.pull_of(self.session)['dir'])
+                if dot(unit(move), unit(entry['dir'])) > 0.99985 else dir_words(move))
+        when = f"in step {piece['step']}" if piece.get('step') else 'before the cavity and core'
+        formed, asked = d.get('formed_mm2'), d.get('asked_mm2')
+        note = (d.get('note') or '').strip()
+        rest = note.split('. ', 1)[1].strip() if '. ' in note else ''
+        held = float(d.get('held_mm3') or 0)
+        if entry['kind'] == 'pin':
+            size = f", {entry['diameter_mm']} mm across," if entry.get('diameter_mm') else ''
+            out = f"{name.capitalize()}{size} forms {mm2(formed or 0)} mm² of the part and leaves {goes} {when}."
+        elif formed is not None and asked and formed >= asked - max(1.0, 0.002 * asked):
+            what = 'the whole face' if len(entry.get('faces') or []) == 1 else 'all the faces'
+            out = f"{name.capitalize()} forms {what}, {mm2(formed)} mm², and leaves {goes} {when}."
+        elif formed is not None and asked:
+            out = f"{name.capitalize()} forms {mm2(formed)} of {mm2(asked)} mm² and leaves {goes} {when}." + (f" {rest}" if rest else '')
+        else:
+            out = f"Made {name}, leaving {goes} {when}." + (f" {note}" if note else '')
+        if held > 0.05 and 'stays' not in out:
+            out += f" {vol(held)} mm³ on those faces cannot leave and stays with the halves."
+        return out
+
+    @staticmethod
+    def face_at(s, click):
+        """The engine's face under a clicked point of the part, if the engine listed faces."""
+        if click.get('kind') != 'part':
+            return None
+        part = next((p for p in s.parts if p['name'] == click.get('part')), None)
+        faces = s.solids[part['solid']].get('faces') or [] if part else []
+        p, n, best = click['point'], click['normal'], None
+        for f in faces:
+            if not f.get('point'):
+                continue
+            v = [x - y for x, y in zip(p, f['point'])]
+            if f.get('kind') == 'plane':                  # the click's own normal is the plane's
+                miss = abs(dot(v, n)) + 0.01
+            elif f.get('kind') in ('cylinder', 'cone') and f.get('axis') and f.get('radius'):
+                a = unit(f['axis'])
+                if abs(dot(n, a)) > (0.3 if f['kind'] == 'cylinder' else 0.9):
+                    continue
+                along = dot(v, a)
+                off = math.dist(v, [c * along for c in a])
+                if f['kind'] == 'cylinder':
+                    miss = abs(off - f['radius'])
+                else:                                     # no cone angle is given: a near miss at best
+                    miss = 0.25 if off < 2 * f['radius'] else 1.0
+            else:
+                continue
+            if miss < 0.3 and (best is None or miss < best[0]):
+                best = (miss, f)
+        return best[1] if best else None
+
+    # ---- building and telling
+
+    def publish(self, s, said):
+        s.write(said)
+        self.published_builds = dict(s.built)
+        self.bridge.published()
+        for name, b in s.built.items():
+            if b['entry']['ways_status'] == 'pending' and 'search' not in b:
+                future = self.searches.submit(self.search_ways, s, name, b)
+                b['search'] = future
+                future.add_done_callback(lambda f, n=name, record=b: self.finish_ways(s, n, record, f))
+
+    def search_ways(self, s, name, b):
+        def current():
+            return self.published_builds.get(name) is b
+        if not current():
+            return None
+        eng = self.engine.get()
+        retained = b.pop('retained', None)
+        if retained is not None:
+            answer = eng.ways(retained, budget=BUDGET)
+            if answer['status'] != 'unavailable':
+                return answer
+        if not current():
+            return None
+        # The worker may have evicted this build. Prove once with ways enabled.
+        # Only attach offers if the full rebuild reproduced the same moving and stationary steel.
+        full = eng.build(b['tri'], b['entry']['pull'], **b['args'], ways=True)
+        with tempfile.TemporaryDirectory(dir=s.folder) as temp:
+            fresh = eng.save(full, temp, safe_name(name))
+            old = s.cache[b['key']]
+            for group in ('pieces', 'caught'):
+                if len(old[group]) != len(fresh[group]):
+                    return dict(status='unavailable', ways={})
+                for a, c in zip(old[group], fresh[group]):
+                    if (a['name'] != c['name'] or a.get('moves') != c.get('moves') or a.get('step') != c.get('step')
+                            or not filecmp.cmp(s.folder / a['mesh'], Path(temp) / c['mesh'], shallow=False)):
+                        return dict(status='unavailable', ways={})
+            rows = fresh['caught']
+            partial = any('time' in c.get('note', '').lower() and not c['ways'] for c in rows)
+            return dict(status='partial' if partial else 'complete', ways={c['name']: c['ways'] for c in rows},
+                        scores={c['name']: c.get('score') or PENDING for c in rows})
+
+    def finish_ways(self, s, name, b, future):
+        with self.lock:
+            if self.session is not s or s.built.get(name) is not b or b['entry']['ways_status'] != 'pending':
+                return
+            try:
+                answer = future.result()
+            except Exception as exc:
+                print(f'Ways search failed: {exc}', flush=True)
+                answer = None
+            answer = answer or dict(status='unavailable', ways={})
+            status = answer['status']
+            entry = b['entry']
+            entry['ways_status'] = status
+            cached = s.cache[b['key']]
+            scores = answer.get('scores') or {}
+            for c, raw in zip(entry['caught'], cached['caught']):
+                offers = answer['ways'].get(c['engine_name'], [])
+                c['ways'] = b['lumps'][c['name']]['ways'] = offers
+                c['score'] = b['lumps'][c['name']]['score'] = scores.get(c['engine_name']) or PENDING
+                if status == 'complete':
+                    raw['ways'], raw['score'] = offers, c['score']
+            if entry['caught']:
+                entry['score'] = part_score(entry['caught'])
+            if status == 'complete':
+                cached['ways_status'] = status
+                if entry['caught']:
+                    cached['score'] = entry['score']
+            s.write(s.said)
+            self.bridge.published()
+
+    def wait_ways(self, s, b):
+        if b['entry']['ways_status'] == 'pending':
+            future = b['search']
+            try:
+                future.result(timeout=BUDGET)
+            except SearchTimeout:
+                if not future.done():
+                    return 'pending'
+            except Exception:
+                pass  # finish_ways records the failure for both the tool and the window
+            self.finish_ways(s, b['entry']['name'], b, future)
+        return b['entry']['ways_status']
+
+    def caught_words(self, b):
+        n = len(b['lumps'])
+        if not n:
+            return 'Nothing caught.'
+        total = sum(l['mm3'] for l in b['lumps'].values())
+        return f"{plural(n, 'lump')} caught, {vol(total)} mm³."
+
+    def took(self, b):
+        return 'Reused an earlier build.' if b['cached'] else f"Built in {b['seconds']} s."
+
+    def rebuild(self, s, name):
+        """Build a part and return (record, None) or (None, refusal text)."""
+        try:
+            return s.build(self.engine.get(), name), None
+        except Refusal as refusal:
+            return None, refusal.error
+
+    def summary(self, s, b):
+        e = b['entry']
+        return dict(part=e['name'], pull=r(e['pull'], 4), pull_words=dir_words(e['pull']),
+                    pieces=[dict(name=p['name'], role=p['role'], goes=' then '.join(dir_words(m['dir']) for m in p['moves']), by=p.get('by', 'pull'),
+                                 **{k: p[k] for k in ('step', 'forms') if p.get(k) is not None})
+                            for p in e['pieces']],
+                    caught=[dict(name=k, mm3=vol(v['mm3'])) for k, v in b['lumps'].items()],
+                    caught_mm3=vol(sum(v['mm3'] for v in b['lumps'].values())), seconds=b['seconds'],
+                    **order_of(e['pieces']), **({'reused': True} if b['cached'] else {}))
+
+    def answer(self, say, **rest):
+        return dict(say=say, **rest)
+
+    # ---- the tools themselves
+
+    def open_file(self, path, names=None):
+        source = local_path(path)                 # a network or device path is refused before the disk is touched
+        if not source.is_file():
+            raise Refusal(f'There is no file at {path}.', 'Give the full path of a STEP file, or of a session.json saved earlier.')
+        source = checked_resolve(source)
+        log = []
+        doc = {}
+        if source.suffix.lower() == '.json':
+            try:
+                doc = json.loads(source.read_text(encoding='utf-8'))
+            except (ValueError, UnicodeDecodeError):
+                doc = {}
+            if not isinstance(doc, dict) or doc.get('format') != 'prometheus-session-2':
+                raise Refusal('That JSON file is not a Prometheus session.', 'Give a session.json saved by this app, or a STEP file.')
+            parts, log = self.check_session(doc)
+            file = self.session_step(source, doc['file'])
+        else:
+            file, parts = source, None
+        if not is_step(file):
+            raise Refusal(f'That file, {file.name}, is not a STEP file.', 'Export the part as STEP (.step or .stp).')
+        started = time.perf_counter()
+        try:
+            check_size(file)                      # before the engine meshes it: a tiny file can hold a huge curved face
+            solids = self.engine.get().read(str(file))
+        except Refusal:
+            raise
+        except Exception as error:
+            raise Refusal(f'The engine could not read {file.name}: {type(error).__name__}: '
+                          f'{bare(str(error).replace(str(file), file.name))[:200]}',
+                          'Export it again as a STEP file with solid bodies.')
+        if not solids:
+            raise Refusal('There are no solid bodies in that file.', 'Export the part as a solid, not as surfaces.')
+        stem = re.sub(r'[^A-Za-z0-9_-]+', '-', file.stem).strip('-') or 'file'
+        if parts is None:
+            if names is not None:
+                clean = [str(n).strip() for n in names] if isinstance(names, list) else []
+                if len(clean) != len(solids) or len({safe_name(n) for n in clean}) != len(clean) or not all(clean):
+                    raise Refusal(f"The file has {plural(len(solids), 'part')}; give that many names, all different.",
+                                  f"Send names as a list of {len(solids)} different names in file order, or leave names out.")
+            else:
+                clean = part_names(solids, stem)
+            parts = [dict(solid=i, name=n) for i, n in enumerate(clean)]
+        bad = [p['name'] for p in parts if not 0 <= p['solid'] < len(solids)]
+        if bad:
+            raise Refusal(f"The session names solid {', '.join(str(p['solid']) for p in parts if p['name'] in bad)} for "
+                          f"{', '.join(bad)}, but {file.name} has {plural(len(solids), 'solid')}.",
+                          'Open the STEP file itself to start again, or put the STEP file the session was made with next to session.json.')
+        n = 1
+        while (self.home / f'{stem}-{n}').exists():
+            n += 1
+        folder = self.home / f'{stem}-{n}'
+        folder.mkdir(parents=True)
+        try:
+            return self.open_session(folder, file, parts, solids, log, doc, started)
+        except BaseException:
+            if self.session is None or self.session.folder != folder:    # nothing half-made is left behind
+                import shutil
+                shutil.rmtree(folder, ignore_errors=True)
+            raise
+
+    @staticmethod
+    def check_session(doc):
+        """The parts and decisions of a session.json, refused if they cannot be replayed safely. Every undo must
+        take back an entry above it, so no chain of undos can loop."""
+        damaged = 'Open the STEP file itself to start again, or use a session.json saved by this app.'
+        parts, log = doc.get('parts'), doc.get('decisions')
+        if not isinstance(doc.get('file'), str) or not isinstance(parts, list) or not parts or not isinstance(log, list):
+            raise Refusal('That session.json is missing its file, its parts or its list of decisions.', damaged)
+        if not all(isinstance(p, dict) and type(p.get('solid')) is int and isinstance(p.get('name'), str) and p['name'] for p in parts) \
+                or len({p['name'] for p in parts}) != len(parts):
+            raise Refusal('The parts in that session.json are damaged: each needs a solid number and its own name.', damaged)
+        names, seen = {p['name'] for p in parts}, set()
+        for d in log:
+            if not (isinstance(d, dict) and isinstance(d.get('id'), str) and d.get('kind') in (*PIECE_KINDS, 'pull', 'guess', 'order', 'undo')
+                    and d.get('part') in names and d['id'] not in seen):
+                raise Refusal(f"The list of decisions in that session.json is damaged at {str(d.get('id') if isinstance(d, dict) else d)[:20]}.",
+                              damaged)
+            if d['kind'] == 'undo' and d.get('undoes') not in seen:
+                raise Refusal(f"The list of decisions in that session.json is damaged: {d['id']} undoes "
+                              f"{str(d.get('undoes'))[:20]}, which is not above it.", damaged)
+            seen.add(d['id'])
+        return parts, log
+
+    @staticmethod
+    def session_step(source, stored):
+        """The STEP file a session replays on: the one of that name next to session.json first (so a session folder
+        copied anywhere opens), else the path it was saved with. Network and device paths are never touched."""
+        from pathlib import PureWindowsPath
+        name = PureWindowsPath(stored).name
+        beside = source.parent / name if name and not is_remote_or_device(name) else None
+        if beside is not None and beside.is_file():
+            return checked_resolve(beside)
+        if not is_remote_or_device(stored):
+            file = Path(stored)
+            if file.is_absolute() and file.is_file():
+                return checked_resolve(file)
+        raise Refusal(f"The session's STEP file, {name or 'its file'}, is not next to session.json"
+                      + (' and its saved path is on another computer.' if is_remote_or_device(stored) else ' or at its saved path.'),
+                      'Put the STEP file next to session.json and open it again.')
+
+    def open_session(self, folder, file, parts, solids, log, doc, started):
+        s = Session(folder, file, parts, solids)
+        s.log = log
+        book = doc.get('lump_book', {})
+        s.book = book if isinstance(book, dict) else {}
+        if doc.get('current') in {p['name'] for p in parts}:
+            s.current = doc['current']
+        s.write_bodies()
+        read_s = round(time.perf_counter() - started, 2)
+        say = f"Opened {file.name}: {plural(len(parts), 'part')}, read in {read_s} s. "
+        if log:
+            state = s.fold()[0]
+            built = [p['name'] for p in parts if state[p['name']]['pull'] and self.rebuild(s, p['name'])[0]]
+            # Adopt the actual names of live pieces in sessions written before names were recorded.
+            for part in built:
+                live = {p.get('by'): p['name'] for p in s.built[part]['entry']['pieces']}
+                for d in state[part]['pieces']:
+                    for i, item in enumerate(d.get('items', [d]), 1):
+                        by = f"{d['id']}-{i}" if d['kind'] == 'keep' else d['id']
+                        if by in live and item['kind'] in PIECE_KINDS:
+                            name = live[by]
+                            if re.fullmatch(r'(slider|lifter|pin)-[1-9][0-9]*', name):
+                                item.setdefault('name', name)
+            for d in s.log:
+                missing = [item for item in d.get('items', [d]) if item['kind'] in ('slider', 'lifter', 'pin')
+                           and 'name' not in item]
+                if missing:
+                    s.assign_names(d, missing)
+            say += f"{plural(len(log), 'decision')} replayed from the saved session; {plural(len(built), 'part')} built."
+        else:
+            say += 'No pull is set yet, so nothing is built.'
+        self.session = s
+        self.publish(s, say)
+        state = s.fold()[0]
+        return self.answer(say, file=str(file), parts=[dict(name=p['name'], solid=p['solid'],
+                           pull=state[p['name']]['pull']['dir'] if state[p['name']]['pull'] else None) for p in parts],
+                           current=s.current, session=str(folder / 'session.json'))
+
+    def switch_part(self, part):
+        s = self.need_session()
+        names = [p['name'] for p in s.parts]
+        if part not in names:                       # 'Lid-1' finds 'Lid:1': either form is accepted
+            part = next((n for n in names if safe_name(n).lower() == safe_name(part).lower()), part)
+        if part not in names:
+            raise Refusal(f'There is no part called "{part}".', 'Parts in this file: ' + ', '.join(names) + '.')
+        s.current = part
+        b = s.built.get(part)
+        pull = s.fold()[0][part]['pull']
+        if b:
+            say = f"Now on {part}, pull {dir_words(b['entry']['pull'])}. {self.caught_words(b)}"
+        else:
+            say = f"Now on {part}. " + ('It did not build.' if pull else 'No pull set yet.')
+        self.publish(s, say)
+        return self.answer(say, **(self.summary(s, b) if b else dict(part=part, pull=pull['dir'] if pull else None)))
+
+    def decide(self, s, entry, lead, after=None):
+        """Build the part the new entry belongs to, and say what came of it. `after` may reword the answer first."""
+        part = entry['part']
+        previous = s.built.get(part)
+        previous_book = copy.deepcopy(s.book.get(part))
+        b, problem = self.rebuild(s, entry['part'])
+        if not b:
+            entry['result'] = dict(built=False, problem=problem)
+            say = f'{lead} Nothing is built: {problem}'
+            self.publish(s, say)
+            return self.answer(say, decision=entry['id'], built=False, problem=problem,
+                               do=f"Undo {entry['id']} to go back to the last build, or try another way.")
+        out = dict(decision=entry['id'], **self.summary(s, b))
+        entry['result'] = dict(built=True, caught=len(b['lumps']), caught_mm3=out['caught_mm3'])
+        say = f"{lead} {self.took(b)} {self.caught_words(b)}"
+        reports = [d for d in b['entry']['decisions'] if d.get('id') == entry['id'] or str(d.get('id', '')).startswith(entry['id'] + '-')]
+        if entry['kind'] in PIECE_KINDS:
+            out['outcome'] = reports
+            made = [d for d in reports if d.get('made')]
+            entry['result'].update(made=len(made), of=len(reports))
+            if entry['kind'] == 'keep':
+                say = f"{len(made)} of {plural(len(reports), 'guessed piece')} made. {lead} {self.took(b)} {self.caught_words(b)}"
+            elif not reports:
+                say = f"{lead} The engine did not report on it, so treat it as not made. {self.took(b)} {self.caught_words(b)}"
+            elif made:
+                d = made[0]
+                name = (d.get('piece') or 'the piece').capitalize()
+                freed, left = vol(d.get('freed_mm3') or 0), vol(d.get('left_mm3') or 0)
+                note = (d.get('note') or '').strip()
+                if 'clears' in note.lower():         # a note about the share that did leave says nothing about the rest
+                    note = ''
+                if re.search(r'only a share', note, re.I):    # the share is said first, in one unit: not twice
+                    note = ''
+                if entry['kind'] == 'ejector':
+                    say = f"Made {name.lower()}. {lead} {self.took(b)} {self.caught_words(b)}"
+                elif entry['kind'] == 'pin' or entry.get('faces'):
+                    say = f"{self.formed_words(b, entry, d)} {lead} {self.took(b)} {self.caught_words(b)}"
+                elif left > 0.05:                    # only a share: say that first
+                    say = (f"{name} frees only {freed} of {vol(freed + left)} mm³ this way; {left} mm³ is still caught."
+                           + (f" {note}" if note else '') + f" {lead} {self.took(b)} {self.caught_words(b)}")
+                else:
+                    say = f"Made {name.lower()}, which frees all {freed} mm³. {lead} {self.took(b)} {self.caught_words(b)}"
+            else:
+                say = f"Not made: {reports[0].get('note') or 'the engine gave no reason.'} {lead} {self.caught_words(b)}"
+            for d in reports:
+                for k in ('freed_mm3', 'left_mm3'):
+                    if isinstance(d.get(k), (int, float)):
+                        d[k] = vol(d[k])
+        guessed = [p['name'] for p in b['entry']['pieces'] if p.get('by') == 'guess']
+        if guessed and entry['kind'] != 'guess':
+            say += f" The engine also proposed {plural(len(guessed), 'piece')} of its own; they are shown as proposals."
+        if after:
+            say = after(b, out, say)
+        if (entry['kind'] in (*PIECE_KINDS, 'order') and reports
+                and len(reports) == len(entry.get('items', [entry]))
+                and all(d.get('made') is False for d in reports)):
+            s.log.pop()
+            if previous_book is None:
+                s.book.pop(part, None)
+            else:
+                s.book[part] = previous_book
+            if previous is None:
+                s.built.pop(part, None)
+            else:
+                s.built[part] = previous
+            # The refused entry's id and piece names are given back, so no answer names a piece that was never made
+            # or an id the next decision takes.
+            existing = {p['name'] for p in (previous['entry']['pieces'] if previous else [])}
+            own = {i['name']: i['kind'] for i in entry.get('items', [entry]) if i.get('name') and i['name'] not in existing}
+
+            def clean(text):
+                for name, kind in own.items():
+                    kind = 'ejector pin' if kind == 'ejector' else 'core pin' if kind == 'pin' else kind
+                    text = re.sub(rf'\b{re.escape(name)}\b', f'the {kind} you asked for', text)
+                text = re.sub(r'\bmm3\b', 'mm³', text.strip())
+                return text[:1].upper() + text[1:]
+            reports = [dict({k: v for k, v in d.items() if k not in ('id', 'piece')}, note=clean(d.get('note') or '')) for d in reports]
+            if entry['kind'] != 'order':
+                say = ' '.join(dict.fromkeys(d['note'] or 'The engine refused this piece.' for d in reports))
+            say = clean(say) + ' Nothing changed.'
+            self.publish(s, say)
+            do = ('Nothing was recorded. Try another step, or change the steps of the pieces in its way.' if entry['kind'] == 'order'
+                  else 'Nothing was recorded. Try another direction, step or face, or ask the engineer what to change.')
+            return self.answer(say, recorded=False, do=do, outcome=reports, **(self.summary(s, previous) if previous else {}))
+        self.publish(s, say)
+        return self.answer(say, **out)
+
+    def set_step(self, piece, step, why=None):
+        if piece not in ('cavity', 'core'):
+            raise Refusal('Only the cavity and core can be reordered here.', 'Add the side piece with its step.')
+        if type(step) is not int or step < 0:
+            raise Refusal('Give a whole-number step of zero or more.')
+        s = self.need_session()
+        entry = s.record(part=s.current, kind='order', under=self.pull_of(s)['id'], piece=piece, step=step, why=why)
+
+        def tell(b, out, say):
+            reports = [d for d in b['entry']['decisions'] if d['id'] == entry['id']]
+            out['outcome'] = reports
+            if not reports:
+                return f'The engine did not confirm step {step} for the {piece}.'
+            verdict = reports[0]
+            entry['result'].update(made=verdict['made'], note=verdict.get('note'))
+            if verdict['made']:
+                pieces = b['entry']['pieces']
+                idx = next(i for i, p in enumerate(pieces) if p['role'] == piece)
+                later = next((p['name'] for p in pieces[idx + 1:] if p.get('step') != step), None)
+                when = f', before {later}' if later else ''
+                return f'The {piece} now opens at step {step}{when}.'
+            half = next((p for p in b['entry']['pieces'] if p['role'] == piece), {})
+            previous = half.get('step')
+            kept = f'It still opens at step {previous}.' if previous is not None else 'It keeps its unnumbered place.'
+            return f"{verdict['note']} {kept}"
+        return self.decide(s, entry, f'Step {step} requested for the {piece}.', after=tell)
+
+    def set_pull(self, direction, why=None):
+        s = self.need_session()
+        d, source = self.direction(direction)
+        aside = [x['id'] for x in s.fold()[0][s.current]['pieces']]
+        entry = s.record(part=s.current, kind='pull', dir=d, **{'from': source}, why=why)
+        answer = self.decide(s, entry, f'Pull for {s.current} set to {dir_words(d)}, recorded as {entry["id"]}.')
+        if aside:
+            answer['set_aside'] = aside
+            answer['say'] += f" {plural(len(aside), 'decision')} made under the old pull set aside; undo {entry['id']} to bring them back."
+        return answer
+
+    def caught(self, lump=None):
+        s, b = self.need_build()
+        lumps = b['lumps']
+        if lump is not None and lump not in lumps:
+            raise Refusal(f'There is no caught lump called "{lump}" on {s.current}.', 'Caught now: ' + (', '.join(lumps) or 'nothing') + '.')
+        names = [lump] if lump else list(lumps)
+        status = self.wait_ways(s, b)
+        rows = []
+        for k in names:
+            c = lumps[k]
+            ways = [dict(way=i, kind=w.get('kind'), dir=r(w['dir'], 4), goes=dir_words(w['dir']),
+                         **{f: (vol(w[f]) if f == 'frees_mm3' else w[f]) for f in ('step_mm', 'leaves_with', 'frees_mm3', 'whole') if f in w})
+                    for i, w in enumerate([w for w in (c.get('ways') or []) if w.get('dir')], 1)]
+            rows.append(dict(name=k, mm3=vol(c['mm3']), at=r(c['point'], 2), score=c.get('score') or PENDING,
+                             note=c.get('note', ''), ways=ways))
+        # the hardest first: the lowest demolding score leads; lumps still being scored come last
+        rows.sort(key=lambda c: (c['score'].get('value') is None, c['score'].get('value') or 0))
+        lead = score_words(rows[0]['name'], rows[0]['score']) + ' ' if rows else ''
+        if not names:
+            say = f'Nothing is caught on {s.current}.'
+        elif lump:
+            c = rows[0]
+            if c['ways']:
+                w = c['ways'][0]
+                say = (lead + f"{lump} is {c['mm3']} mm³. Best proved way out: {w['kind']} {w['goes']}"
+                       + (f", step {w['step_mm']} mm" if w.get('step_mm') else '') + (', frees all of it.' if w.get('whole') else '.')
+                       + (f" {plural(len(c['ways']) - 1, 'other way')} listed." if len(c['ways']) > 1 else ''))
+            else:
+                say = (lead + f"{lump} is {c['mm3']} mm³ with no proved way out. {c['note']}").strip()
+        else:
+            free = sum(1 for c in rows if c['ways'])
+            say = lead + f"{self.caught_words(b)[:-1]} on {s.current}. {free} of {len(rows)} have a proved way out."
+        if status != 'complete':
+            say = 'The ways out are not all known yet. Only the proved ways are listed.'
+        return self.answer(say, part=s.current, pull=r(b['entry']['pull'], 4), lumps=rows, ways_status=status,
+                           **({'score': b['entry']['score']} if b['entry'].get('score') else {}))
+
+    def free_lump(self, lump, piece=None, direction=None, way=None, step_mm=None, step=None, cut=None, why=None):
+        s, b = self.need_build()
+        if lump not in b['lumps']:
+            raise Refusal(f'There is no caught lump called "{lump}" on {s.current}.', 'Caught now: ' + (', '.join(b['lumps']) or 'nothing') + '.')
+        if way is not None:                           # the engineer picked one of the ways caught listed
+            status = self.wait_ways(s, b)
+            ways = [w for w in (b['lumps'][lump].get('ways') or []) if w.get('dir')]
+            if status != 'complete' and type(way) is int and way > len(ways):
+                raise Refusal(f'Way {way} for {lump} is not known yet.', 'Call caught for the proved ways, or give a piece and direction.')
+            if isinstance(way, bool) or not isinstance(way, int) or not 1 <= way <= len(ways):
+                raise Refusal(f"{lump} has {plural(len(ways), 'proved way')} out, so way must be "
+                              + (f"1 to {len(ways)}." if ways else 'left out.'), 'Call caught to see them, or give a piece and a direction.')
+            w = ways[way - 1]
+            if piece is not None and piece != w.get('kind'):
+                raise Refusal(f"Way {way} for {lump} is a {w.get('kind')}, not a {piece}.", 'Leave piece out, or pick another way.')
+            if direction is not None:
+                raise Refusal('Give either way or direction, not both.')
+            piece, direction = w.get('kind'), list(w['dir'])
+            if piece == 'lifter' and step_mm is None and w.get('step_mm'):
+                step_mm = w['step_mm']
+        if piece not in ('slider', 'lifter'):
+            raise Refusal('piece must be "slider" or "lifter".', 'For an ejector pin use add_pin.')
+        if direction is None:
+            raise Refusal('Which way should it go?', 'Give a direction, or way: 1, 2 or 3 from the caught list.')
+        if step_mm is not None and (piece != 'lifter' or not isinstance(step_mm, (int, float)) or step_mm <= 0):
+            raise Refusal('step_mm is for a lifter and is a number above zero.')
+        d, source = self.direction(direction)
+        if way is not None:
+            source = f'way {way}'
+        step, cut = self.check_step(step), self.check_cut(cut)
+        entry = s.record(part=s.current, kind=piece, under=self.pull_of(s)['id'], lump=lump, at=r(b['lumps'][lump]['point'], 4),
+                         dir=d, step_mm=step_mm, step=step, cut=cut, **{'from': source}, why=why)
+        return self.decide(s, entry, f"{piece.capitalize()} from {lump} going {way_words(d, source, self.pull_of(s)['dir'])}, "
+                                     f"recorded as {entry['id']}.")
+
+    def add_pin(self, point, direction, diameter_mm=None, why=None, step=None):
+        s = self.need_session()
+        pull = self.pull_of(s)
+        if isinstance(diameter_mm, bool) or not (isinstance(diameter_mm, (int, float)) and diameter_mm > 0):
+            raise Refusal('A pin needs a diameter: diameter_mm, a number above zero.', 'Ask the engineer how big the pin is.')
+        at = self.point(point)
+        d, source = self.direction(direction)
+        entry = s.record(part=s.current, kind='ejector', under=pull['id'], at=r(at, 4), dir=d, diameter_mm=diameter_mm,
+                         step=self.check_step(step), **{'from': source}, why=why)
+        return self.decide(s, entry, f"Ejector pin at {r(at, 1)} pushing {way_words(d, source, pull['dir'])}, recorded as {entry['id']}.")
+
+    def add_slider(self, faces, direction, step=None, cut=None, why=None):
+        """A slider the engineer chooses for faces of the part, not for a caught lump: it forms those faces and leaves
+        along the direction, so they need no draft."""
+        s, b = self.need_build()
+        pull = self.pull_of(s)
+        chosen = self.chosen_faces(s, faces)
+        d, source = self.face_direction(s, chosen, direction)
+        step, cut = self.check_step(step), self.check_cut(cut)
+        goes = way_words(d, source, pull['dir'])
+        if source == 'numbers':                    # numbers that are the faces' own normal read as that
+            try:
+                if dot(self.face_direction(s, chosen, 'face')[0], d) > 0.99985:
+                    goes = SOURCE_WORDS['face']
+            except Refusal:
+                pass
+        entry = s.record(part=s.current, kind='slider', under=pull['id'], faces=chosen, dir=r(d, 6), step=step, cut=cut,
+                         **{'from': source}, why=why)
+        self.spoken[entry['id']] = goes
+        return self.decide(s, entry, f"Slider on {face_words(chosen)} going {goes}, recorded as {entry['id']}.")
+
+    def add_core_pin(self, bore=None, at=None, diameter_mm=None, direction=None, step=None, why=None):
+        """A core pin the engineer places: filling a bore exactly, or round, diameter_mm across, on an axis through `at`."""
+        s, b = self.need_build()
+        pull = self.pull_of(s)
+        if (bore is None) == (at is None):
+            raise Refusal('Give one of bore (the hole the pin fills) or at with diameter_mm.')
+        if direction is None:
+            raise Refusal('Which way does the pin leave?', 'Give a direction: numbers, "hole" (along the bore, on the pull side), '
+                          '"-hole", or "pull".')
+        fields = {}
+        if bore is not None:
+            face = self.chosen_faces(s, bore)[:1]
+            if not isinstance(face[0], int):
+                raise Refusal('The bore must be a face the engine knows, by number.', 'Call faces, or click the wall of the hole.')
+            row = self.face_table(s)[face[0]]
+            fields['faces'] = face
+            word = direction.strip().lower() if isinstance(direction, str) else None
+            if word in ('hole', '-hole', '+hole'):
+                if not row.get('axis'):
+                    raise Refusal(f"Face {face[0]} is {row['kind']}, not a round bore, so it has no axis.", 'Give the direction as numbers.')
+                a = unit(row['axis'])
+                a = a if dot(a, pull['dir']) >= 0 else [-c for c in a]
+                d, source = ([-c for c in a] if word.startswith('-') else a), word
+            else:
+                d, source = self.direction(direction)
+            lead = f"Core pin filling face {face[0]}, leaving {way_words(d, source, pull['dir'])}, recorded as"
+        else:
+            if isinstance(diameter_mm, bool) or not (isinstance(diameter_mm, (int, float)) and diameter_mm > 0):
+                raise Refusal('A pin placed by a point needs diameter_mm, a number above zero.', 'Ask the engineer how big it is.')
+            fields['at'], fields['diameter_mm'] = r(self.point(at), 4), diameter_mm
+            d, source = self.direction(direction)
+            lead = f"Core pin {diameter_mm} mm at {r(fields['at'], 1)}, leaving {way_words(d, source, pull['dir'])}, recorded as"
+        entry = s.record(part=s.current, kind='pin', under=pull['id'], dir=r(d, 6), step=self.check_step(step),
+                         **fields, **{'from': source}, why=why)
+        return self.decide(s, entry, f"{lead} {entry['id']}.")
+
+    def faces(self, facing=None, min_area=None, limit=40):
+        """The current part's faces, for choosing a chosen slider or a pin by number."""
+        s = self.need_session()
+        rows = self.face_table(s)
+        if not rows:
+            raise Refusal('The engine gave no face list for this file.', 'Ask the engineer to click the faces instead.')
+        want = None
+        if facing is not None:
+            want = self.direction(facing)[0]
+        pick = []
+        for f in rows:
+            if min_area is not None and f['area'] < float(min_area):
+                continue
+            if want is not None and not (f['normal'] and dot(f['normal'], want) >= math.cos(math.radians(30))):
+                continue
+            row = dict(face=f['face'], kind=f['kind'], area_mm2=round(f['area'], 1),
+                       looks=dir_words(f['normal']) if f['normal'] else 'all round', normal=r(f['normal'], 3) if f['normal'] else None,
+                       centre=r(f['centre'], 1) if f['centre'] else None, outermost=f['outermost'], open_ahead=f['open_ahead'])
+            if f.get('radius'):
+                row.update(radius=r(f['radius'], 2), axis=dir_words(f['axis']) if f.get('axis') else None)
+            pick.append(row)
+        total = len(pick)
+        limit = max(1, min(int(limit or 40), 200))
+        if total > limit:
+            pick = sorted(sorted(pick, key=lambda x: -x['area_mm2'])[:limit], key=lambda x: x['face'])
+        outer = [x['face'] for x in pick if x['kind'] == 'plane' and (x['open_ahead'] or 0) >= 0.9 and x['area_mm2'] >= 0.02 * max(y['area_mm2'] for y in pick)]
+        say = (f"{s.current}: {plural(total, 'face')}" + (f' looking {dir_words(want)}' if want is not None else '')
+               + (f" of at least {min_area} mm²" if min_area is not None else '') + '.'
+               + (f" Showing the {limit} largest." if total > limit else '')
+               + (f" Large flat faces with at least 90% of them open ahead (outer walls, top, bottom): {', '.join(map(str, outer))}." if outer else ''))
+        return self.answer(say, part=s.current, faces=pick, shown=len(pick), of=total)
+
+    def guess(self, why=None):
+        s = self.need_session()
+        state = s.fold()[0][s.current]
+        pull = self.pull_of(s)
+        if state['guess']:
+            raise Refusal(f"A guess is already shown on {s.current} ({state['guess']['id']}).",
+                          'Use keep to make its pieces decisions, or undo it.')
+        entry = s.record(part=s.current, kind='guess', under=pull['id'], why=why)
+
+        def tell(b, out, say):
+            guessed = [p for p in b['entry']['pieces'] if p.get('by') == 'guess']
+            out['guessed'] = [dict(name=p['name'], role=p['role'], goes=dir_words(p['moves'][0]['dir']),
+                                   as_decision=p.get('as_decision')) for p in guessed]
+            return (f"The engine proposes {plural(len(guessed), 'piece')}"
+                    + (': ' + ', '.join(f"{p['name']} {dir_words(p['moves'][0]['dir'])}" for p in guessed[:6]) if guessed else '')
+                    + f". {self.took(b)} {self.caught_words(b)} Say keep to make them decisions, or undo to take the guess back.")
+        return self.decide(s, entry, 'Guess recorded.', after=tell)
+
+    def keep(self, pieces='all', why=None):
+        s, b = self.need_build()
+        guessed = {p['name']: p for p in b['entry']['pieces'] if p.get('by') == 'guess'}
+        if not guessed:
+            raise Refusal(f'No guessed pieces are shown on {s.current}.', 'Call guess first to see what the engine would do.')
+        names = list(guessed) if pieces in ('all', ['all'], None) else ([pieces] if isinstance(pieces, str) else list(pieces))
+        unknown = [n for n in names if n not in guessed]
+        if unknown:
+            raise Refusal(f"Not a guessed piece: {', '.join(unknown)}.", 'Guessed now: ' + ', '.join(guessed) + '.')
+        missing = [n for n in names if not ((guessed[n].get('as_decision') or {}).get('at') or (guessed[n].get('as_decision') or {}).get('faces'))]
+        if missing:
+            raise Refusal(f"The engine gave no decision for {', '.join(missing)}, so it cannot be kept.",
+                          'Make the piece yourself with free_lump, using the direction it moves.')
+        items = [dict(guessed[n]['as_decision'], piece=n) for n in names]
+        entry = s.record(part=s.current, kind='keep', under=self.pull_of(s)['id'], items=items, why=why)
+        return self.decide(s, entry, f"Keeping {plural(len(items), 'guessed piece')} as decisions ({entry['id']}).")
+
+    def undo(self, decision=None):
+        s = self.need_session()
+        _, status = s.fold()
+        by_id = {d['id']: d for d in s.log}
+        if decision is None:
+            target = next((d for d in reversed(s.log) if d['kind'] != 'undo' and not status[d['id']].startswith('undone')), None)
+            if not target:
+                raise Refusal('There is nothing to undo.', 'Nothing has been decided yet; set a pull or add a piece first.')
+        else:
+            target = by_id.get(decision)
+            if not target:
+                raise Refusal(f'There is no decision called "{decision}".', 'Call decisions to see the list.')
+            if status[target['id']].startswith('undone'):
+                raise Refusal(f"{decision} is already {status[target['id']]}.", f"To bring it back, undo {status[target['id']].split()[-1]}.")
+        root, links, seen = target, 1, {target['id']}
+        while root['kind'] == 'undo':              # open_file refuses loops; this walk also stops on one
+            nxt = by_id.get(root.get('undoes'))
+            if nxt is None or nxt['id'] in seen:
+                raise Refusal(f"{target['id']} is part of a chain of undos that never reaches a decision, so it cannot be undone.",
+                              'Undo a pull or a piece instead, or open the STEP file again to start a clean list.')
+            seen.add(nxt['id'])
+            root, links = nxt, links + 1
+        entry = s.record(part=root['part'], kind='undo', undoes=target['id'])
+        if s.current != root['part']:
+            s.current = root['part']
+        lead = f"{'Undone' if links % 2 else 'Brought back'} {root['id']}: {s.words(root)}."
+        if not s.fold()[0][root['part']]['pull']:
+            s.built.pop(root['part'], None)
+            say = f'{lead} {root["part"]} has no pull now, so nothing is built.'
+            self.publish(s, say)
+            answer = self.answer(say, decision=entry['id'])
+        else:
+            answer = self.decide(s, entry, lead)
+        state = s.fold()[0][root['part']]
+        answer['in_force'] = [d['id'] for d in [state['pull'], state['guess']] + state['pieces'] if d]
+        return answer
+
+    def decisions(self):
+        s = self.need_session()
+        _, status = s.fold()
+        rows = []
+        for d in s.log:
+            row = dict(id=d['id'], decision=s.words(d), now=status[d['id']])
+            for k in ('why', 'result'):
+                if d.get(k):
+                    row[k] = d[k]
+            rows.append(row)
+        live = sum(1 for d in s.log if d['kind'] != 'undo' and status[d['id']] == 'in force')
+        built = s.built.get(s.current)
+        order = order_of(built['entry']['pieces']) if built else {}
+        say = f"{plural(len(s.log), 'entry', 'entries')} in the list, {plural(live, 'decision')} in force."
+        if order:
+            say += f" {s.current} opens in this order: {order['order_words'][len('Opens: '):]}"
+        return self.answer(say, decisions=rows, current=s.current, session=str(s.folder / 'session.json'), **order,
+                           orders={name: order_of(x['entry']['pieces']) for name, x in s.built.items()})
+
+    # ---- the window
+
+    def view(self, opening=None, look_from=None, section=None, section_through=None, highlight=None, show=None, hide=None,
+             section_turn=None, section_push=None, section_flip=None, show_way=None, ways=None, issues=None, labels=None,
+             section_on=None, section_depth=None):
+        s = self.need_session()
+        if not self.bridge.connected():
+            raise Refusal(NO_WINDOW, NO_WINDOW_DO)
+        args = {}
+
+        def lump_name(n):                  # "issue 2" is caught-2, wherever view takes a name
+            m = re.fullmatch(r'\s*issue\s*#?\s*(\d+)\s*', n, re.I) if isinstance(n, str) else None
+            return f'caught-{m.group(1)}' if m else n
+        for key, names in (('show', show), ('hide', hide)):
+            if names is not None:
+                names = [names] if isinstance(names, str) else names
+                if not isinstance(names, list) or not all(isinstance(n, str) for n in names):
+                    raise Refusal(f'{key} is a name, a list of names, or "all".')
+                args[key] = [lump_name(n) for n in names]
+        for key, on in (('ways', ways), ('issues', issues), ('labels', labels)):
+            if on is not None:
+                if not isinstance(on, bool):
+                    raise Refusal(f'{key} is true or false.')
+                args[key] = on
+        if show_way is not None:
+            if isinstance(show_way, str) and show_way.strip().lower() == 'off':
+                args['show_way'] = None
+            elif isinstance(show_way, dict) and isinstance(show_way.get('issue', show_way.get('lump')), (str, int)) \
+                    and not isinstance(show_way.get('issue', show_way.get('lump')), bool):
+                who = show_way.get('issue', show_way.get('lump'))
+                way = show_way.get('way', 1)
+                if isinstance(way, bool) or not isinstance(way, int) or way < 1:
+                    raise Refusal('show_way.way is a way number: 1, 2 or 3.')
+                args['show_way'] = dict(issue=who if isinstance(who, int) else lump_name(who), way=way, hold=bool(show_way.get('hold', False)))
+            else:
+                raise Refusal('show_way is {"issue": 2, "way": 1} (add "hold": true to keep it playing), or "off".')
+        if opening is not None:
+            if isinstance(opening, bool) or not (isinstance(opening, str) or (isinstance(opening, (int, float)) and 0 <= opening <= 1)):
+                raise Refusal('opening is a number from 0 (closed) to 1 (fully open), or the name of a piece.')
+            args['opening'] = opening
+        if look_from is not None:
+            args['look_from'] = look_from if look_from in ('home', 'fit') else self.direction(look_from)[0]
+        if section is not None and section_on is not None:
+            raise Refusal('Give section or section_on, not both.', 'section_on lays the cut on a face; section gives it a direction.')
+        if section is not None:
+            word = section.strip().lower() if isinstance(section, str) else None
+            if word == 'off':
+                args['section'] = None
+            elif word in ('across', '+across', '-across', 'face', '+face', '-face'):
+                # kept as words: the window takes "across" as across the pull, and "face" as parallel to the last click
+                args['section'] = dict(normal=word, point=self.point(lump_name(section_through)) if section_through is not None else None)
+            else:
+                args['section'] = dict(normal=self.direction(section)[0],
+                                       point=self.point(lump_name(section_through)) if section_through is not None else None)
+        if section_on is not None:
+            # the cut lies on a face, the way he cuts by hand: the face clicked last, or a body's face nearest a point
+            if isinstance(section_on, str) and section_on.strip().lower() == 'clicked':
+                args['section'] = dict(face='clicked')
+            elif isinstance(section_on, dict) and isinstance(section_on.get('name'), str) and section_on.get('near') is not None:
+                args['section'] = dict(face=dict(name=lump_name(section_on['name']), near=self.point(lump_name(section_on['near']))))
+            else:
+                raise Refusal('section_on is "clicked", or {"name": a body, "near": a point}.',
+                              'For example {"name": "slider-1", "near": [10, 0, 5]}; near may also be "clicked" or a caught lump name.')
+        if section_turn is not None or section_push is not None or section_flip is not None or section_depth is not None:
+            sec = args.get('section') or {}
+            if section_depth is not None:
+                if isinstance(section_depth, bool) or not isinstance(section_depth, (int, float)):
+                    raise Refusal('section_depth is a number of millimetres: how far the cut is from where it was laid (into the material for a face cut).')
+                sec['depth'] = float(section_depth)
+            if section_turn is not None:
+                if not (isinstance(section_turn, list) and len(section_turn) == 2 and all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in section_turn)):
+                    raise Refusal('section_turn is two numbers in degrees: [about the screen\'s right axis, about its up axis].')
+                sec['turn'] = [float(x) for x in section_turn]
+            if section_push is not None:
+                if isinstance(section_push, bool) or not isinstance(section_push, (int, float)):
+                    raise Refusal('section_push is a number of millimetres added to section_depth: into the material for a face cut, along the normal for the others.')
+                sec['push'] = float(section_push)
+            if section_flip is not None:
+                if not isinstance(section_flip, bool):
+                    raise Refusal('section_flip is true or false.')
+                sec['flip'] = section_flip
+            args['section'] = sec
+        if highlight is not None:
+            args['highlight'] = None if str(highlight).lower() == 'none' else lump_name(highlight)
+        st = self.bridge.call('view', args)
+        if st.get('error'):
+            raise Refusal(st['error'], st.get('do', ''))
+        shown = next((p for p in st.get('parts', []) if p.get('name') == st.get('part')), {})
+        out = dict(part=st.get('part'), opening=st.get('opening'), steps=st.get('steps'), look_from=st['view']['from'],
+                   pieces=[dict(name=q['name'], out=q.get('out'), offset=q.get('offset')) for q in shown.get('pieces', [])],
+                   section=st.get('section'), highlighted=st.get('highlighted'), hidden=st.get('hidden', []),
+                   switches=st.get('switches'), showing_way=st.get('show_way'))
+        return self.answer(st.get('text') or f"Timeline at {r(st.get('opening', 0), 2)}.", **out)
+
+    def clicked(self):
+        s = self.need_session()
+        click = self.bridge.call('clicked')
+        if not click:
+            return self.answer('Nothing has been clicked yet.', clicked=None)
+        out = dict(part=click.get('part'), kind=click.get('kind'), name=click.get('name'), point=r(click['point'], 3),
+                   normal=r(click['normal'], 4), facing=dir_words(click['normal']), on_cut=click.get('onCut', False))
+        if click.get('kind') == 'part':
+            number = self.face_of_tri(s, click.get('part'), click.get('tri'))
+            if number is not None:
+                out['face_number'] = number
+            marks = [self.face_of_tri(s, click.get('part'), m.get('tri')) for m in click.get('marks') or []]
+            out['marked'] = [m for m in marks if m is not None]
+            face = self.face_at(s, click)
+            words = 'a face'
+            if face:
+                out['face'] = {k: (r(v, 3) if isinstance(v, (list, float)) else v) for k, v in face.items()}
+                if face['kind'] == 'plane':
+                    words = 'a flat face'
+                elif face['kind'] in ('cylinder', 'cone'):
+                    words = f"a round face, radius {r(face.get('radius', 0), 2)} mm, axis {dir_words(face['axis'])}"
+            say = (f"You clicked {words}" + (f" (face {number})" if number is not None else '') + f" of {click.get('part')}, "
+                   f"facing {out['facing']}, at {r(click['point'], 1)}."
+                   + (f" Marked: faces {', '.join(map(str, out['marked']))}." if len(out['marked']) > 1 else ''))
+        elif click.get('kind') == 'caught':
+            say = f"You clicked {click.get('name')}, a caught lump."
+        else:
+            say = f"You clicked {click.get('name')}, at {r(click['point'], 1)}."
+        return self.answer(say, **out)
+
+    def picture(self):
+        s = self.need_session()
+        data = self.bridge.call('picture', wait=20)
+        if not (isinstance(data, str) and data.startswith('data:image/jpeg;base64,')):
+            raise Refusal('The window did not return a picture.', 'Make sure the window is showing, then ask again.')
+        (s.folder / 'pictures').mkdir(exist_ok=True)
+        path = s.folder / 'pictures' / f"picture-{len(list((s.folder / 'pictures').glob('*.jpg'))) + 1}.jpg"
+        raw = data.split(',', 1)[1]
+        path.write_bytes(base64.b64decode(raw))
+        return self.answer(f'Picture taken and saved as {path.name}.', file=str(path), image=raw, kb=round(len(raw) * 3 / 4 / 1024))
+
+
+# ---------------------------------------------------------------- the tool list, as MCP sends it
+
+WORDS = ['view', 'face', 'hole', 'pull', '-view', '-face', '-hole', '-pull']
+XYZ = {'type': 'array', 'items': {'type': 'number'}, 'minItems': 3, 'maxItems': 3}
+DIRECTION_TEXT = ('[x, y, z] in the file\'s own axes (any length), or "view" (from the part toward the eye, as the window is turned now), '
+                  '"face" (straight out of the face last clicked), "hole" (along the round hole or boss last clicked, toward the eye), '
+                  '"pull" (the current part\'s pull). Put "-" in front of a word to reverse it.')
+DIRECTION = {'description': 'A direction: ' + DIRECTION_TEXT, 'anyOf': [XYZ, {'type': 'string', 'enum': WORDS}]}
+POINT = {'description': 'A point: [x, y, z] in mm in the file\'s axes, "clicked" (where the engineer last clicked), or a caught lump\'s name.',
+         'anyOf': [XYZ, {'type': 'string'}]}
+WHY = {'type': 'string', 'description': "The engineer's reason, in their words. Kept in the list of decisions."}
+STEP = {'type': 'integer', 'minimum': 1, 'description': 'Optional order: pieces with a step leave after unnumbered sliders and pins, lower '
+                                                        'steps first; pieces with the same step move together. Only as the engineer says.'}
+CUT = {'type': 'array', 'description': 'Optional: planes that keep only the steel on the side each normal points to, e.g. to give a '
+                                       'segment parallel sides or split one round face between sliders.',
+       'items': {'type': 'object', 'properties': {'at': XYZ, 'normal': XYZ}, 'required': ['at', 'normal']}}
+
+
+def tool(name, description, properties=None, required=()):
+    return dict(name=name, description=description,
+                inputSchema=dict(type='object', properties=properties or {}, required=list(required), additionalProperties=False))
+
+
+TOOLS = [
+    tool('set_step', 'Set the opening step of a mold half and prove the order.',
+         {'piece': {'type': 'string', 'enum': ['cavity', 'core']}, 'step': {'type': 'integer', 'minimum': 0},
+          'why': WHY}, ['piece', 'step']),
+    tool('open_file', 'Open a STEP file and list its parts, or open a session.json saved earlier to replay its decisions. Starts a new session.',
+         {'path': {'type': 'string', 'description': 'Full path of a .step/.stp file, or of a saved session.json.'},
+          'names': {'type': 'array', 'items': {'type': 'string'}, 'description': 'Optional names for the parts, in file order, if the engineer gave some.'}},
+         ['path']),
+    tool('switch_part', 'Make another part of the file the current one. Every other tool works on the current part.',
+         {'part': {'type': 'string', 'description': 'The part name, as open_file listed it.'}}, ['part']),
+    tool('set_pull', 'Record the way the current part pulls (the way the cavity half leaves) and build the two halves. Says what is caught. '
+                     'Only with a direction the engineer chose. Piece decisions made under the old pull are set aside.',
+         {'direction': DIRECTION, 'why': WHY}, ['direction']),
+    tool('caught', 'What steel is caught on the current part, hardest first: each lump with its demolding score (0-100 with its band, '
+                   'plain, moderate, hard or revise, and the measured facts it is made from), its size, a point inside it, the engine\'s '
+                   'note, and the ways out the engine has proved (best first). The score is a measure, not a choice: say it, then ask.',
+         {'lump': {'type': 'string', 'description': 'Optional: one lump name, to ask about that lump only.'}}),
+    tool('free_lump', 'Record the engineer\'s decision to make a slider or a lifter from a caught lump, and build. A slider leaves in one '
+                      'straight move along the direction. A lifter takes a short step along the direction, then leaves along the pull. '
+                      'Says whether the piece was made, how much it freed, what is left, and what stopped it.',
+         {'lump': {'type': 'string', 'description': 'The lump name, as caught listed it.'},
+          'piece': {'type': 'string', 'enum': ['slider', 'lifter']}, 'direction': DIRECTION,
+          'way': {'type': 'integer', 'minimum': 1, 'maximum': 3,
+                  'description': 'Instead of piece and direction: the number of the way out the engineer chose from the caught list (1 is the first listed).'},
+          'step_mm': {'type': 'number', 'description': 'Lifter only, optional: the length of the short step. Leave it out unless the engineer gave one.'},
+          'step': STEP, 'cut': CUT, 'why': WHY}, ['lump']),
+    tool('add_slider', 'Record a slider the engineer chooses for faces of the part (not for a caught lump), and build. It forms those faces '
+                       'and leaves along the direction, so they need no draft, for example one slider per outer wall of a box. '
+                       'Says how much of the faces it forms, when it leaves, and what stops the rest.',
+         {'faces': {'description': '"clicked" (every face the engineer has marked in the window; Shift+click adds), or a list of face '
+                                   'numbers from the faces tool, or [x, y, z] points on faces.',
+                    'anyOf': [{'type': 'string'}, {'type': 'integer'},
+                              {'type': 'array', 'items': {'anyOf': [{'type': 'integer'}, XYZ]}}]},
+          'direction': {'description': 'Where the slider goes: "face" (straight out of the chosen faces), or ' + DIRECTION_TEXT,
+                        'anyOf': [XYZ, {'type': 'string'}]},
+          'step': STEP, 'cut': CUT, 'why': WHY}, ['faces', 'direction']),
+    tool('add_core_pin', 'Record a core pin the engineer places, and build: one that fills a bore exactly, or a round pin diameter_mm '
+                         'across on an axis through a point. It leaves along the direction. (An ejector pin is add_pin.)',
+         {'bore': {'description': 'The bore it fills: "clicked" (the marked face) or a face number.', 'anyOf': [{'type': 'string'}, {'type': 'integer'}]},
+          'at': POINT, 'diameter_mm': {'type': 'number', 'description': 'With at: the pin diameter in mm, as the engineer gives it.'},
+          'direction': {'description': 'Where the pin leaves: "hole" (along the bore, on the pull side), "-hole", or ' + DIRECTION_TEXT,
+                        'anyOf': [XYZ, {'type': 'string'}]},
+          'step': STEP, 'why': WHY}, ['direction']),
+    tool('faces', 'The current part\'s faces, to choose from: number, kind, area, which way it looks (words and numbers), centre, and '
+                  'outermost (no other face of the part lies further out along its normal) and open_ahead (the share of the face with nothing of the part in front of it: about 1 for an outer wall, a little less with a boss on it). Use it to find, say, the four outer walls.',
+         {'facing': {'description': 'Optional: only faces looking within 30° of this direction. ' + DIRECTION_TEXT, 'anyOf': [XYZ, {'type': 'string'}]},
+          'min_area': {'type': 'number', 'description': 'Optional: only faces of at least this many mm².'},
+          'limit': {'type': 'integer', 'description': 'Most faces to list (default 40, the largest first when cut).'}}),
+    tool('add_pin', 'Record an ejector pin touching the part at a point, running in a direction away from the part, and build.',
+         {'point': POINT, 'direction': DIRECTION,
+          'diameter_mm': {'type': 'number', 'description': 'Pin diameter in mm, as the engineer gives it. Ask if he has not said.'}, 'step': STEP, 'why': WHY},
+         ['point', 'direction', 'diameter_mm']),
+    tool('guess', '"Show me what it would take": build with the engine\'s own choice of pieces for everything still caught. '
+                  'Guessed pieces are shown as proposals. One entry in the list; undo takes it back.', {'why': WHY}),
+    tool('keep', 'Turn guessed pieces into ordinary decisions, exactly as the engine proposed them, and build.',
+         {'pieces': {'description': 'Guessed piece names, or "all".', 'anyOf': [{'type': 'string'}, {'type': 'array', 'items': {'type': 'string'}}]},
+          'why': WHY}),
+    tool('undo', 'Take back one entry and build again. With no id: the latest one not yet undone. Nothing is deleted: the undo joins '
+                 'the list, and undoing the undo brings it back.',
+         {'decision': {'type': 'string', 'description': 'Optional id from the list, such as "d3".'}}),
+    tool('decisions', 'The list of decisions so far, for every part: what each was, why, what it led to, and whether it is still in force.'),
+    tool('view', 'Change what the window shows, or with no arguments read it. Only what you name changes. The timeline stays where it was '
+                 'put unless you give opening.',
+         {'opening': {'description': 'Timeline: 0 closed, 1 fully open, or a piece name (the moment it has just left).',
+                      'anyOf': [{'type': 'number', 'minimum': 0, 'maximum': 1}, {'type': 'string'}]},
+          'look_from': {'description': 'Where the eye sits, as a direction from the part toward the eye, or "home" or "fit". ' + DIRECTION_TEXT,
+                        'anyOf': [XYZ, {'type': 'string'}]},
+          'section': {'description': 'Cut a section: the direction the cut face looks toward (steel on that side is hidden), or "off". '
+                                     + DIRECTION_TEXT, 'anyOf': [XYZ, {'type': 'string'}]},
+          'section_through': {'description': 'Where the cut passes: [x, y, z], "clicked", or a caught lump name ("caught-2" or "issue 2"). Default: the middle of the part.',
+                              'anyOf': POINT['anyOf']},
+          'section_turn': {'description': 'Turn the cut from where it is: [degrees about the screen\'s right axis, degrees about its up axis]. '
+                                          'section may also be "across" (across the pull) or "face" (parallel to the face clicked last).',
+                           'type': 'array', 'items': {'type': 'number'}, 'minItems': 2, 'maxItems': 2},
+          'section_push': {'description': 'Push the cut this many mm along its normal, from where it is.', 'type': 'number'},
+          'section_flip': {'description': 'true: keep the other side of the cut.', 'type': 'boolean'},
+          'section_on': {'description': 'Lay the cut on a face, through a point of it, looking into the material: "clicked" (the face clicked last) '
+                                        'or {"name": a piece, lump or the part, "near": a point}: the face of that body nearest the point. On a curved face '
+                                        'the cut touches it at that point. Combine with section_push, section_turn, section_flip.',
+                         'anyOf': [{'type': 'string'}, {'type': 'object', 'properties': {'name': {'type': 'string'}, 'near': POINT}}]},
+          'section_depth': {'description': 'Set how far the cut is from where it was laid, in mm: into the material for a face cut, '
+                                           'along its normal for the others.', 'type': 'number'},
+          'show_way': {'description': 'Play one proved way out on the model while you talk it over, whatever the Ways switch says: '
+                                      '{"issue": 2 or "caught-2", "way": 1}; add "hold": true to keep it playing; "off" stops it.',
+                       'anyOf': [{'type': 'object', 'properties': {'issue': {'anyOf': [{'type': 'integer'}, {'type': 'string'}]},
+                                                                   'way': {'type': 'integer', 'minimum': 1},
+                                                                   'hold': {'type': 'boolean'}}}, {'type': 'string'}]},
+          'ways': {'description': 'The Ways switch: true shows the engine\'s proved ways out (chips, arrows, preview); false (his default) '
+                                  'shows none, as the way out is talked over.', 'type': 'boolean'},
+          'issues': {'description': 'The Issues switch: caught steel on the model (pins, stripes, what holds it) and the issue list.', 'type': 'boolean'},
+          'labels': {'description': 'The Labels switch: name tags on the pieces.', 'type': 'boolean'},
+          'highlight': {'description': 'A piece or lump name to pick out ("issue 2" works too), or "none".', 'type': 'string'},
+          'show': {'description': 'Show again what was hidden: piece or lump names of the current part, or "all".',
+                   'anyOf': [{'type': 'string'}, {'type': 'array', 'items': {'type': 'string'}}]},
+          'hide': {'description': 'Hide pieces or caught lumps of the current part, by name, as the eye in the parts bar does, or "all" '
+                                  '(leaves the bare part). Only what is shown changes. The window shows one part at a time: '
+                                  'use switch_part for another.',
+                   'anyOf': [{'type': 'string'}, {'type': 'array', 'items': {'type': 'string'}}]}}),
+    tool('clicked', 'The face the engineer last clicked in the window: which part or piece, the point, which way the face looks, '
+                    'and the kind of face (flat, round with radius and axis) when the engine knows it.'),
+    tool('picture', 'Take a picture of the window as it is now. Returns the image and the file it was saved to.'),
+]
+TOOL_NAMES = {t['name'] for t in TOOLS}
+TOOL_ARGS = {t['name']: list(t['inputSchema']['properties']) for t in TOOLS}
+TOOL_REQUIRED = {t['name']: list(t['inputSchema']['required']) for t in TOOLS}
+TOOL_REQUIRED['add_core_pin'] = []         # its own refusals say which of bore or at is missing
+ARG_WORDS = {
+    'path': 'path (the full path of a STEP file or of a saved session.json)', 'names': 'names (a list of part names in file order)',
+    'part': 'part (a part name as open_file listed it)', 'direction': 'direction ([x, y, z], or "view", "face", "hole" or "pull")',
+    'why': "why (the engineer's reason)", 'lump': 'lump (a caught lump name such as "caught-1")',
+    'way': 'way (1, 2 or 3 from the caught list)', 'step_mm': 'step_mm (a lifter step in mm)',
+    'step': 'step (a whole number from 1)', 'cut': 'cut (planes, each {"at": [x, y, z], "normal": [x, y, z]})',
+    'faces': 'faces ("clicked", or face numbers from the faces tool)', 'bore': 'bore (a face number, or "clicked")',
+    'at': 'at ([x, y, z] in mm)', 'diameter_mm': 'diameter_mm (a number of mm)', 'point': 'point ([x, y, z], "clicked" or a lump name)',
+    'facing': 'facing (a direction)', 'min_area': 'min_area (mm²)', 'limit': 'limit (how many faces)',
+    'pieces': 'pieces (guessed piece names, or "all")', 'decision': 'decision (an id such as "d3")',
+}
+ARG_FOR = {('set_step', 'piece'): 'piece ("cavity" or "core")', ('set_step', 'step'): 'step (a whole number from 0)',
+           ('free_lump', 'piece'): 'piece ("slider" or "lifter")', ('add_core_pin', 'direction'): 'direction ("hole", "-hole", "pull" or [x, y, z])',
+           ('add_slider', 'direction'): 'direction ("face" for straight out of the faces, or [x, y, z])'}
+SEND_EXTRA = {'free_lump': 'Send lump (a caught lump name such as "caught-1") and way (1, 2 or 3 from the caught list), or lump with '
+                          'piece ("slider" or "lifter") and direction ([x, y, z], or "view", "face", "hole" or "pull"). '
+                          'Optional: step_mm, step, cut, why.',
+              'add_core_pin': 'Send bore (a face number, or "clicked"), or at ([x, y, z] in mm) with diameter_mm; and direction '
+                              '("hole", "-hole", "pull" or [x, y, z]). Optional: step, why.'}
+
+
+def send_hint(name):
+    """What to send to a tool, in words: its required arguments, then the optional ones."""
+    def words(arg):
+        return ARG_FOR.get((name, arg)) or ARG_WORDS.get(arg, arg)
+    required = [words(a) for a in TOOL_REQUIRED.get(name, [])]
+    optional = [a for a in TOOL_ARGS.get(name, []) if a not in TOOL_REQUIRED.get(name, [])]
+    if name in SEND_EXTRA:
+        return SEND_EXTRA[name]
+    if not required and not optional:
+        return f'{name} takes nothing; call it with {{}}.'
+    text = ('Send ' + ' and '.join(required) + '.') if required else f'{name} needs nothing.'
+    if optional:
+        text += ' Optional: ' + ', '.join(a for a in optional) + '.'
+    return text
+INSTRUCTIONS = ('Prometheus turns a pull direction into a tooling concept and shows what is caught. Decisions belong to the engineer: '
+                'never choose a pull, slider, lifter or pin yourself. Report what is caught and the proved ways out, and ask. '
+                'Use guess only when the engineer asks what it would take. Every answer starts with "say": one sentence to read aloud.')
+
+
+# ---------------------------------------------------------------- the web server
+
+KINDS = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
+         '.json': 'application/json', '.stl': 'application/octet-stream', '.png': 'image/png', '.svg': 'image/svg+xml'}
+
+
+def make_handler(tools, bridge, port):
+    window = (HERE / 'window').resolve()
+    own = {f'http://127.0.0.1:{port}', f'http://localhost:{port}'}
+
+    class Handler(BaseHTTPRequestHandler):
+        protocol_version = 'HTTP/1.1'
+
+        def log_message(self, *a):
+            pass
+
+        def send(self, code, body, kind='application/json', cache='no-store'):
+            if isinstance(body, (dict, list)):
+                body = json.dumps(body).encode()
+            self.send_response(code)
+            self.send_header('Content-Type', kind)
+            self.send_header('Content-Length', str(len(body)))
+            self.send_header('Cache-Control', cache)
+            self.send_header('X-Content-Type-Options', 'nosniff')
+            self.end_headers()
+            self.wfile.write(body)
+
+        def safe(self):
+            """Only this machine's own pages may talk to the app: refuse other hosts and other sites."""
+            if not re.fullmatch(rf'(127\.0\.0\.1|localhost)(:{port})?', self.headers.get('Host') or ''):
+                self.send(403, {'error': 'Host not allowed.'})
+                return False
+            origin = self.headers.get('Origin')
+            if origin is not None and origin not in own:
+                self.send(403, {'error': 'Origin not allowed.'})
+                return False
+            if self.headers.get('Sec-Fetch-Site') == 'cross-site':
+                self.send(403, {'error': 'Cross-site request refused.'})
+                return False
+            # The bridge belongs to the window, which this app serves: a browser marks its calls same-origin. A page on
+            # another localhost port is only same-site, and must not take the bridge from the window. The address is
+            # read the way the handlers read it (percent signs undone), so /%62ridge/next is the bridge too.
+            if unquote(urlsplit(self.path).path).lower().startswith('/bridge') and self.headers.get('Sec-Fetch-Site', 'same-origin') != 'same-origin':
+                self.send(403, {'error': 'The bridge is for the window this app serves.'})
+                return False
+            return True
+
+        def do_OPTIONS(self):
+            self.send(405, {'error': 'Not allowed.'})
+
+        def do_GET(self):
+            if not self.safe():
+                return
+            url = urlsplit(self.path)
+            path = unquote(url.path)
+            if '\\' in path or ':' in path or '//' in path or '\0' in path:    # never let a request name a network path
+                return self.send(404, {'error': 'Not found.'})
+            if path == '/bridge/next':
+                query = parse_qs(url.query)
+                return self.send(200, bridge.next(query.get('have', [''])[0], query.get('page', [''])[0]))
+            if path == '/tools':
+                return self.send(200, dict(tools=TOOLS, instructions=INSTRUCTIONS))
+            if path.startswith('/result/'):
+                s = tools.session
+                if not s:
+                    return self.send(404, {'error': 'No file is open.'})
+                if path == '/result/mold.json' and hasattr(s, 'mold_json'):
+                    return self.send(200, s.mold_json)
+                root = s.folder.resolve()
+                target = (root / path[len('/result/'):]).resolve()
+                if root in target.parents and target.is_file():
+                    cache = 'no-store' if target.name == 'mold.json' else 'private, max-age=86400, immutable'
+                    return self.send(200, target.read_bytes(), KINDS.get(target.suffix, 'application/octet-stream'), cache)
+                return self.send(404, {'error': 'Not found.'})
+            target = (window / (path.lstrip('/') or 'index.html')).resolve()
+            if (target == window or window in target.parents) and target.is_dir():
+                target = target / 'index.html'
+            if window in target.parents and target.is_file():
+                return self.send(200, target.read_bytes(), KINDS.get(target.suffix, 'application/octet-stream'), 'no-cache')
+            self.send(404, {'error': 'Not found.'})
+
+        def do_POST(self):
+            if not self.safe():
+                return
+            if (self.headers.get('Content-Type') or '').split(';')[0].strip().lower() != 'application/json':
+                return self.send(415, {'error': 'Send JSON (Content-Type: application/json).'})
+            try:
+                size = int(self.headers.get('Content-Length') or 0)
+                body = json.loads(self.rfile.read(size) or b'{}') if 0 <= size < 64_000_000 else None
+            except ValueError:
+                body = None
+            if body is None:
+                return self.send(400, {'error': 'The body is not JSON.'})
+            path = urlsplit(self.path).path
+            if path == '/bridge/done' or path == '/bridge/click':
+                bridge.last_seen = time.time()
+                if isinstance(body, dict) and path == '/bridge/done':
+                    bridge.done(body)
+                return self.send(200, {})
+            if path == '/bridge/part':
+                # the engineer picked a part in the window (bar, switcher or a click on it): the tools follow,
+                # so the agent and the window always mean the same part. Nothing is built or written.
+                bridge.last_seen = time.time()
+                s = tools.session
+                if s and isinstance(body, dict) and body.get('part') in {p['name'] for p in s.parts}:
+                    s.current = body['part']
+                    if tools.lock.acquire(blocking=False):   # a build in progress writes `current` itself when it ends
+                        try:
+                            s.write(getattr(s, 'said', ''))      # so a reloaded window opens on the same part
+                        finally:
+                            tools.lock.release()
+                    return self.send(200, dict(current=s.current))
+                return self.send(404, {'error': 'No such part.'})
+            if path.startswith('/tool/'):
+                name = path[len('/tool/'):]
+                started = time.perf_counter()
+                try:
+                    answer = tools.run(name, body)
+                except Refusal as refusal:
+                    answer = dict(say=(refusal.error + (' ' + refusal.do if refusal.do else '')).strip(), error=refusal.error,
+                                  **({'do': refusal.do} if refusal.do else {}))
+                except TypeError:
+                    hint = send_hint(name) if name in TOOL_NAMES else 'Call GET /tools for the list.'
+                    answer = dict(say=f'Those are not the arguments {name} takes. {hint}', error=f'Wrong arguments for {name}.', do=hint)
+                except Exception as error:          # one bad call must not end the session
+                    answer = dict(say=f'Something went wrong in {name}.', error=bare(f'{type(error).__name__}: {error}')[:300],
+                                  do='Call decisions to see where the list stands, then try again or undo the last decision.')
+                say = answer.get('say')
+                if isinstance(say, str):              # the first word of a spoken sentence is a capital, unless it is a name
+                    first = re.split(r'[\s:,.]', say, 1)[0]
+                    names = {p['name'] for p in tools.session.parts} if tools.session else set()
+                    if first.isalpha() and first not in names:
+                        answer['say'] = say[:1].upper() + say[1:]
+                answer['call_s'] = round(time.perf_counter() - started, 3)
+                print(f"{name} {json.dumps(body)[:160]} -> {answer['call_s']} s: {answer['say'][:160]}", flush=True)
+                return self.send(200, answer)
+            self.send(404, {'error': 'Not found.'})
+
+    return Handler
+
+
+def main(argv):
+    options = dict(port='8765', home=str(HERE / 'sessions'), engine='prometheus.engine')
+    for flag in ('--port', '--home', '--engine'):
+        if flag in argv:
+            options[flag[2:]] = argv[argv.index(flag) + 1]
+    port = int(options['port'])
+    engine = Engine(options['engine'])
+    bridge = Bridge()
+    tools = Tools(engine, options['home'], bridge)
+    Path(options['home']).mkdir(parents=True, exist_ok=True)
+    server = ThreadingHTTPServer(('127.0.0.1', port), make_handler(tools, bridge, port))
+    server.daemon_threads = True
+    print(f'Prometheus at http://127.0.0.1:{port}/  (sessions in {options["home"]})', flush=True)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+
+
+if __name__ == '__main__':
+    main(sys.argv[1:])

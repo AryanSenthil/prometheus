@@ -1,5 +1,10 @@
 # Prometheus
 
+> **The rebuild is in `prometheus/`.** It is a native Windows app (`Prometheus.exe`) over a Python tool server that
+> Claude drives. To try it and leave comments, read [TESTING.md](TESTING.md). Where it stands and what comes next is in
+> [prometheus/native/NEXT.md](prometheus/native/NEXT.md). The rest of this page describes the small starting point it
+> grew from.
+
 Give it a STEP part and a pull direction; it builds the injection mold and shows it opening. The mold is glass, so the
 part is always visible. This is a small starting point, meant to be rebuilt from the ground up (the prompt is below).
 

@@ -1,0 +1,142 @@
+{
+ "format": "prometheus-mold-2",
+ "engine": "free-f1",
+ "parts": [
+  {
+   "name": "cup",
+   "pull": [
+    0,
+    0,
+    1
+   ],
+   "part": "cup/part.stl",
+   "block": "cup/block.stl",
+   "pieces": [
+    {
+     "name": "cavity",
+     "role": "cavity",
+     "mesh": "cup/cavity.stl",
+     "moves": [
+      {
+       "dir": [
+        0.0,
+        0.0,
+        1.0
+       ],
+       "mm": 65.0
+      }
+     ]
+    },
+    {
+     "name": "core",
+     "role": "core",
+     "mesh": "cup/core.stl",
+     "moves": [
+      {
+       "dir": [
+        0.0,
+        0.0,
+        -1.0
+       ],
+       "mm": 65.0
+      }
+     ]
+    },
+    {
+     "name": "lifter-1",
+     "role": "lifter",
+     "mesh": "cup/lifter-1.stl",
+     "moves": [
+      {
+       "dir": [
+        1.0,
+        0.0,
+        0.0
+       ],
+       "mm": 10.998
+      },
+      {
+       "dir": [
+        0.0,
+        0.0,
+        1.0
+       ],
+       "mm": 65.0
+      }
+     ]
+    },
+    {
+     "name": "lifter-2",
+     "role": "lifter",
+     "mesh": "cup/lifter-2.stl",
+     "moves": [
+      {
+       "dir": [
+        -0.9995524322861407,
+        0.029915466081282177,
+        0.0
+       ],
+       "mm": 9.07
+      },
+      {
+       "dir": [
+        0.0,
+        0.0,
+        1.0
+       ],
+       "mm": 65.0
+      }
+     ]
+    },
+    {
+     "name": "lifter-3",
+     "role": "lifter",
+     "mesh": "cup/lifter-3.stl",
+     "moves": [
+      {
+       "dir": [
+        -0.004749893103862407,
+        -0.9999887191941227,
+        0.0
+       ],
+       "mm": 5.84
+      },
+      {
+       "dir": [
+        0.0,
+        0.0,
+        1.0
+       ],
+       "mm": 65.0
+      }
+     ]
+    },
+    {
+     "name": "lifter-4",
+     "role": "lifter",
+     "mesh": "cup/lifter-4.stl",
+     "moves": [
+      {
+       "dir": [
+        0.025239017688729975,
+        0.9996814452544911,
+        0.0
+       ],
+       "mm": 5.65
+      },
+      {
+       "dir": [
+        0.0,
+        0.0,
+        1.0
+       ],
+       "mm": 65.0
+      }
+     ]
+    }
+   ],
+   "caught": [],
+   "seconds": 1.271
+  }
+ ]
+}

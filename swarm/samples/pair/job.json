@@ -1,0 +1,23 @@
+{
+ "step": "C:\\Users\\<user>\\Documents\\prometheus\\.swarm\\base\\swarm\\parts\\pair.step",
+ "parts": [
+  {
+   "solid": 0,
+   "name": "lid",
+   "pull": [
+    0,
+    0.70710678,
+    0.70710678
+   ]
+  },
+  {
+   "solid": 1,
+   "name": "ring",
+   "pull": [
+    0,
+    0,
+    1
+   ]
+  }
+ ]
+}

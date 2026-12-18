@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prometheus</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="gl" tabindex="0" aria-label="Tooling concept"></canvas>
+<div id="pins" aria-hidden="true"></div>
+
+<div id="brand"><b>PROMETHEUS</b><span id="resultName"></span></div>
+
+<nav id="switcher" aria-label="Parts" hidden>
+  <button id="partPrev" class="nav" title="Previous part  ( [ )"></button>
+  <div id="chips"></div>
+  <button id="partNext" class="nav" title="Next part  ( ] )"></button>
+</nav>
+
+<div id="tools">
+  <div class="row">
+    <button id="toolSection" class="tool" title="Section cut  (S)"></button>
+    <div id="sectionBox" hidden>
+      <div class="seg" id="sectionAxis">
+        <button data-axis="pull" title="Cut along the pull, facing you">Pull</button>
+        <button data-axis="x" title="Cut across X">X</button>
+        <button data-axis="y" title="Cut across Y">Y</button>
+        <button data-axis="z" title="Cut across Z">Z</button>
+      </div>
+      <input id="sectionDepth" type="range" min="-1000" max="1000" value="0" title="Move the cut">
+      <button id="sectionFlip" class="mini" title="Show the other side"></button>
+    </div>
+  </div>
+  <button id="toolSteel" class="tool" title="Steel"></button>
+  <button id="toolMarks" class="tool" title="Clear marked faces" hidden></button>
+</div>
+
+<div id="compass">
+  <canvas id="axes" width="104" height="104" title="Click a letter to look along that axis"></canvas>
+  <button id="home" title="Home view  (H)"></button>
+</div>
+
+<aside id="pieces" hidden>
+  <header><span id="piecesTitle"></span><span id="piecesPull"></span></header>
+  <ol id="pieceList"></ol>
+</aside>
+
+<div id="scale"><i></i><span></span></div>
+
+<footer id="dock">
+  <div id="sayRow">
+    <div id="say" role="status" aria-live="polite"></div>
+    <div id="readout"></div>
+  </div>
+  <div id="timeline">
+    <div id="transport">
+      <button id="tStart" title="Closed  (Home)"></button>
+      <button id="tPrev" title="Back one step  (Left arrow)"></button>
+      <button id="tPlay" title="Play  (Space)"></button>
+      <button id="tNext" title="Forward one step  (Right arrow)"></button>
+      <button id="tEnd" title="Fully open  (End)"></button>
+    </div>
+    <div id="trackWrap">
+      <span class="end">closed</span>
+      <div id="track"><div id="cells"></div><div id="head"><i></i></div></div>
+      <span class="end">open</span>
+    </div>
+  </div>
+</footer>
+
+<script src="mesh.js"></script>
+<script src="gl.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

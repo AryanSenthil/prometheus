@@ -1,0 +1,125 @@
+{
+ "format": "prometheus-mold-2",
+ "engine": "reference",
+ "parts": [
+  {
+   "name": "lid",
+   "pull": [
+    0,
+    0.70710678,
+    0.70710678
+   ],
+   "part": "lid/part.stl",
+   "block": "lid/block.stl",
+   "pieces": [
+    {
+     "name": "cavity",
+     "role": "cavity",
+     "mesh": "lid/cavity.stl",
+     "moves": [
+      {
+       "dir": [
+        0.0,
+        0.7071067811865476,
+        0.7071067811865476
+       ],
+       "mm": 70.471346588
+      }
+     ]
+    },
+    {
+     "name": "core",
+     "role": "core",
+     "mesh": "lid/core.stl",
+     "moves": [
+      {
+       "dir": [
+        0.0,
+        -0.7071067811865476,
+        -0.7071067811865476
+       ],
+       "mm": 70.471346588
+      }
+     ]
+    }
+   ],
+   "caught": [],
+   "seconds": 0.413
+  },
+  {
+   "name": "ring",
+   "pull": [
+    0,
+    0,
+    1
+   ],
+   "part": "ring/part.stl",
+   "block": "ring/block.stl",
+   "pieces": [
+    {
+     "name": "cavity",
+     "role": "cavity",
+     "mesh": "ring/cavity.stl",
+     "moves": [
+      {
+       "dir": [
+        0.0,
+        0.0,
+        1.0
+       ],
+       "mm": 63.60227619599999
+      }
+     ]
+    },
+    {
+     "name": "core",
+     "role": "core",
+     "mesh": "ring/core.stl",
+     "moves": [
+      {
+       "dir": [
+        0.0,
+        0.0,
+        -1.0
+       ],
+       "mm": 63.60227619599999
+      }
+     ]
+    }
+   ],
+   "caught": [
+    {
+     "name": "caught-1",
+     "mesh": "ring/caught-1.stl",
+     "note": "part above and below along the pull"
+    },
+    {
+     "name": "caught-2",
+     "mesh": "ring/caught-2.stl",
+     "note": "part above and below along the pull"
+    },
+    {
+     "name": "caught-3",
+     "mesh": "ring/caught-3.stl",
+     "note": "part above and below along the pull"
+    },
+    {
+     "name": "caught-4",
+     "mesh": "ring/caught-4.stl",
+     "note": "part above and below along the pull"
+    },
+    {
+     "name": "caught-5",
+     "mesh": "ring/caught-5.stl",
+     "note": "part above and below along the pull"
+    },
+    {
+     "name": "caught-6",
+     "mesh": "ring/caught-6.stl",
+     "note": "part above and below along the pull"
+    }
+   ],
+   "seconds": 0.77
+  }
+ ]
+}

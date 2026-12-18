@@ -1,0 +1,125 @@
+"""One command that says whether the things the owner relies on still hold.
+
+    python -B prometheus/tests/run.py quick        about 2 minutes
+    python -B prometheus/tests/run.py full         about 8 minutes
+    options: --port N (default 8774)   --only name[,name]   --list
+
+One line per check: PASS or FAIL, seconds, and what held (or the one fact that failed). Exits 0 only when every
+check passed. It starts its own copy of the app on the spare port with a fresh --home in a temporary folder and stops
+it again; it never touches port 8765. Plain Python, nothing to install; run it with the project's Python
+(.venv/Scripts/python.exe in the repository folder or a folder above it), which has numpy, manifold3d and OCP."""
+import atexit
+import shutil
+import sys
+import time
+import traceback
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import harness  # noqa: E402
+import checks_app as app_checks  # noqa: E402
+import checks_engine as engine_checks  # noqa: E402
+import checks_window as window_checks  # noqa: E402
+import checks_harden as harden_checks  # noqa: E402
+
+# (name, function, needs the app, in quick). Cheap ones first, so a broken window or app fails before the long judging.
+CHECKS = [
+    ('window-ids', window_checks.ids_exist, False, True),
+    ('window-files', window_checks.files_exist, False, True),
+    ('window-scripts', window_checks.scripts_parse, False, True),
+    ('app-flow', app_checks.flow, True, True),
+    ('app-refusals', app_checks.refusals, True, True),
+    ('app-names-after-undo', app_checks.names_after_undo, True, True),
+    ('app-restart-replay', app_checks.restart_replay, True, True),
+    ('app-angled-pull', app_checks.angled_pull, True, True),
+    ('doors-agree', app_checks.three_doors, True, True),
+    ('doors-every-tool', app_checks.every_tool_callable, True, True),
+    ('doors-refusal-has-do', app_checks.refusals_say_what_to_do, True, True),
+    ('safety', app_checks.safety, True, True),
+    ('safety-network-paths', harden_checks.network_paths, True, True),
+    ('safety-request-paths', harden_checks.request_paths, False, True),
+    ('safety-big-part', harden_checks.big_part, True, True),
+    ('safety-hostile-sessions', harden_checks.hostile_sessions, True, True),
+    ('safety-bridge', harden_checks.bridge_same_origin, True, True),
+    ('safety-small-doors', harden_checks.small_doors, True, True),
+    ('session-beside', harden_checks.session_beside, True, True),
+    ('say-first-sentence', harden_checks.first_sentences, True, True),
+    ('refusal-names', harden_checks.refused_names, True, True),
+    ('order-in-answers', harden_checks.order_in_answers, True, True),
+    ('direction-words', harden_checks.direction_words, True, True),
+    ('engine-official-halves', engine_checks.official_halves, False, True),
+    ('engine-official-guess', engine_checks.official_guess, False, True),
+    ('engine-hard-halves', engine_checks.hard_halves, False, True),
+    ('engine-hard-guess', engine_checks.hard_guess, False, True),
+    ('engine-wall-sliders', engine_checks.wall_sliders, False, True),
+    ('engine-cavity-step', engine_checks.cavity_step, False, True),
+    ('engine-names', engine_checks.names_hold, False, True),
+    ('engine-ways-deferred', engine_checks.ways_deferred, False, True),
+]
+
+
+def main(argv):
+    if not argv or argv[0] not in ('quick', 'full', '--list'):
+        print(__doc__)
+        return 2
+    if argv[0] == '--list':
+        for name, _, _, quick in CHECKS:
+            print(f'{name:<26} {"quick and full" if quick else "full only"}')
+        return 0
+    full = argv[0] == 'full'
+    port, only = 8774, None
+    rest = argv[1:]
+    while rest:
+        option = rest.pop(0)
+        if option == '--port' and rest:
+            port = int(rest.pop(0))
+        elif option == '--only' and rest:
+            only = set(rest.pop(0).split(','))
+        else:
+            print(f'unknown option {option}')
+            return 2
+    if port == 8765:
+        print('Port 8765 is the owner\'s running app; the self-check will not use it.')
+        return 2
+    harness.PORT = port
+    chosen = [c for c in CHECKS if (full or c[3]) and (only is None or c[0] in only)]
+    if only and len(chosen) != len(only):
+        print('unknown check name in --only; try --list')
+        return 2
+
+    app = harness.App(port)
+    atexit.register(app.cleanup)
+    ctx = dict(full=full, app=app, notes=[])
+    rows = []
+    started = time.perf_counter()
+    print(f'prometheus self-check, {"full" if full else "quick"}, {len(chosen)} checks, app on port {port} (the owner\'s 8765 is never touched)')
+    for name, function, needs_app, _ in chosen:
+        began = time.perf_counter()
+        try:
+            if needs_app and app.process is None:
+                app.start()
+            detail, ok = function(ctx), True
+        except harness.Fail as fail:
+            detail, ok = str(fail), False
+        except Exception as error:              # a crash in a check is a failure with its own fact
+            last = traceback.extract_tb(error.__traceback__)[-1]
+            detail, ok = f'crashed: {type(error).__name__}: {harness.short(str(error), 120)} ({Path(last.filename).name}:{last.lineno})', False
+        seconds = time.perf_counter() - began
+        rows.append((name, ok, seconds, detail))
+        print(f'{"PASS" if ok else "FAIL"}  {name:<24} {seconds:6.1f} s  {detail}', flush=True)
+    app.cleanup()
+    for folder in harness.TEMP:
+        shutil.rmtree(folder, ignore_errors=True)
+    total = time.perf_counter() - started
+    passed = sum(1 for r in rows if r[1])
+    print('-' * 100)
+    for note in ctx['notes']:
+        print('note:', note)
+    print(f'{"quick" if not full else "full"}: {passed}/{len(rows)} checks passed in {total:.1f} s'
+          f'{"" if passed == len(rows) else "  FAILED: " + ", ".join(r[0] for r in rows if not r[1])}')
+    print('(timings are noisy when other programs use this machine)')
+    return 0 if passed == len(rows) else 1
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:]))

@@ -1,0 +1,15 @@
+open_file {"path": "C:/Users/<user>/Documents/prometheus/.swarm/wt/vocab-f/examples/six-hook-ring.step", "names": ["ring"]}
+caught
+set_pull {"direction": [0, 0, 1], "why": "the flat face goes down on the core"}
+caught
+caught {"lump": "caught-5"}
+free_lump {"lump": "caught-5", "piece": "lifter", "direction": [-1, 0, 0], "why": "hooks sit inside the ring, so step inward"}
+set_pull {"direction": "view"}
+view {"opening": 0.5}
+add_pin {"point": [0, 30, 0], "direction": "-pull", "diameter_mm": 4}
+decisions
+undo
+undo {"decision": "d1"}
+decisions
+undo {"decision": "d5"}
+decisions

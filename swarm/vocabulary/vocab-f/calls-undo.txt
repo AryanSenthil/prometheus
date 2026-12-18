@@ -1,0 +1,16 @@
+open_file {"path": "C:/Users/<user>/Documents/prometheus/.swarm/wt/vocab-f/swarm/parts/pair.step", "names": ["lid", "ring"]}
+set_pull {"direction": [0, 0.70710678, 0.70710678]}
+switch_part {"part": "ring"}
+set_pull {"direction": "0 0 1"}
+free_lump {"lump": "caught-2", "piece": "lifter", "direction": [0.5, 0.866, 0]}
+set_pull {"direction": [0, 0.2, 1]}
+undo
+undo {"decision": "d2"}
+undo {"decision": "d6"}
+switch_part {"part": "lid"}
+caught
+build
+decisions
+free_lump {"lump": "caught-9", "piece": "slider", "direction": "pull"}
+set_pull {"direction": [0, 0, 0]}
+switch_part {"part": "nose"}

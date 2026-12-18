@@ -1,0 +1,14 @@
+{
+ "step": "C:\\Users\\<user>\\Documents\\prometheus\\.swarm\\base\\examples\\six-hook-ring.step",
+ "parts": [
+  {
+   "solid": 0,
+   "name": "ring",
+   "pull": [
+    0,
+    0,
+    1
+   ]
+  }
+ ]
+}

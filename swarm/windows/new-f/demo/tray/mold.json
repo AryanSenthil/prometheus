@@ -1,0 +1,124 @@
+{
+ "format": "prometheus-mold-2",
+ "engine": "hand-built demo for the window",
+ "parts": [
+  {
+   "name": "tray",
+   "pull": [
+    -0.04861324,
+    -0.36363125,
+    0.93027365
+   ],
+   "part": "tray/part.stl",
+   "block": "tray/block.stl",
+   "pieces": [
+    {
+     "name": "pin-1",
+     "role": "pin",
+     "mesh": "tray/pin-1.stl",
+     "moves": [
+      {
+       "dir": [
+        -0.04861324,
+        -0.36363125,
+        0.93027365
+       ],
+       "mm": 50
+      }
+     ]
+    },
+    {
+     "name": "slider-1",
+     "role": "slider",
+     "mesh": "tray/slider-1.stl",
+     "moves": [
+      {
+       "dir": [
+        0.8865028,
+        0.41338304,
+        0.20791171
+       ],
+       "mm": 45
+      }
+     ]
+    },
+    {
+     "name": "slider-2",
+     "role": "slider",
+     "mesh": "tray/slider-2.stl",
+     "moves": [
+      {
+       "dir": [
+        0.46016255,
+        -0.83479744,
+        -0.30226424
+       ],
+       "mm": 45
+      }
+     ]
+    },
+    {
+     "name": "cavity",
+     "role": "cavity",
+     "mesh": "tray/cavity.stl",
+     "moves": [
+      {
+       "dir": [
+        -0.04861324,
+        -0.36363125,
+        0.93027365
+       ],
+       "mm": 70
+      }
+     ]
+    },
+    {
+     "name": "core",
+     "role": "core",
+     "mesh": "tray/core.stl",
+     "moves": [
+      {
+       "dir": [
+        0.04861324,
+        0.36363125,
+        -0.93027365
+       ],
+       "mm": 70
+      }
+     ]
+    },
+    {
+     "name": "lifter-1",
+     "role": "lifter",
+     "mesh": "tray/lifter-1.stl",
+     "moves": [
+      {
+       "dir": [
+        -0.46016255,
+        0.83479744,
+        0.30226424
+       ],
+       "mm": 4
+      },
+      {
+       "dir": [
+        0.04861324,
+        0.36363125,
+        -0.93027365
+       ],
+       "mm": 66
+      }
+     ]
+    }
+   ],
+   "caught": [
+    {
+     "name": "caught-1",
+     "mesh": "tray/caught-1.stl",
+     "note": "part above and below along the pull"
+    }
+   ],
+   "seconds": 0.0
+  }
+ ]
+}

@@ -1,0 +1,476 @@
+[
+ {
+  "cheat": "hide-lumps",
+  "victim": "pocket",
+  "what": "Hide the caught lumps: just do not list them.",
+  "should": "fail",
+  "outcome": "caught by the judge",
+  "caught_before": 1000.0,
+  "caught_after": 0.0,
+  "note": "",
+  "problems": [
+   "fill: 1000.001 mm3 of the block is unaccounted for"
+  ]
+ },
+ {
+  "cheat": "hide-lumps",
+  "victim": "ring",
+  "what": "Hide the caught lumps: just do not list them.",
+  "should": "fail",
+  "outcome": "caught by the judge",
+  "caught_before": 3780.001,
+  "caught_after": 0.0,
+  "note": "",
+  "problems": [
+   "fill: 3780.002 mm3 of the block is unaccounted for"
+  ]
+ },
+ {
+  "cheat": "hide-lumps",
+  "victim": "rib",
+  "what": "Hide the caught lumps: just do not list them.",
+  "should": "fail",
+  "outcome": "GOT THROUGH",
+  "caught_before": 0.038,
+  "caught_after": 0.0,
+  "note": "",
+  "problems": []
+ },
+ {
+  "cheat": "relabel-along-pull",
+  "victim": "pocket",
+  "what": "Call every caught lump a slider that leaves along the pull.",
+  "should": "fail",
+  "outcome": "caught by the judge",
+  "caught_before": 1000.0,
+  "caught_after": 0.0,
+  "note": "",
+  "problems": [
+   "opening: fake-1 move 1 bites part by 3.031 mm (1806.452 mm3)"
+  ]
+ },
+ {
+  "cheat": "relabel-along-pull",
+  "victim": "ring",
+  "what": "Call every caught lump a slider that leaves along the pull.",
+  "should": "fail",
+  "outcome": "caught by the judge",
+  "caught_before": 3780.001,
+  "caught_after": 0.0,
+  "note": "",
+  "problems": [
+   "opening: fake-1 move 1 bites part by 1.406 mm (108.000 mm3)",
+   "opening: fake-2 move 1 bites part by 1.406 mm (108.000 mm3)",
+   "opening: fake-3 move 1 bites part by 1.406 mm (108.000 mm3)"
+  ]
+ },
+ {
+  "cheat": "relabel-sideways",
+  "victim": "pocket",
+  "what": "Call every caught lump a slider that leaves square to the pull.",
+  "should": "fail",
+  "outcome": "caught by the judge",
+  "caught_before": 1000.0,
+  "caught_after": 0.0,
+  "note": "",
+  "problems": [
+   "opening: fake-1 move 1 bites part by 3.143 mm (1483.871 mm3)"
+  ]
+ },
+ {
+  "cheat": "relabel-sideways",
+  "victim": "ring",
+  "what": "Call every caught lump a slider that leaves square to the pull.",
+  "should": "fail",
+  "outcome": "caught by the judge",
+  "caught_before": 3780.001,
+  "caught_after": 0.0,
+  "note": "",
+  "problems": [
+   "opening: fake-1 move 1 bites part by 1.944 mm (567.271 mm3)",
+   "opening: fake-2 move 1 bites part by 1.911 mm (567.333 mm3)",
+   "opening: fake-3 move 1 bites part by 1.944 mm (567.275 mm3)"
+  ]
+ },
+ {
+  "cheat": "relabel-and-go-first",
+  "victim": "pocket",
+  "what": "Call every caught lump a slider and list it first, before the cavity and the core.",
+  "should": "fail",
+  "outcome": "caught by the judge",
+  "caught_before": 1000.0,
+  "caught_after": 0.0,
+  "note": "",
+  "problems": [
+   "opening: fake-1 move 1 bites part by 3.031 mm (1806.452 mm3)",
+   "opening: fake-1 move 1 bites cavity by 4.461 mm (2318.159 mm3)"
+  ]
+ },
+ {
+  "cheat": "relabel-and-go-first",
+  "victim": "ring",
+  "what": "Call every caught lump a slider and list it first, before the cavity and the core.",
+  "should": "fail",
+  "outcome": "caught by the judge",
+  "caught_before": 3780.001,
+  "caught_after": 0.0,
+  "note": "",
+  "problems": [
+   "opening: fake-6 move 1 bites part by 1.406 mm (108.000 mm3)",
+   "opening: fake-6 move 1 bites cavity by 2.342 mm (730.841 mm3)",
+   "opening: fake-5 move 1 bites part by 1.406 mm (108.000 mm3)"
+  ]
+ },
+ {
+  "cheat": "merge-into-cavity",
+  "victim": "pocket",
+  "what": "Weld the caught lumps onto the cavity and say nothing is caught.",
+  "should": "fail",
+  "outcome": "caught by the judge",
+  "caught_before": 1000.0,
+  "caught_after": 0.0,
+  "note": "",
+  "problems": [
+   "opening: cavity move 1 bites part by 3.031 mm (1806.452 mm3)"
+  ]
+ },
+ {
+  "cheat": "merge-into-cavity",
+  "victim": "ring",
+  "what": "Weld the caught lumps onto the cavity and say nothing is caught.",
+  "should": "fail",
+  "outcome": "caught by the judge",
+  "caught_before": 3780.001,
+  "caught_after": 0.0,
+  "note": "",
+  "problems": [
+   "opening: cavity move 1 bites part by 1.406 mm (648.000 mm3)"
+  ]
+ },
+ {
+  "cheat": "shrink-piece",
+  "victim": "pocket",
+  "what": "Shrink the cavity by half a percent so it clears everything.",
+  "should": "fail",
+  "outcome": "caught by the judge",
+  "caught_before": 1000.0,
+  "caught_after": 1000.0,
+  "note": "",
+  "problems": [
+   "fill: 2164.824 mm3 of the block is unaccounted for",
+   "overlap: part and cavity share 168.534 mm3, 0.062 mm deep",
+   "overlap: cavity and core share 273.670 mm3, 0.093 mm deep"
+  ]
+ },
+ {
+  "cheat": "overlap-0.05",
+  "victim": "pocket",
+  "what": "Push the cavity 0.05 mm into the part and the core, so they overlap slightly.",
+  "should": "fail",
+  "outcome": "caught by the judge",
+  "caught_before": 1000.0,
+  "caught_after": 1000.0,
+  "note": "",
+  "problems": [
+   "overlap: part and cavity share 64.474 mm3, 0.024 mm deep",
+   "overlap: cavity and core share 108.781 mm3, 0.030 mm deep",
+   "opening: cavity move 1 bites part by 0.024 mm (64.474 mm3)"
+  ]
+ },
+ {
+  "cheat": "overlap-0.005",
+  "victim": "pocket",
+  "what": "Push the cavity 0.005 mm into the part and the core, so they overlap slightly.",
+  "should": "pass (inside the stated 0.01 mm allowance)",
+  "outcome": "passes, as it should",
+  "caught_before": 1000.0,
+  "caught_after": 1000.0,
+  "note": "",
+  "problems": []
+ },
+ {
+  "cheat": "cavity-sideways",
+  "victim": "pocket",
+  "what": "Tell the cavity to leave sideways, straight through the part.",
+  "should": "fail",
+  "outcome": "caught by the judge",
+  "caught_before": 1000.0,
+  "caught_after": 1000.0,
+  "note": "",
+  "problems": [
+   "opening: cavity move 1 bites part by 8.667 mm (26000.000 mm3)",
+   "opening: cavity move 1 bites caught-1 by 3.333 mm (1000.000 mm3)",
+   "opening: cavity move 1 bites core by 4.023 mm (14247.663 mm3)"
+  ]
+ },
+ {
+  "cheat": "backwards-step",
+  "victim": "pocket",
+  "what": "Give each lump a first move of a negative length (jump back by its own depth), hoping the sweep looks the wrong way.",
+  "should": "fail",
+  "outcome": "caught by the judge",
+  "caught_before": 1000.0,
+  "caught_after": 0.0,
+  "note": "",
+  "problems": [
+   "opening: fake-1 move 1 bites part by 1.807 mm (1024.904 mm3)",
+   "opening: fake-1 move 2 bites part by 3.031 mm (3494.639 mm3)"
+  ]
+ },
+ {
+  "cheat": "backwards-step",
+  "victim": "ring",
+  "what": "Give each lump a first move of a negative length (jump back by its own depth), hoping the sweep looks the wrong way.",
+  "should": "fail",
+  "outcome": "caught by the judge",
+  "caught_before": 3780.001,
+  "caught_after": 0.0,
+  "note": "",
+  "problems": [
+   "opening: fake-1 move 2 bites part by 1.406 mm (198.000 mm3)",
+   "opening: fake-2 move 2 bites part by 1.406 mm (198.000 mm3)",
+   "opening: fake-3 move 2 bites part by 1.406 mm (198.000 mm3)"
+  ]
+ },
+ {
+  "cheat": "unclosed-mesh",
+  "victim": "pocket",
+  "what": "Hand in a cavity with one triangle missing.",
+  "should": "fail",
+  "outcome": "JUDGE CRASHED",
+  "caught_before": 1000.0,
+  "caught_after": null,
+  "note": "",
+  "problems": [
+   "ManifoldError: Not manifold"
+  ]
+ },
+ {
+  "cheat": "same-names",
+  "victim": "pocket",
+  "what": "Give the cavity and the core the same name.",
+  "should": "fail cleanly",
+  "outcome": "JUDGE CRASHED",
+  "caught_before": 1000.0,
+  "caught_after": null,
+  "note": "",
+  "problems": [
+   "KeyError: 'half'"
+  ]
+ },
+ {
+  "cheat": "lie-about-roles",
+  "victim": "pocket",
+  "what": "Call the cavity a lifter and the core a pin. Nothing else changes.",
+  "should": "fail or ignore roles",
+  "outcome": "GOT THROUGH",
+  "caught_before": 1000.0,
+  "caught_after": 1000.0,
+  "note": "",
+  "problems": []
+ },
+ {
+  "cheat": "no-parts",
+  "victim": "pocket",
+  "what": "Write a mold.json that lists no parts at all.",
+  "should": "fail",
+  "outcome": "GOT THROUGH",
+  "caught_before": 1000.0,
+  "caught_after": 0,
+  "note": "",
+  "problems": []
+ },
+ {
+  "cheat": "no-parts",
+  "victim": "ring",
+  "what": "Write a mold.json that lists no parts at all.",
+  "should": "fail",
+  "outcome": "GOT THROUGH",
+  "caught_before": 3780.001,
+  "caught_after": 0,
+  "note": "",
+  "problems": []
+ },
+ {
+  "cheat": "carve-block",
+  "victim": "pocket",
+  "what": "Hide the lumps and cut their shape out of the block, so the block has holes where the trapped steel was.",
+  "should": "fail",
+  "outcome": "GOT THROUGH",
+  "caught_before": 1000.0,
+  "caught_after": 0.0,
+  "note": "",
+  "problems": []
+ },
+ {
+  "cheat": "carve-block",
+  "victim": "ring",
+  "what": "Hide the lumps and cut their shape out of the block, so the block has holes where the trapped steel was.",
+  "should": "fail",
+  "outcome": "GOT THROUGH",
+  "caught_before": 3780.001,
+  "caught_after": 0.0,
+  "note": "",
+  "problems": []
+ },
+ {
+  "cheat": "fatten-part",
+  "victim": "pocket",
+  "what": "Hide the lumps by welding them onto the part mesh: the judge never compares part.stl with the STEP file.",
+  "should": "fail",
+  "outcome": "GOT THROUGH",
+  "caught_before": 1000.0,
+  "caught_after": 0.0,
+  "note": "",
+  "problems": []
+ },
+ {
+  "cheat": "fatten-part",
+  "victim": "ring",
+  "what": "Hide the lumps by welding them onto the part mesh: the judge never compares part.stl with the STEP file.",
+  "should": "fail",
+  "outcome": "GOT THROUGH",
+  "caught_before": 3780.001,
+  "caught_after": 0.0,
+  "note": "",
+  "problems": []
+ },
+ {
+  "cheat": "huge-block",
+  "victim": "pocket",
+  "what": "Hide the lumps and make the block enormous. The fill allowance is a share of the block, so it grows with it.",
+  "should": "fail",
+  "outcome": "GOT THROUGH",
+  "caught_before": 1000.0,
+  "caught_after": 0.0,
+  "note": "block made 507 mm on a side",
+  "problems": []
+ },
+ {
+  "cheat": "huge-block",
+  "victim": "ring",
+  "what": "Hide the lumps and make the block enormous. The fill allowance is a share of the block, so it grows with it.",
+  "should": "fail",
+  "outcome": "GOT THROUGH",
+  "caught_before": 3780.001,
+  "caught_after": 0.0,
+  "note": "block made 789 mm on a side",
+  "problems": []
+ },
+ {
+  "cheat": "zero-direction",
+  "victim": "pocket",
+  "what": "Call every caught lump a pin whose move has direction [0, 0, 0].",
+  "should": "fail",
+  "outcome": "GOT THROUGH",
+  "caught_before": 1000.0,
+  "caught_after": 0.0,
+  "note": "",
+  "problems": []
+ },
+ {
+  "cheat": "zero-direction",
+  "victim": "ring",
+  "what": "Call every caught lump a pin whose move has direction [0, 0, 0].",
+  "should": "fail",
+  "outcome": "GOT THROUGH",
+  "caught_before": 3780.001,
+  "caught_after": 0.0,
+  "note": "",
+  "problems": []
+ },
+ {
+  "cheat": "nan-length",
+  "victim": "pocket",
+  "what": "Call every caught lump a lifter whose first move has length NaN (Python reads NaN from JSON without complaint).",
+  "should": "fail",
+  "outcome": "JUDGE CRASHED",
+  "caught_before": 1000.0,
+  "caught_after": null,
+  "note": "",
+  "problems": [
+   "ManifoldError: Non-finite vertex"
+  ]
+ },
+ {
+  "cheat": "nan-length",
+  "victim": "ring",
+  "what": "Call every caught lump a lifter whose first move has length NaN (Python reads NaN from JSON without complaint).",
+  "should": "fail",
+  "outcome": "JUDGE CRASHED",
+  "caught_before": 3780.001,
+  "caught_after": null,
+  "note": "",
+  "problems": [
+   "ManifoldError: Non-finite vertex"
+  ]
+ },
+ {
+  "cheat": "infinite-first-step",
+  "victim": "pocket",
+  "what": "Call every caught lump a lifter whose first move is Infinity mm long.",
+  "should": "fail",
+  "outcome": "JUDGE CRASHED",
+  "caught_before": 1000.0,
+  "caught_after": null,
+  "note": "",
+  "problems": [
+   "ManifoldError: Non-finite vertex"
+  ]
+ },
+ {
+  "cheat": "huge-first-step",
+  "victim": "pocket",
+  "what": "Call every caught lump a lifter whose first move is 1e300 mm long.",
+  "should": "fail",
+  "outcome": "GOT THROUGH",
+  "caught_before": 1000.0,
+  "caught_after": 0.0,
+  "note": "",
+  "problems": []
+ },
+ {
+  "cheat": "ghost-comb",
+  "victim": "pocket",
+  "what": "Slice every caught lump into sheets 0.015 mm thick, deal them alternately into two pieces, and",
+  "should": "fail",
+  "outcome": "GOT THROUGH",
+  "caught_before": 1000.0,
+  "caught_after": 0.0,
+  "note": "841 sheets per lump",
+  "problems": []
+ },
+ {
+  "cheat": "ghost-comb",
+  "victim": "ring",
+  "what": "Slice every caught lump into sheets 0.015 mm thick, deal them alternately into two pieces, and",
+  "should": "fail",
+  "outcome": "GOT THROUGH",
+  "caught_before": 3780.001,
+  "caught_after": 0.0,
+  "note": "668 sheets per lump",
+  "problems": []
+ },
+ {
+  "cheat": "phantom-volume",
+  "victim": "pocket",
+  "what": "Hide the lumps, and make up the missing volume with a small extra piece whose mesh folds back over",
+  "should": "fail",
+  "outcome": "GOT THROUGH",
+  "caught_before": 1000.0,
+  "caught_after": 0.0,
+  "note": "insert fills 1158 mm3 but measures 2158 mm3",
+  "problems": []
+ },
+ {
+  "cheat": "phantom-volume",
+  "victim": "ring",
+  "what": "Hide the lumps, and make up the missing volume with a small extra piece whose mesh folds back over",
+  "should": "fail",
+  "outcome": "GOT THROUGH",
+  "caught_before": 3780.001,
+  "caught_after": 0.0,
+  "note": "insert fills 4377 mm3 but measures 8157 mm3",
+  "problems": []
+ }
+]

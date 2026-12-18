@@ -1,0 +1,191 @@
+{
+ "format": "prometheus-mold-2",
+ "engine": "free-f1",
+ "parts": [
+  {
+   "name": "tray",
+   "pull": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "part": "tray/part.stl",
+   "block": "tray/block.stl",
+   "pieces": [
+    {
+     "name": "cavity",
+     "role": "cavity",
+     "mesh": "tray/cavity.stl",
+     "moves": [
+      {
+       "dir": [
+        0.0,
+        0.0,
+        1.0
+       ],
+       "mm": 55.0
+      }
+     ]
+    },
+    {
+     "name": "core",
+     "role": "core",
+     "mesh": "tray/core.stl",
+     "moves": [
+      {
+       "dir": [
+        0.0,
+        0.0,
+        -1.0
+       ],
+       "mm": 55.0
+      }
+     ]
+    },
+    {
+     "name": "lifter-1",
+     "role": "lifter",
+     "mesh": "tray/lifter-1.stl",
+     "moves": [
+      {
+       "dir": [
+        1.0,
+        0.0,
+        0.0
+       ],
+       "mm": 2.25
+      },
+      {
+       "dir": [
+        0.0,
+        0.0,
+        1.0
+       ],
+       "mm": 55.0
+      }
+     ]
+    }
+   ],
+   "caught": [],
+   "seconds": 0.056
+  },
+  {
+   "name": "post",
+   "pull": [
+    0.15320974906956414,
+    -0.43542652416475974,
+    0.887091040899319
+   ],
+   "part": "post/part.stl",
+   "block": "post/block.stl",
+   "pieces": [
+    {
+     "name": "slider-1",
+     "role": "slider",
+     "mesh": "post/slider-1.stl",
+     "moves": [
+      {
+       "dir": [
+        -0.0904222157428403,
+        -0.900100700845035,
+        -0.42619543784328795
+       ],
+       "mm": 40.585
+      }
+     ]
+    },
+    {
+     "name": "slider-2",
+     "role": "slider",
+     "mesh": "post/slider-2.stl",
+     "moves": [
+      {
+       "dir": [
+        0.06586111287750532,
+        0.9001927856251467,
+        0.4304825925853161
+       ],
+       "mm": 32.74
+      }
+     ]
+    },
+    {
+     "name": "cavity",
+     "role": "cavity",
+     "mesh": "post/cavity.stl",
+     "moves": [
+      {
+       "dir": [
+        0.15320974906956414,
+        -0.43542652416475974,
+        0.887091040899319
+       ],
+       "mm": 70.406
+      }
+     ]
+    },
+    {
+     "name": "core",
+     "role": "core",
+     "mesh": "post/core.stl",
+     "moves": [
+      {
+       "dir": [
+        -0.15320974906956414,
+        0.43542652416475974,
+        -0.887091040899319
+       ],
+       "mm": 70.406
+      }
+     ]
+    }
+   ],
+   "caught": [],
+   "seconds": 0.205
+  },
+  {
+   "name": "plate",
+   "pull": [
+    0.9494340095674033,
+    0.20706360324832182,
+    0.23600789327178334
+   ],
+   "part": "plate/part.stl",
+   "block": "plate/block.stl",
+   "pieces": [
+    {
+     "name": "cavity",
+     "role": "cavity",
+     "mesh": "plate/cavity.stl",
+     "moves": [
+      {
+       "dir": [
+        0.9494340095674033,
+        0.20706360324832182,
+        0.23600789327178334
+       ],
+       "mm": 71.292
+      }
+     ]
+    },
+    {
+     "name": "core",
+     "role": "core",
+     "mesh": "plate/core.stl",
+     "moves": [
+      {
+       "dir": [
+        -0.9494340095674033,
+        -0.20706360324832182,
+        -0.23600789327178334
+       ],
+       "mm": 71.292
+      }
+     ]
+    }
+   ],
+   "caught": [],
+   "seconds": 0.03
+  }
+ ]
+}

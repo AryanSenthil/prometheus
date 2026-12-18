@@ -1,0 +1,9 @@
+build/
+# an old build copy left by a check (deleting it was not allowed tonight); never commit it
+build-old-builder/
+# pictures the three second-wave jobs and the join took as evidence (about 11 MB): kept on this computer beside
+# the reports that name them, not in git
+pictures/b-*
+pictures/c-*
+pictures/d-*
+pictures/join-*

@@ -1,0 +1,14 @@
+{
+ "step": "C:\\Users\\<user>\\Documents\\prometheus\\.swarm\\base\\examples\\angled-spout.step",
+ "parts": [
+  {
+   "solid": 0,
+   "name": "spout",
+   "pull": [
+    0,
+    0,
+    1
+   ]
+  }
+ ]
+}

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prometheus</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="Tooling concept"></canvas>
+<svg id="overlay" aria-hidden="true"></svg>
+
+<!-- every icon on this page is drawn here, by hand -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-left" viewBox="0 0 16 16"><path d="M10 3.5 5.5 8l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-right" viewBox="0 0 16 16"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-home" viewBox="0 0 16 16"><path d="M2.5 8 8 3l5.5 5M4.2 7v6h7.6V7" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-play" viewBox="0 0 16 16"><path d="M5.2 3.4v9.2L12.6 8z" fill="currentColor"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 16 16"><path d="M4.6 3.5h2.4v9H4.6zM9 3.5h2.4v9H9z" fill="currentColor"/></symbol>
+    <symbol id="i-back" viewBox="0 0 16 16"><path d="M4.2 3.6v8.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M12 3.6v8.8L6 8z" fill="currentColor"/></symbol>
+    <symbol id="i-fwd" viewBox="0 0 16 16"><path d="M11.8 3.6v8.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M4 3.6v8.8L10 8z" fill="currentColor"/></symbol>
+    <symbol id="i-cut" viewBox="0 0 16 16"><path d="M2.5 4.5 8 2l5.5 2.5v7L8 14l-5.5-2.500z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/><path d="M8 2v12" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M9.6 6.200 12 5.100M9.600 8.700 12 7.600M9.600 11.200 12 10.100" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round"/></symbol>
+    <symbol id="i-flip" viewBox="0 0 16 16"><path d="M8 2.500v11" fill="none" stroke="currentColor" stroke-width="1.2" stroke-dasharray="1.6 1.6"/><path d="M6 5 3 8l3 3M10 5l3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 16 16"><path d="M2.500 8h10M9 4.500 12.500 8 9 11.500" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-toward" viewBox="0 0 16 16"><circle cx="8" cy="8" r="4.500" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="8" cy="8" r="1.400" fill="currentColor"/></symbol>
+    <symbol id="i-away" viewBox="0 0 16 16"><circle cx="8" cy="8" r="4.500" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M5.400 5.400l5.200 5.200M10.600 5.400l-5.200 5.200" stroke="currentColor" stroke-width="1.200"/></symbol>
+    <symbol id="r-cavity" viewBox="0 0 16 16"><path d="M2.500 3.500h11v8h-3v-3.500h-5v3.500h-3z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></symbol>
+    <symbol id="r-core" viewBox="0 0 16 16"><path d="M2.500 12.500h11v-4h-3v-4h-5v4h-3z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></symbol>
+    <symbol id="r-slider" viewBox="0 0 16 16"><path d="M2.500 5h5.500v6H2.500z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/><path d="M9.800 8h4M12 6l2 2-2 2" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="r-lifter" viewBox="0 0 16 16"><path d="M4.500 13.500 7.500 4h3.500l-1 3.200H8.800l-2 6.300z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></symbol>
+    <symbol id="r-pin" viewBox="0 0 16 16"><path d="M7 2.500h2v9H7zM5.200 11.500h5.600v2H5.200z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></symbol>
+    <symbol id="r-closed" viewBox="0 0 16 16"><path d="M2.500 3.500h11v9h-11zM2.500 8h11" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></symbol>
+  </defs>
+</svg>
+
+<nav id="switcher" aria-label="Parts">
+  <button id="sw-prev" class="ib" title="Previous part  ( [ )"><svg><use href="#i-left"/></svg></button>
+  <div id="sw-cards"></div>
+  <button id="sw-next" class="ib" title="Next part  ( ] )"><svg><use href="#i-right"/></svg></button>
+</nav>
+
+<aside id="pieces" aria-label="Pieces"><ul id="rows"></ul></aside>
+
+<div id="corner">
+  <canvas id="axes" width="96" height="96" title="Click an axis to look along it"></canvas>
+  <button id="home" class="ib" title="Home view  ( H )"><svg><use href="#i-home"/></svg></button>
+</div>
+
+<div id="say" role="status" aria-live="polite"></div>
+
+<div id="cut" hidden>
+  <div class="seg" id="cut-axes">
+    <button data-axis="x">X</button><button data-axis="y">Y</button><button data-axis="z">Z</button><button data-axis="pull" title="A cut that contains the pull direction">Pull</button>
+  </div>
+  <input id="cut-pos" type="range" min="-1" max="1" step="0.002" value="0" aria-label="Cut position">
+  <button id="cut-flip" class="ib" title="Show the other side"><svg><use href="#i-flip"/></svg></button>
+</div>
+
+<footer id="bar">
+  <div id="transport">
+    <button id="t-back" class="ib" title="Back one step  ( Left )"><svg><use href="#i-back"/></svg></button>
+    <button id="t-play" class="ib" title="Play  ( Space )"><svg><use id="t-play-icon" href="#i-play"/></svg></button>
+    <button id="t-fwd" class="ib" title="Forward one step  ( Right )"><svg><use href="#i-fwd"/></svg></button>
+  </div>
+  <div id="tl" aria-label="Opening timeline">
+    <div id="tl-cells"></div>
+    <div id="tl-rail"><div id="tl-fill"></div><div id="tl-ticks"></div></div>
+    <div id="tl-marker"><i></i></div>
+  </div>
+  <div id="tools">
+    <button id="btn-cut" class="ib wide" title="Section cut  ( S )"><svg><use href="#i-cut"/></svg><span>Section</span></button>
+  </div>
+</footer>
+
+<script src="pm-mesh.js"></script>
+<script src="pm-gl.js"></script>
+<script src="pm-app.js"></script>
+</body>
+</html>

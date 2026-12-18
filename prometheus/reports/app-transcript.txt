@@ -1,0 +1,292 @@
+# Prometheus app, real engine (round 2, second pass). Every call made through prometheus/tool.py on port 8766.
+# Each answer: the say line, then (seconds inside the app, seconds through tool.py incl. ~0.35 s Python start-up) and the rest of the JSON, cut at 700 characters.
+# ===== skew-sliders.step with the real engine. Two side holes, each 20 degrees off an axis.
+> open_file {"path": "C:/Users/<user>/Documents/prometheus/.swarm/b2/app/examples/skew-sliders.step"}
+  say: Opened skew-sliders.step: 1 part, read in 0.1 s. No pull is set yet, so nothing is built.
+  (0.102 s in the app, 0.55 s through tool.py) {"file": "C:\\Users\\<user>\\Documents\\prometheus\\.swarm\\b2\\app\\examples\\skew-sliders.step", "parts": [{"name": "skew-sliders", "solid": 0, "pull": null}], "current": "skew-sliders", "session": "C:\\Users\\<user>\\Documents\\prometheus\\.swarm\\b2\\app\\prometheus\\scratch\\home\\skew-sliders-1\\session.json"}
+> set_pull {"direction": [0, 0, 1], "why": "open side up"}
+  say: Pull for skew-sliders set to +Z (d1). Built in 2.25 s. 2 lumps caught, 492.6 mm³.
+  (2.257 s in the app, 2.73 s through tool.py) {"decision": "d1", "part": "skew-sliders", "pull": [0.0, 0.0, 1.0], "pull_words": "+Z", "pieces": [{"name": "cavity", "role": "cavity", "goes": "+Z", "by": "pull"}, {"name": "core", "role": "core", "goes": "-Z", "by": "pull"}], "caught": [{"name": "caught-1", "mm3": 287.7}, {"name": "caught-2", "mm3": 204.9}], "caught_mm3": 492.6, "seconds": 2.25}
+> caught
+  say: 2 lumps caught, 492.6 mm³ on skew-sliders. 2 of 2 have a proved way out.
+  (0.0 s in the app, 0.44 s through tool.py) {"part": "skew-sliders", "pull": [0.0, 0.0, 1.0], "lumps": [{"name": "caught-1", "mm3": 287.7, "at": [-33.88, -38.54, 17.24], "note": "Part faces above and below hold this steel along the pull.", "ways": [{"way": 1, "kind": "slider", "dir": [0.9397, -0.342, 0.0], "goes": "+X 20°", "frees_mm3": 287.7, "whole": true}]}, {"name": "caught-2", "mm3": 204.9, "at": [31.44, -43.74, 17.01], "note": "Part faces above and below hold this steel along the pull.", "ways": [{"way": 1, "kind": "slider", "dir": [0.342, -0.9397, 0.0], "goes": "-Y 20°", "frees_mm3": 204.9, "whole": true}]}]}
+# Timeline set part-way: the cavity is 60% out. Every rebuild below must leave it there.
+> view {"opening": 0.3}
+  say: Cavity opening.
+  (0.005 s in the app, 0.39 s through tool.py) {"part": "skew-sliders", "opening": 0.3, "steps": [{"at": 0.5, "name": "cavity", "label": "cavity opens"}, {"at": 1, "name": "core", "label": "core opens"}], "look_from": [0.59204, -0.6345, 0.49688], "pieces": [{"name": "cavity", "out": 0.6, "offset": [0, 0, 52.8]}, {"name": "core", "out": 0, "offset": [0, 0, 0]}], "section": {"on": false, "normal": [1, 0, 0], "offset": 0, "axis": null}, "highlighted": null}
+# A share: straight -Y frees only part of caught-2.
+> free_lump {"lump": "caught-2", "piece": "slider", "direction": [0, -1, 0], "why": "can it go straight out along -Y?"}
+  say: Slider-1 frees only 108.8 of 204.9 mm³ this way; 96.1 mm³ is still caught. (Slider from caught-2 going -Y, recorded as d2.) Built in 3.22 s. 2 lumps caught, 383.8 mm³.
+  (3.227 s in the app, 3.63 s through tool.py) {"decision": "d2", "part": "skew-sliders", "pull": [0.0, 0.0, 1.0], "pull_words": "+Z", "pieces": [{"name": "slider-1", "role": "slider", "goes": "-Y", "by": "d2"}, {"name": "cavity", "role": "cavity", "goes": "+Z", "by": "pull"}, {"name": "core", "role": "core", "goes": "-Z", "by": "pull"}], "caught": [{"name": "caught-1", "mm3": 287.7}, {"name": "caught-2", "mm3": 96.1}], "caught_mm3": 383.8, "seconds": 3.22, "outcome": [{"id": "d2", "made": true, "piece": "slider-1", "freed_mm3": 108.8, "left_mm3": 96.1, "note": "The complete path clears the part and the steel still in place."}]}
+> view
+  say: Cavity opening.
+  (0.005 s in the app, 0.42 s through tool.py) {"part": "skew-sliders", "opening": 0.5333333333333333, "steps": [{"at": 0.333, "name": "slider-1", "label": "slider-1 out"}, {"at": 0.667, "name": "cavity", "label": "cavity opens"}, {"at": 1, "name": "core", "label": "core opens"}], "look_from": [0.59204, -0.6345, 0.49688], "pieces": [{"name": "slider-1", "out": 1, "offset": [0, -249.71, 0]}, {"name": "cavity", "out": 0.6, "offset": [0, 0, 52.8]}, {"name": "core", "out": 0, "offset": [0, 0, 0]}], "section": {"on": false, "normal": [1, 0, 0], "offset": 0, "axis": null}, "highlighted": null}
+> undo
+  say: Undone: slider from caught-2 on skew-sliders, -Y (d2). Reused an earlier build. 2 lumps caught, 492.6 mm³.
+  (0.005 s in the app, 0.44 s through tool.py) {"decision": "d3", "part": "skew-sliders", "pull": [0.0, 0.0, 1.0], "pull_words": "+Z", "pieces": [{"name": "cavity", "role": "cavity", "goes": "+Z", "by": "pull"}, {"name": "core", "role": "core", "goes": "-Z", "by": "pull"}], "caught": [{"name": "caught-1", "mm3": 287.7}, {"name": "caught-2", "mm3": 204.9}], "caught_mm3": 492.6, "seconds": 0.0, "reused": true, "in_force": ["d1"]}
+# A direction that fails.
+> free_lump {"lump": "caught-2", "piece": "slider", "direction": [0, 0, 1], "why": "out through the top?"}
+  say: (Slider from caught-2 going +Z, recorded as d4.) Not made: The entire slider would run into the part in this direction. 2 lumps caught, 492.6 mm³.
+  (2.402 s in the app, 2.86 s through tool.py) {"decision": "d4", "part": "skew-sliders", "pull": [0.0, 0.0, 1.0], "pull_words": "+Z", "pieces": [{"name": "cavity", "role": "cavity", "goes": "+Z", "by": "pull"}, {"name": "core", "role": "core", "goes": "-Z", "by": "pull"}], "caught": [{"name": "caught-1", "mm3": 287.7}, {"name": "caught-2", "mm3": 204.9}], "caught_mm3": 492.6, "seconds": 2.4, "outcome": [{"id": "d4", "made": false, "piece": null, "freed_mm3": 0.0, "left_mm3": 204.9, "note": "The entire slider would run into the part in this direction."}]}
+> undo
+  say: Undone: slider from caught-2 on skew-sliders, +Z (d4). Reused an earlier build. 2 lumps caught, 492.6 mm³.
+  (0.005 s in the app, 0.48 s through tool.py) {"decision": "d5", "part": "skew-sliders", "pull": [0.0, 0.0, 1.0], "pull_words": "+Z", "pieces": [{"name": "cavity", "role": "cavity", "goes": "+Z", "by": "pull"}, {"name": "core", "role": "core", "goes": "-Z", "by": "pull"}], "caught": [{"name": "caught-1", "mm3": 287.7}, {"name": "caught-2", "mm3": 204.9}], "caught_mm3": 492.6, "seconds": 0.0, "reused": true, "in_force": ["d1"]}
+# The engineer picks way 1 from the caught list.
+> free_lump {"lump": "caught-1", "way": 1, "why": "the proved way"}
+  say: (Slider from caught-1 going +X 20°, recorded as d6.) Made slider-1, which frees all 287.7 mm³. Built in 3.24 s. 1 lump caught, 204.9 mm³.
+  (3.242 s in the app, 3.71 s through tool.py) {"decision": "d6", "part": "skew-sliders", "pull": [0.0, 0.0, 1.0], "pull_words": "+Z", "pieces": [{"name": "slider-1", "role": "slider", "goes": "+X 20°", "by": "d6"}, {"name": "cavity", "role": "cavity", "goes": "+Z", "by": "pull"}, {"name": "core", "role": "core", "goes": "-Z", "by": "pull"}], "caught": [{"name": "caught-2", "mm3": 204.9}], "caught_mm3": 204.9, "seconds": 3.24, "outcome": [{"id": "d6", "made": true, "piece": "slider-1", "freed_mm3": 287.7, "left_mm3": 0.0, "note": "The complete path clears the part and the steel still in place."}]}
+> view
+  say: Cavity opening.
+  (0.006 s in the app, 0.39 s through tool.py) {"part": "skew-sliders", "opening": 0.5333333333333333, "steps": [{"at": 0.333, "name": "slider-1", "label": "slider-1 out"}, {"at": 0.667, "name": "cavity", "label": "cavity opens"}, {"at": 1, "name": "core", "label": "core opens"}], "look_from": [0.59204, -0.6345, 0.49688], "pieces": [{"name": "slider-1", "out": 1, "offset": [234.64, -85.41, 0]}, {"name": "cavity", "out": 0.6, "offset": [0, 0, 52.8]}, {"name": "core", "out": 0, "offset": [0, 0, 0]}], "section": {"on": false, "normal": [1, 0, 0], "offset": 0, "axis": null}, "highlighted": null}
+> free_lump {"lump": "caught-2", "piece": "slider", "direction": [0.342, -0.9397, 0]}
+  say: (Slider from caught-2 going -Y 20°, recorded as d7.) Made slider-2, which frees all 204.9 mm³. Built in 2.98 s. Nothing caught.
+  (2.986 s in the app, 3.39 s through tool.py) {"decision": "d7", "part": "skew-sliders", "pull": [0.0, 0.0, 1.0], "pull_words": "+Z", "pieces": [{"name": "slider-1", "role": "slider", "goes": "+X 20°", "by": "d6"}, {"name": "slider-2", "role": "slider", "goes": "-Y 20°", "by": "d7"}, {"name": "cavity", "role": "cavity", "goes": "+Z", "by": "pull"}, {"name": "core", "role": "core", "goes": "-Z", "by": "pull"}], "caught": [], "caught_mm3": 0.0, "seconds": 2.98, "outcome": [{"id": "d7", "made": true, "piece": "slider-2", "freed_mm3": 204.9, "left_mm3": 0.0, "note": "The complete path clears the part and the steel still in place."}]}
+> view
+  say: Cavity opening.
+  (0.009 s in the app, 0.54 s through tool.py) {"part": "skew-sliders", "opening": 0.65, "steps": [{"at": 0.25, "name": "slider-1", "label": "slider-1 out"}, {"at": 0.5, "name": "slider-2", "label": "slider-2 out"}, {"at": 0.75, "name": "cavity", "label": "cavity opens"}, {"at": 1, "name": "core", "label": "core opens"}], "look_from": [0.59204, -0.6345, 0.49688], "pieces": [{"name": "slider-1", "out": 1, "offset": [234.64, -85.41, 0]}, {"name": "slider-2", "out": 1, "offset": [85.4, -234.65, 0]}, {"name": "cavity", "out": 0.6, "offset": [0, 0, 52.8]}, {"name": "core", "out": 0, "offset": [0, 0, 0]}], "section": {"on": false, "normal": [1, 0, 0], "offset": 0, "axis": null}, "highlighted": null}
+> undo
+  say: Undone: slider from caught-2 on skew-sliders, -Y 20° (d7). Reused an earlier build. 1 lump caught, 204.9 mm³.
+  (0.005 s in the app, 0.46 s through tool.py) {"decision": "d8", "part": "skew-sliders", "pull": [0.0, 0.0, 1.0], "pull_words": "+Z", "pieces": [{"name": "slider-1", "role": "slider", "goes": "+X 20°", "by": "d6"}, {"name": "cavity", "role": "cavity", "goes": "+Z", "by": "pull"}, {"name": "core", "role": "core", "goes": "-Z", "by": "pull"}], "caught": [{"name": "caught-2", "mm3": 204.9}], "caught_mm3": 204.9, "seconds": 0.0, "reused": true, "in_force": ["d1", "d6"]}
+> view
+  say: Cavity opening.
+  (0.007 s in the app, 0.47 s through tool.py) {"part": "skew-sliders", "opening": 0.5333333333333333, "steps": [{"at": 0.333, "name": "slider-1", "label": "slider-1 out"}, {"at": 0.667, "name": "cavity", "label": "cavity opens"}, {"at": 1, "name": "core", "label": "core opens"}], "look_from": [0.59204, -0.6345, 0.49688], "pieces": [{"name": "slider-1", "out": 1, "offset": [234.64, -85.41, 0]}, {"name": "cavity", "out": 0.6, "offset": [0, 0, 52.8]}, {"name": "core", "out": 0, "offset": [0, 0, 0]}], "section": {"on": false, "normal": [1, 0, 0], "offset": 0, "axis": null}, "highlighted": null}
+> undo
+  say: Undone: slider from caught-1 on skew-sliders, +X 20° (d6). Reused an earlier build. 2 lumps caught, 492.6 mm³.
+  (0.006 s in the app, 0.41 s through tool.py) {"decision": "d9", "part": "skew-sliders", "pull": [0.0, 0.0, 1.0], "pull_words": "+Z", "pieces": [{"name": "cavity", "role": "cavity", "goes": "+Z", "by": "pull"}, {"name": "core", "role": "core", "goes": "-Z", "by": "pull"}], "caught": [{"name": "caught-1", "mm3": 287.7}, {"name": "caught-2", "mm3": 204.9}], "caught_mm3": 492.6, "seconds": 0.0, "reused": true, "in_force": ["d1"]}
+> view
+  say: Cavity opening.
+  (0.007 s in the app, 0.46 s through tool.py) {"part": "skew-sliders", "opening": 0.30000000000000004, "steps": [{"at": 0.5, "name": "cavity", "label": "cavity opens"}, {"at": 1, "name": "core", "label": "core opens"}], "look_from": [0.59204, -0.6345, 0.49688], "pieces": [{"name": "cavity", "out": 0.6, "offset": [0, 0, 52.8]}, {"name": "core", "out": 0, "offset": [0, 0, 0]}], "section": {"on": false, "normal": [1, 0, 0], "offset": 0, "axis": null}, "highlighted": null}
+# Pick out caught-2 with the mold closed: its way out is drawn as an arrow (and is in the picture).
+> view {"opening": 0, "look_from": [0.3, -1, 0.9], "highlight": "caught-2"}
+  say: Mold closed. Caught-2 picked out.
+  (0.01 s in the app, 0.49 s through tool.py) {"part": "skew-sliders", "opening": 0, "steps": [{"at": 0.5, "name": "cavity", "label": "cavity opens"}, {"at": 1, "name": "core", "label": "core opens"}], "look_from": [0.21764, -0.72548, 0.65293], "pieces": [{"name": "cavity", "out": 0, "offset": [0, 0, 0]}, {"name": "core", "out": 0, "offset": [0, 0, 0]}], "section": {"on": false, "normal": [1, 0, 0], "offset": 0, "axis": null}, "highlighted": "caught-2"}
+> picture
+  say: Picture taken and saved as picture-1.jpg.
+  (0.068 s in the app, 0.56 s through tool.py) {"file": "C:\\Users\\<user>\\Documents\\prometheus\\.swarm\\b2\\app\\prometheus\\scratch\\home\\skew-sliders-1\\pictures\\picture-1.jpg", "image": "<110404 characters of JPEG data>", "kb": 81}
+# (The engineer clicked the round side of the left boss on the floor of the box.)
+> clicked
+  say: You clicked a round face, radius 4.5 mm, axis -Z of skew-sliders, facing -Y 11°, at [-34.5, 13.3, 7.6].
+  (0.007 s in the app, 0.46 s through tool.py) {"part": "skew-sliders", "kind": "part", "name": "skew-sliders", "point": [-34.491, 13.346, 7.613], "normal": [-0.1837, -0.9826, 0.0261], "facing": "-Y 11°", "on_cut": false, "face": {"kind": "cone", "area": 233.321, "point": [-33.6, 17.6, 2.4], "axis": [0.0, 0.0, -1.0], "radius": 4.5}}
+> add_pin {"point": "clicked", "direction": "-hole", "diameter_mm": 3, "why": "a pin along the boss, pushing down"}
+  say: Ejector pin at [-34.5, 13.3, 7.6] pushing -Z recorded as d10. Not made: The pin crosses the part on its way to the block face. 2 lumps caught, 492.6 mm³.
+  (2.094 s in the app, 2.60 s through tool.py) {"decision": "d10", "part": "skew-sliders", "pull": [0.0, 0.0, 1.0], "pull_words": "+Z", "pieces": [{"name": "cavity", "role": "cavity", "goes": "+Z", "by": "pull"}, {"name": "core", "role": "core", "goes": "-Z", "by": "pull"}], "caught": [{"name": "caught-1", "mm3": 287.7}, {"name": "caught-2", "mm3": 204.9}], "caught_mm3": 492.6, "seconds": 2.07, "outcome": [{"id": "d10", "made": false, "piece": null, "freed_mm3": 0.0, "left_mm3": 0.0, "note": "The pin crosses the part on its way to the block face."}]}
+> add_pin {"point": "clicked", "direction": "-pull", "why": "no size given"}
+  say: A pin needs a diameter: diameter_mm, a number above zero. Ask the engineer how big the pin is.
+  (0.0 s in the app, 0.31 s through tool.py) {"error": "A pin needs a diameter: diameter_mm, a number above zero.", "do": "Ask the engineer how big the pin is."}
+> undo
+  say: Undone: ejector pin on skew-sliders at [-34.49, 13.35, 7.61], -Z, 3 mm (d10). Reused an earlier build. 2 lumps caught, 492.6 mm³.
+  (0.005 s in the app, 0.31 s through tool.py) {"decision": "d11", "part": "skew-sliders", "pull": [0.0, 0.0, 1.0], "pull_words": "+Z", "pieces": [{"name": "cavity", "role": "cavity", "goes": "+Z", "by": "pull"}, {"name": "core", "role": "core", "goes": "-Z", "by": "pull"}], "caught": [{"name": "caught-1", "mm3": 287.7}, {"name": "caught-2", "mm3": 204.9}], "caught_mm3": 492.6, "seconds": 0.0, "reused": true, "in_force": ["d1"]}
+# (The engineer clicked the floor inside the box.)
+> clicked
+  say: You clicked a flat face of skew-sliders, facing +Z, at [3.5, 9.2, 2.5].
+  (0.005 s in the app, 0.50 s through tool.py) {"part": "skew-sliders", "kind": "part", "name": "skew-sliders", "point": [3.526, 9.166, 2.5], "normal": [0.0, 0.0, 1.0], "facing": "+Z", "on_cut": false, "face": {"kind": "plane", "area": 8278.128, "point": [0.0, -0.425, 2.5]}}
+> add_pin {"point": "clicked", "direction": "-face", "diameter_mm": 4, "why": "pin under the floor"}
+  say: Ejector pin at [3.5, 9.2, 2.5] pushing -Z recorded as d12. Not made: The pin crosses the part on its way to the block face. 2 lumps caught, 492.6 mm³.
+  (1.892 s in the app, 2.28 s through tool.py) {"decision": "d12", "part": "skew-sliders", "pull": [0.0, 0.0, 1.0], "pull_words": "+Z", "pieces": [{"name": "cavity", "role": "cavity", "goes": "+Z", "by": "pull"}, {"name": "core", "role": "core", "goes": "-Z", "by": "pull"}], "caught": [{"name": "caught-1", "mm3": 287.7}, {"name": "caught-2", "mm3": 204.9}], "caught_mm3": 492.6, "seconds": 1.88, "outcome": [{"id": "d12", "made": false, "piece": null, "freed_mm3": 0.0, "left_mm3": 0.0, "note": "The pin crosses the part on its way to the block face."}]}
+# Turn the window to look straight along caught-2's way out, then use "view" as the direction.
+> view {"look_from": [0.342, -0.9397, 0.0]}
+  say: Mold closed.
+  (0.005 s in the app, 0.37 s through tool.py) {"part": "skew-sliders", "opening": 0, "steps": [{"at": 0.5, "name": "cavity", "label": "cavity opens"}, {"at": 1, "name": "core", "label": "core opens"}], "look_from": [0.342, -0.9397, 0], "pieces": [{"name": "cavity", "out": 0, "offset": [0, 0, 0]}, {"name": "core", "out": 0, "offset": [0, 0, 0]}], "section": {"on": false, "normal": [1, 0, 0], "offset": 0, "axis": null}, "highlighted": null}
+> free_lump {"lump": "caught-2", "piece": "slider", "direction": "view", "why": "out toward me"}
+  say: (Slider from caught-2 going -Y 20°, recorded as d13.) Made slider-1, which frees all 204.9 mm³. Built in 3.24 s. 1 lump caught, 287.7 mm³.
+  (3.246 s in the app, 3.59 s through tool.py) {"decision": "d13", "part": "skew-sliders", "pull": [0.0, 0.0, 1.0], "pull_words": "+Z", "pieces": [{"name": "slider-1", "role": "slider", "goes": "-Y 20°", "by": "d13"}, {"name": "cavity", "role": "cavity", "goes": "+Z", "by": "pull"}, {"name": "core", "role": "core", "goes": "-Z", "by": "pull"}], "caught": [{"name": "caught-1", "mm3": 287.7}], "caught_mm3": 287.7, "seconds": 3.24, "outcome": [{"id": "d13", "made": true, "piece": "slider-1", "freed_mm3": 204.9, "left_mm3": 0.0, "note": "The complete path clears the part and the steel still in place."}]}
+> guess
+  say: The engine proposes 1 piece: slider-2 +X 20°. Built in 3.44 s. Nothing caught. Say keep to make them decisions, or undo to take the guess back.
+  (3.444 s in the app, 3.89 s through tool.py) {"decision": "d14", "part": "skew-sliders", "pull": [0.0, 0.0, 1.0], "pull_words": "+Z", "pieces": [{"name": "slider-1", "role": "slider", "goes": "-Y 20°", "by": "d13"}, {"name": "slider-2", "role": "slider", "goes": "+X 20°", "by": "guess"}, {"name": "cavity", "role": "cavity", "goes": "+Z", "by": "pull"}, {"name": "core", "role": "core", "goes": "-Z", "by": "pull"}], "caught": [], "caught_mm3": 0.0, "seconds": 3.44, "guessed": [{"name": "slider-2", "role": "slider", "goes": "+X 20°", "as_decision": {"kind": "slider", "at": [-33.884000091361784, -38.538454094790154, 17.239312316987476], "dir": [0.939683175802412, -0.34204609203732766, -5.9904393086135374e-06]}}]}
+> keep {"pieces": "all"}
+  say: Keeping 1 guessed piece as decisions (d15). 1 of 1 made. Built in 3.39 s. Nothing caught.
+  (3.394 s in the app, 3.90 s through tool.py) {"decision": "d15", "part": "skew-sliders", "pull": [0.0, 0.0, 1.0], "pull_words": "+Z", "pieces": [{"name": "slider-1", "role": "slider", "goes": "-Y 20°", "by": "d13"}, {"name": "slider-2", "role": "slider", "goes": "+X 20°", "by": "d15-1"}, {"name": "cavity", "role": "cavity", "goes": "+Z", "by": "pull"}, {"name": "core", "role": "core", "goes": "-Z", "by": "pull"}], "caught": [], "caught_mm3": 0.0, "seconds": 3.39, "outcome": [{"id": "d15-1", "made": true, "piece": "slider-2", "freed_mm3": 287.7, "left_mm3": 0.0, "note": "The complete path clears the part and the steel still in place."}]}
+> view {"opening": 1, "look_from": [1, -1, 0.8], "highlight": "none"}
+  say: Mold open.
+  (0.006 s in the app, 0.42 s through tool.py) {"part": "skew-sliders", "opening": 1, "steps": [{"at": 0.25, "name": "slider-1", "label": "slider-1 out"}, {"at": 0.5, "name": "slider-2", "label": "slider-2 out"}, {"at": 0.75, "name": "cavity", "label": "cavity opens"}, {"at": 1, "name": "core", "label": "core opens"}], "look_from": [0.61546, -0.61546, 0.49237], "pieces": [{"name": "slider-1", "out": 1, "offset": [85.4, -234.65, 0]}, {"name": "slider-2", "out": 1, "offset": [234.64, -85.41, 0]}, {"name": "cavity", "out": 1, "offset": [0, 0, 88]}, {"name": "core", "out": 1, "offset": [0, 0, -88]}], "section": {"on": false, "normal": [1, 0, 0], "offset": 0, "axis": null}, "highlighted": null}
+> view {"look_from": "fit"}
+  say: Mold open.
+  (0.007 s in the app, 0.42 s through tool.py) {"part": "skew-sliders", "opening": 1, "steps": [{"at": 0.25, "name": "slider-1", "label": "slider-1 out"}, {"at": 0.5, "name": "slider-2", "label": "slider-2 out"}, {"at": 0.75, "name": "cavity", "label": "cavity opens"}, {"at": 1, "name": "core", "label": "core opens"}], "look_from": [0.61546, -0.61546, 0.49237], "pieces": [{"name": "slider-1", "out": 1, "offset": [85.4, -234.65, 0]}, {"name": "slider-2", "out": 1, "offset": [234.64, -85.41, 0]}, {"name": "cavity", "out": 1, "offset": [0, 0, 88]}, {"name": "core", "out": 1, "offset": [0, 0, -88]}], "section": {"on": false, "normal": [1, 0, 0], "offset": 0, "axis": null}, "highlighted": null}
+> picture
+  say: Picture taken and saved as picture-2.jpg.
+  (0.056 s in the app, 0.54 s through tool.py) {"file": "C:\\Users\\<user>\\Documents\\prometheus\\.swarm\\b2\\app\\prometheus\\scratch\\home\\skew-sliders-1\\pictures\\picture-2.jpg", "image": "<145080 characters of JPEG data>", "kb": 106}
+> decisions
+  say: 15 entries in the list, 5 decisions in force.
+  (0.0 s in the app, 0.41 s through tool.py) {"decisions": [{"id": "d1", "decision": "pull skew-sliders +Z", "now": "in force", "why": "open side up", "result": {"built": true, "caught": 2, "caught_mm3": 492.6}}, {"id": "d2", "decision": "slider from caught-2 on skew-sliders, -Y", "now": "undone by d3", "why": "can it go straight out along -Y?", "result": {"built": true, "caught": 2, "caught_mm3": 383.8, "made": 1, "of": 1}}, {"id": "d3", "decision": "undo d2", "now": "in force", "result": {"built": true, "caught": 2, "caught_mm3": 492.6}}, {"id": "d4", "decision": "slider from caught-2 on skew-sliders, +Z", "now": "undone by d5", "why": "out through the top?", "result": {"built": true, "caught": 2, "caught_mm3": 492.6, "made": 0, "of"...
+# The pin pushing down through the floor was refused by the engine; take it back and try it running up from the same click.
+> undo {"decision": "d12"}
+  say: Undone: ejector pin on skew-sliders at [3.53, 9.17, 2.5], -Z, 4 mm (d12). Built in 3.36 s. Nothing caught.
+  (3.367 s in the app, 3.82 s through tool.py) {"decision": "d16", "part": "skew-sliders", "pull": [0.0, 0.0, 1.0], "pull_words": "+Z", "pieces": [{"name": "slider-1", "role": "slider", "goes": "-Y 20°", "by": "d13"}, {"name": "slider-2", "role": "slider", "goes": "+X 20°", "by": "d15-1"}, {"name": "cavity", "role": "cavity", "goes": "+Z", "by": "pull"}, {"name": "core", "role": "core", "goes": "-Z", "by": "pull"}], "caught": [], "caught_mm3": 0.0, "seconds": 3.36, "in_force": ["d1", "d14", "d13", "d15"]}
+> add_pin {"point": "clicked", "direction": "face", "diameter_mm": 4, "why": "pin from the floor, up through the cavity side"}
+  say: Ejector pin at [3.5, 9.2, 2.5] pushing +Z recorded as d17. Made ejector-1, which frees all 0.0 mm³. Built in 4.32 s. Nothing caught.
+  (4.334 s in the app, 4.66 s through tool.py) {"decision": "d17", "part": "skew-sliders", "pull": [0.0, 0.0, 1.0], "pull_words": "+Z", "pieces": [{"name": "slider-1", "role": "slider", "goes": "-Y 20°", "by": "d13"}, {"name": "slider-2", "role": "slider", "goes": "+X 20°", "by": "d15-1"}, {"name": "ejector-1", "role": "ejector", "goes": "+Z", "by": "d17"}, {"name": "cavity", "role": "cavity", "goes": "+Z", "by": "pull"}, {"name": "core", "role": "core", "goes": "-Z", "by": "pull"}], "caught": [], "caught_mm3": 0.0, "seconds": 4.32, "outcome": [{"id": "d17", "made": true, "piece": "ejector-1", "freed_mm3": 0.0, "left_mm3": 0.0, "note": "The complete path clears the part and the steel still in place."}]}
+> view
+  say: Mold open.
+  (0.005 s in the app, 0.34 s through tool.py) {"part": "skew-sliders", "opening": 1, "steps": [{"at": 0.2, "name": "slider-1", "label": "slider-1 out"}, {"at": 0.4, "name": "slider-2", "label": "slider-2 out"}, {"at": 0.6, "name": "ejector-1", "label": "ejector-1 out"}, {"at": 0.8, "name": "cavity", "label": "cavity opens"}, {"at": 1, "name": "core", "label": "core opens"}], "look_from": [0.61546, -0.61546, 0.49237], "pieces": [{"name": "slider-1", "out": 1, "offset": [85.4, -234.65, 0]}, {"name": "slider-2", "out": 1, "offset": [234.64, -85.41, 0]}, {"name": "ejector-1", "out": 1, "offset": [0, 0, 249.71]}, {"name": "cavity", "out": 1, "offset": [0, 0, 88]}, {"name": "core", "out": 1, "offset": [0, 0, -88]}], "section": {"on": false, "...
+# (After this run the answer for a made pin was changed to 'Made ejector-1.'; 'frees all 0.0 mm3' was wrong for a pin.)
+# ===== six-hook-ring.step with the real engine. (App restarted for a wording fix; new session.)
+> open_file {"path": "C:/Users/<user>/Documents/prometheus/.swarm/b2/app/examples/six-hook-ring.step"}
+  say: Opened six-hook-ring.step: 1 part, read in 0.1 s. No pull is set yet, so nothing is built.
+  (0.109 s in the app, 0.58 s through tool.py) {"file": "C:\\Users\\<user>\\Documents\\prometheus\\.swarm\\b2\\app\\examples\\six-hook-ring.step", "parts": [{"name": "six-hook-ring", "solid": 0, "pull": null}], "current": "six-hook-ring", "session": "C:\\Users\\<user>\\Documents\\prometheus\\.swarm\\b2\\app\\prometheus\\scratch\\home\\six-hook-ring-1\\session.json"}
+> set_pull {"direction": [0, 0, 1], "why": "flat face down"}
+  say: Pull for six-hook-ring set to +Z (d1). Built in 1.39 s. 6 lumps caught, 3780.0 mm³.
+  (1.394 s in the app, 1.86 s through tool.py) {"decision": "d1", "part": "six-hook-ring", "pull": [0.0, 0.0, 1.0], "pull_words": "+Z", "pieces": [{"name": "cavity", "role": "cavity", "goes": "+Z", "by": "pull"}, {"name": "core", "role": "core", "goes": "-Z", "by": "pull"}], "caught": [{"name": "caught-1", "mm3": 630.0}, {"name": "caught-2", "mm3": 630.0}, {"name": "caught-3", "mm3": 630.0}, {"name": "caught-4", "mm3": 630.0}, {"name": "caught-5", "mm3": 630.0}, {"name": "caught-6", "mm3": 630.0}], "caught_mm3": 3780.0, "seconds": 1.39}
+> caught {"lump": "caught-1"}
+  say: caught-1 is 630.0 mm³. Best proved way out: lifter -Y 30°, step 3.61 mm, frees all of it.
+  (0.0 s in the app, 0.51 s through tool.py) {"part": "six-hook-ring", "pull": [0.0, 0.0, 1.0], "lumps": [{"name": "caught-1", "mm3": 630.0, "at": [-19.24, 30.0, 8.33], "note": "Part faces above and below hold this steel along the pull.", "ways": [{"way": 1, "kind": "lifter", "dir": [0.5, -0.866, 0.0], "goes": "-Y 30°", "step_mm": 3.61, "leaves_with": "cavity", "frees_mm3": 630.0, "whole": true}]}]}
+# Timeline set with the core half out. It must stay half out through a lifter, a guess, a keep and undos.
+> view {"opening": 0.75}
+  say: Core opening.
+  (0.014 s in the app, 0.52 s through tool.py) {"part": "six-hook-ring", "opening": 0.75, "steps": [{"at": 0.5, "name": "cavity", "label": "cavity opens"}, {"at": 1, "name": "core", "label": "core opens"}], "look_from": [0.59204, -0.6345, 0.49688], "pieces": [{"name": "cavity", "out": 1, "offset": [0, 0, 63.6]}, {"name": "core", "out": 0.5, "offset": [0, 0, -31.8]}], "section": {"on": false, "normal": [1, 0, 0], "offset": 0, "axis": null}, "highlighted": null}
+> free_lump {"lump": "caught-1", "way": 1, "why": "hook comes inward"}
+  say: (Lifter from caught-1 going -Y 30°, recorded as d2.) Made lifter-1, which frees all 630.0 mm³. Built in 1.34 s. 5 lumps caught, 3150.0 mm³.
+  (1.339 s in the app, 1.85 s through tool.py) {"decision": "d2", "part": "six-hook-ring", "pull": [0.0, 0.0, 1.0], "pull_words": "+Z", "pieces": [{"name": "cavity", "role": "cavity", "goes": "+Z", "by": "pull"}, {"name": "core", "role": "core", "goes": "-Z", "by": "pull"}, {"name": "lifter-1", "role": "lifter", "goes": "-Y 30° then +Z", "by": "d2"}], "caught": [{"name": "caught-2", "mm3": 630.0}, {"name": "caught-3", "mm3": 630.0}, {"name": "caught-4", "mm3": 630.0}, {"name": "caught-5", "mm3": 630.0}, {"name": "caught-6", "mm3": 630.0}], "caught_mm3": 3150.0, "seconds": 1.34, "outcome": [{"id": "d2", "made": true, "piece": "lifter-1", "freed_mm3": 630.0, "left_mm3": 0.0, "note": "The complete path clears the part and the steel still in...
+> view
+  say: Core opening.
+  (0.007 s in the app, 0.46 s through tool.py) {"part": "six-hook-ring", "opening": 0.5, "steps": [{"at": 0.333, "name": "cavity", "label": "cavity opens"}, {"at": 0.667, "name": "core", "label": "core opens"}, {"at": 1, "name": "lifter-1", "label": "lifter-1 out"}], "look_from": [0.59204, -0.6345, 0.49688], "pieces": [{"name": "cavity", "out": 1, "offset": [0, 0, 63.6]}, {"name": "core", "out": 0.5, "offset": [0, 0, -31.8]}, {"name": "lifter-1", "out": 0, "offset": [0, 0, 0]}], "section": {"on": false, "normal": [1, 0, 0], "offset": 0, "axis": null}, "highlighted": null}
+> guess
+  say: The engine proposes 5 pieces: lifter-2 +Y 30°, lifter-3 -Y 30°, lifter-4 +Y 30°, lifter-5 -X, lifter-6 +X. Built in 1.21 s. Nothing caught. Say keep to make them decisions, or undo to take the guess back.
+  (1.214 s in the app, 1.65 s through tool.py) {"decision": "d3", "part": "six-hook-ring", "pull": [0.0, 0.0, 1.0], "pull_words": "+Z", "pieces": [{"name": "cavity", "role": "cavity", "goes": "+Z", "by": "pull"}, {"name": "core", "role": "core", "goes": "-Z", "by": "pull"}, {"name": "lifter-1", "role": "lifter", "goes": "-Y 30° then +Z", "by": "d2"}, {"name": "lifter-2", "role": "lifter", "goes": "+Y 30° then +Z", "by": "guess"}, {"name": "lifter-3", "role": "lifter", "goes": "-Y 30° then +Z", "by": "guess"}, {"name": "lifter-4", "role": "lifter", "goes": "+Y 30° then +Z", "by": "guess"}, {"name": "lifter-5", "role": "lifter", "goes": "-X then +Z", "by": "guess"}, {"name": "lifter-6", "role": "lifter", "goes": "+X then +Z", "by": "guess"...
+> view
+  say: Core opening.
+  (0.017 s in the app, 0.52 s through tool.py) {"part": "six-hook-ring", "opening": 0.1875, "steps": [{"at": 0.125, "name": "cavity", "label": "cavity opens"}, {"at": 0.25, "name": "core", "label": "core opens"}, {"at": 0.375, "name": "lifter-1", "label": "lifter-1 out"}, {"at": 0.5, "name": "lifter-2", "label": "lifter-2 out"}, {"at": 0.625, "name": "lifter-3", "label": "lifter-3 out"}, {"at": 0.75, "name": "lifter-4", "label": "lifter-4 out"}, {"at": 0.875, "name": "lifter-5", "label": "lifter-5 out"}, {"at": 1, "name": "lifter-6", "label": "lifter-6 out"}], "look_from": [0.59204, -0.6345, 0.49688], "pieces": [{"name": "cavity", "out": 1, "offset": [0, 0, 63.6]}, {"name": "core", "out": 0.5, "offset": [0, 0, -31.8]}, {"name": "lifter-1...
+> keep {"pieces": ["lifter-2", "lifter-3"]}
+  say: Keeping 2 guessed pieces as decisions (d4). 2 of 2 made. Built in 1.25 s. Nothing caught. The engine also proposed 3 pieces of its own; they are shown as proposals.
+  (1.252 s in the app, 1.75 s through tool.py) {"decision": "d4", "part": "six-hook-ring", "pull": [0.0, 0.0, 1.0], "pull_words": "+Z", "pieces": [{"name": "cavity", "role": "cavity", "goes": "+Z", "by": "pull"}, {"name": "core", "role": "core", "goes": "-Z", "by": "pull"}, {"name": "lifter-1", "role": "lifter", "goes": "-Y 30° then +Z", "by": "d2"}, {"name": "lifter-2", "role": "lifter", "goes": "+Y 30° then +Z", "by": "d4-1"}, {"name": "lifter-3", "role": "lifter", "goes": "-Y 30° then +Z", "by": "d4-2"}, {"name": "lifter-4", "role": "lifter", "goes": "+Y 30° then +Z", "by": "guess"}, {"name": "lifter-5", "role": "lifter", "goes": "-X then +Z", "by": "guess"}, {"name": "lifter-6", "role": "lifter", "goes": "+X then +Z", "by": "guess"}]...
+> view
+  say: Core opening.
+  (0.007 s in the app, 0.46 s through tool.py) {"part": "six-hook-ring", "opening": 0.1875, "steps": [{"at": 0.125, "name": "cavity", "label": "cavity opens"}, {"at": 0.25, "name": "core", "label": "core opens"}, {"at": 0.375, "name": "lifter-1", "label": "lifter-1 out"}, {"at": 0.5, "name": "lifter-2", "label": "lifter-2 out"}, {"at": 0.625, "name": "lifter-3", "label": "lifter-3 out"}, {"at": 0.75, "name": "lifter-4", "label": "lifter-4 out"}, {"at": 0.875, "name": "lifter-5", "label": "lifter-5 out"}, {"at": 1, "name": "lifter-6", "label": "lifter-6 out"}], "look_from": [0.59204, -0.6345, 0.49688], "pieces": [{"name": "cavity", "out": 1, "offset": [0, 0, 63.6]}, {"name": "core", "out": 0.5, "offset": [0, 0, -31.8]}, {"name": "lifter-1...
+> undo
+  say: Undone: keep lifter-2, lifter-3 on six-hook-ring as decisions (d4). Reused an earlier build. Nothing caught. The engine also proposed 5 pieces of its own; they are shown as proposals.
+  (0.005 s in the app, 0.50 s through tool.py) {"decision": "d5", "part": "six-hook-ring", "pull": [0.0, 0.0, 1.0], "pull_words": "+Z", "pieces": [{"name": "cavity", "role": "cavity", "goes": "+Z", "by": "pull"}, {"name": "core", "role": "core", "goes": "-Z", "by": "pull"}, {"name": "lifter-1", "role": "lifter", "goes": "-Y 30° then +Z", "by": "d2"}, {"name": "lifter-2", "role": "lifter", "goes": "+Y 30° then +Z", "by": "guess"}, {"name": "lifter-3", "role": "lifter", "goes": "-Y 30° then +Z", "by": "guess"}, {"name": "lifter-4", "role": "lifter", "goes": "+Y 30° then +Z", "by": "guess"}, {"name": "lifter-5", "role": "lifter", "goes": "-X then +Z", "by": "guess"}, {"name": "lifter-6", "role": "lifter", "goes": "+X then +Z", "by": "guess"...
+> view
+  say: Core opening.
+  (0.007 s in the app, 0.43 s through tool.py) {"part": "six-hook-ring", "opening": 0.1875, "steps": [{"at": 0.125, "name": "cavity", "label": "cavity opens"}, {"at": 0.25, "name": "core", "label": "core opens"}, {"at": 0.375, "name": "lifter-1", "label": "lifter-1 out"}, {"at": 0.5, "name": "lifter-2", "label": "lifter-2 out"}, {"at": 0.625, "name": "lifter-3", "label": "lifter-3 out"}, {"at": 0.75, "name": "lifter-4", "label": "lifter-4 out"}, {"at": 0.875, "name": "lifter-5", "label": "lifter-5 out"}, {"at": 1, "name": "lifter-6", "label": "lifter-6 out"}], "look_from": [0.59204, -0.6345, 0.49688], "pieces": [{"name": "cavity", "out": 1, "offset": [0, 0, 63.6]}, {"name": "core", "out": 0.5, "offset": [0, 0, -31.8]}, {"name": "lifter-1...
+> undo
+  say: Undone: show what it would take on six-hook-ring (d3). Reused an earlier build. 5 lumps caught, 3150.0 mm³.
+  (0.005 s in the app, 0.37 s through tool.py) {"decision": "d6", "part": "six-hook-ring", "pull": [0.0, 0.0, 1.0], "pull_words": "+Z", "pieces": [{"name": "cavity", "role": "cavity", "goes": "+Z", "by": "pull"}, {"name": "core", "role": "core", "goes": "-Z", "by": "pull"}, {"name": "lifter-1", "role": "lifter", "goes": "-Y 30° then +Z", "by": "d2"}], "caught": [{"name": "caught-2", "mm3": 630.0}, {"name": "caught-3", "mm3": 630.0}, {"name": "caught-4", "mm3": 630.0}, {"name": "caught-5", "mm3": 630.0}, {"name": "caught-6", "mm3": 630.0}], "caught_mm3": 3150.0, "seconds": 0.0, "reused": true, "in_force": ["d1", "d2"]}
+> view
+  say: Core opening.
+  (0.008 s in the app, 0.40 s through tool.py) {"part": "six-hook-ring", "opening": 0.5, "steps": [{"at": 0.333, "name": "cavity", "label": "cavity opens"}, {"at": 0.667, "name": "core", "label": "core opens"}, {"at": 1, "name": "lifter-1", "label": "lifter-1 out"}], "look_from": [0.59204, -0.6345, 0.49688], "pieces": [{"name": "cavity", "out": 1, "offset": [0, 0, 63.6]}, {"name": "core", "out": 0.5, "offset": [0, 0, -31.8]}, {"name": "lifter-1", "out": 0, "offset": [0, 0, 0]}], "section": {"on": false, "normal": [1, 0, 0], "offset": 0, "axis": null}, "highlighted": null}
+> undo
+  say: Undone: lifter from caught-1 on six-hook-ring, -Y 30°, step 3.61 mm (d2). Reused an earlier build. 6 lumps caught, 3780.0 mm³.
+  (0.006 s in the app, 0.39 s through tool.py) {"decision": "d7", "part": "six-hook-ring", "pull": [0.0, 0.0, 1.0], "pull_words": "+Z", "pieces": [{"name": "cavity", "role": "cavity", "goes": "+Z", "by": "pull"}, {"name": "core", "role": "core", "goes": "-Z", "by": "pull"}], "caught": [{"name": "caught-1", "mm3": 630.0}, {"name": "caught-2", "mm3": 630.0}, {"name": "caught-3", "mm3": 630.0}, {"name": "caught-4", "mm3": 630.0}, {"name": "caught-5", "mm3": 630.0}, {"name": "caught-6", "mm3": 630.0}], "caught_mm3": 3780.0, "seconds": 0.0, "reused": true, "in_force": ["d1"]}
+> view
+  say: Core opening.
+  (0.007 s in the app, 0.42 s through tool.py) {"part": "six-hook-ring", "opening": 0.75, "steps": [{"at": 0.5, "name": "cavity", "label": "cavity opens"}, {"at": 1, "name": "core", "label": "core opens"}], "look_from": [0.59204, -0.6345, 0.49688], "pieces": [{"name": "cavity", "out": 1, "offset": [0, 0, 63.6]}, {"name": "core", "out": 0.5, "offset": [0, 0, -31.8]}], "section": {"on": false, "normal": [1, 0, 0], "offset": 0, "axis": null}, "highlighted": null}
+# Bring the lifter and the guess back, and take pictures closed and open.
+> undo
+  say: Undone: pull six-hook-ring +Z (d1). six-hook-ring has no pull now, so nothing is built.
+  (0.002 s in the app, 0.46 s through tool.py) {"decision": "d8", "in_force": []}
+> undo
+  say: There is nothing to undo.
+  (0.0 s in the app, 0.43 s through tool.py) {"error": "There is nothing to undo."}
+> view {"opening": 0, "look_from": [1, -1, 0.8]}
+  say: Timeline at 0.0.
+  (0.006 s in the app, 0.44 s through tool.py) {"part": null, "opening": 0, "steps": [], "look_from": [0.61546, -0.61546, 0.49237], "pieces": [], "section": {"on": false, "normal": [1, 0, 0], "offset": 0, "axis": null}, "highlighted": null}
+> view {"look_from": "fit"}
+  say: Timeline at 0.0.
+  (0.007 s in the app, 0.46 s through tool.py) {"part": null, "opening": 0, "steps": [], "look_from": [0.61546, -0.61546, 0.49237], "pieces": [], "section": {"on": false, "normal": [1, 0, 0], "offset": 0, "axis": null}, "highlighted": null}
+> picture
+  say: Picture taken and saved as picture-1.jpg.
+  (0.034 s in the app, 0.47 s through tool.py) {"file": "C:\\Users\\<user>\\Documents\\prometheus\\.swarm\\b2\\app\\prometheus\\scratch\\home\\six-hook-ring-1\\pictures\\picture-1.jpg", "image": "<10952 characters of JPEG data>", "kb": 8}
+> view {"opening": 1}
+  say: Timeline at 1.0.
+  (0.006 s in the app, 0.41 s through tool.py) {"part": null, "opening": 1, "steps": [], "look_from": [0.61546, -0.61546, 0.49237], "pieces": [], "section": {"on": false, "normal": [1, 0, 0], "offset": 0, "axis": null}, "highlighted": null}
+> picture
+  say: Picture taken and saved as picture-2.jpg.
+  (0.038 s in the app, 0.45 s through tool.py) {"file": "C:\\Users\\<user>\\Documents\\prometheus\\.swarm\\b2\\app\\prometheus\\scratch\\home\\six-hook-ring-1\\pictures\\picture-2.jpg", "image": "<10952 characters of JPEG data>", "kb": 8}
+# (My mistake above: a bare undo takes back the newest decision still in force, which was the pull. Bring things back by undoing the undos.)
+> undo {"decision": "d8"}
+  say: Brought back: pull six-hook-ring +Z (d1). Reused an earlier build. 6 lumps caught, 3780.0 mm³.
+  (0.008 s in the app, 0.45 s through tool.py) {"decision": "d9", "part": "six-hook-ring", "pull": [0.0, 0.0, 1.0], "pull_words": "+Z", "pieces": [{"name": "cavity", "role": "cavity", "goes": "+Z", "by": "pull"}, {"name": "core", "role": "core", "goes": "-Z", "by": "pull"}], "caught": [{"name": "caught-1", "mm3": 630.0}, {"name": "caught-2", "mm3": 630.0}, {"name": "caught-3", "mm3": 630.0}, {"name": "caught-4", "mm3": 630.0}, {"name": "caught-5", "mm3": 630.0}, {"name": "caught-6", "mm3": 630.0}], "caught_mm3": 3780.0, "seconds": 0.0, "reused": true, "in_force": ["d1"]}
+> undo {"decision": "d7"}
+  say: Brought back: lifter from caught-1 on six-hook-ring, -Y 30°, step 3.61 mm (d2). Reused an earlier build. 5 lumps caught, 3150.0 mm³.
+  (0.006 s in the app, 0.47 s through tool.py) {"decision": "d10", "part": "six-hook-ring", "pull": [0.0, 0.0, 1.0], "pull_words": "+Z", "pieces": [{"name": "cavity", "role": "cavity", "goes": "+Z", "by": "pull"}, {"name": "core", "role": "core", "goes": "-Z", "by": "pull"}, {"name": "lifter-1", "role": "lifter", "goes": "-Y 30° then +Z", "by": "d2"}], "caught": [{"name": "caught-2", "mm3": 630.0}, {"name": "caught-3", "mm3": 630.0}, {"name": "caught-4", "mm3": 630.0}, {"name": "caught-5", "mm3": 630.0}, {"name": "caught-6", "mm3": 630.0}], "caught_mm3": 3150.0, "seconds": 0.0, "reused": true, "in_force": ["d1", "d2"]}
+> undo {"decision": "d6"}
+  say: Brought back: show what it would take on six-hook-ring (d3). Reused an earlier build. Nothing caught. The engine also proposed 5 pieces of its own; they are shown as proposals.
+  (0.003 s in the app, 0.49 s through tool.py) {"decision": "d11", "part": "six-hook-ring", "pull": [0.0, 0.0, 1.0], "pull_words": "+Z", "pieces": [{"name": "cavity", "role": "cavity", "goes": "+Z", "by": "pull"}, {"name": "core", "role": "core", "goes": "-Z", "by": "pull"}, {"name": "lifter-1", "role": "lifter", "goes": "-Y 30° then +Z", "by": "d2"}, {"name": "lifter-2", "role": "lifter", "goes": "+Y 30° then +Z", "by": "guess"}, {"name": "lifter-3", "role": "lifter", "goes": "-Y 30° then +Z", "by": "guess"}, {"name": "lifter-4", "role": "lifter", "goes": "+Y 30° then +Z", "by": "guess"}, {"name": "lifter-5", "role": "lifter", "goes": "-X then +Z", "by": "guess"}, {"name": "lifter-6", "role": "lifter", "goes": "+X then +Z", "by": "guess...
+> view {"opening": 0, "look_from": [1, -1, 0.8]}
+  say: Mold closed.
+  (0.006 s in the app, 0.45 s through tool.py) {"part": "six-hook-ring", "opening": 0, "steps": [{"at": 0.125, "name": "cavity", "label": "cavity opens"}, {"at": 0.25, "name": "core", "label": "core opens"}, {"at": 0.375, "name": "lifter-1", "label": "lifter-1 out"}, {"at": 0.5, "name": "lifter-2", "label": "lifter-2 out"}, {"at": 0.625, "name": "lifter-3", "label": "lifter-3 out"}, {"at": 0.75, "name": "lifter-4", "label": "lifter-4 out"}, {"at": 0.875, "name": "lifter-5", "label": "lifter-5 out"}, {"at": 1, "name": "lifter-6", "label": "lifter-6 out"}], "look_from": [0.61546, -0.61546, 0.49237], "pieces": [{"name": "cavity", "out": 0, "offset": [0, 0, 0]}, {"name": "core", "out": 0, "offset": [0, 0, 0]}, {"name": "lifter-1", "out": 0, ...
+> view {"look_from": "fit"}
+  say: Mold closed.
+  (0.008 s in the app, 0.47 s through tool.py) {"part": "six-hook-ring", "opening": 0, "steps": [{"at": 0.125, "name": "cavity", "label": "cavity opens"}, {"at": 0.25, "name": "core", "label": "core opens"}, {"at": 0.375, "name": "lifter-1", "label": "lifter-1 out"}, {"at": 0.5, "name": "lifter-2", "label": "lifter-2 out"}, {"at": 0.625, "name": "lifter-3", "label": "lifter-3 out"}, {"at": 0.75, "name": "lifter-4", "label": "lifter-4 out"}, {"at": 0.875, "name": "lifter-5", "label": "lifter-5 out"}, {"at": 1, "name": "lifter-6", "label": "lifter-6 out"}], "look_from": [0.61546, -0.61546, 0.49237], "pieces": [{"name": "cavity", "out": 0, "offset": [0, 0, 0]}, {"name": "core", "out": 0, "offset": [0, 0, 0]}, {"name": "lifter-1", "out": 0, ...
+> picture
+  say: Picture taken and saved as picture-3.jpg.
+  (0.059 s in the app, 0.50 s through tool.py) {"file": "C:\\Users\\<user>\\Documents\\prometheus\\.swarm\\b2\\app\\prometheus\\scratch\\home\\six-hook-ring-1\\pictures\\picture-3.jpg", "image": "<93708 characters of JPEG data>", "kb": 69}
+> view {"opening": 1}
+  say: Mold open.
+  (0.012 s in the app, 0.47 s through tool.py) {"part": "six-hook-ring", "opening": 1, "steps": [{"at": 0.125, "name": "cavity", "label": "cavity opens"}, {"at": 0.25, "name": "core", "label": "core opens"}, {"at": 0.375, "name": "lifter-1", "label": "lifter-1 out"}, {"at": 0.5, "name": "lifter-2", "label": "lifter-2 out"}, {"at": 0.625, "name": "lifter-3", "label": "lifter-3 out"}, {"at": 0.75, "name": "lifter-4", "label": "lifter-4 out"}, {"at": 0.875, "name": "lifter-5", "label": "lifter-5 out"}, {"at": 1, "name": "lifter-6", "label": "lifter-6 out"}], "look_from": [0.61546, -0.61546, 0.49237], "pieces": [{"name": "cavity", "out": 1, "offset": [0, 0, 63.6]}, {"name": "core", "out": 1, "offset": [0, 0, -63.6]}, {"name": "lifter-1", "ou...
+> picture
+  say: Picture taken and saved as picture-4.jpg.
+  (0.064 s in the app, 0.50 s through tool.py) {"file": "C:\\Users\\<user>\\Documents\\prometheus\\.swarm\\b2\\app\\prometheus\\scratch\\home\\six-hook-ring-1\\pictures\\picture-4.jpg", "image": "<94384 characters of JPEG data>", "kb": 69}
+# ===== lid-45-degrees.step with the real engine.
+> open_file {"path": "C:/Users/<user>/Documents/prometheus/.swarm/b2/app/examples/lid-45-degrees.step", "names": ["lid"]}
+  say: Opened lid-45-degrees.step: 1 part, read in 1.22 s. No pull is set yet, so nothing is built.
+  (1.253 s in the app, 1.73 s through tool.py) {"file": "C:\\Users\\<user>\\Documents\\prometheus\\.swarm\\b2\\app\\examples\\lid-45-degrees.step", "parts": [{"name": "lid", "solid": 0, "pull": null}], "current": "lid", "session": "C:\\Users\\<user>\\Documents\\prometheus\\.swarm\\b2\\app\\prometheus\\scratch\\home\\lid-45-degrees-1\\session.json"}
+> set_pull {"direction": [0, 0.7071, 0.7071], "why": "straight off the top of the lid"}
+  say: Pull for lid set to +Y 45° (d1). Built in 0.77 s. Nothing caught.
+  (0.775 s in the app, 1.25 s through tool.py) {"decision": "d1", "part": "lid", "pull": [0.0, 0.7071, 0.7071], "pull_words": "+Y 45°", "pieces": [{"name": "cavity", "role": "cavity", "goes": "+Y 45°", "by": "pull"}, {"name": "core", "role": "core", "goes": "-Y 45°", "by": "pull"}], "caught": [], "caught_mm3": 0.0, "seconds": 0.77}
+> caught
+  say: Nothing is caught on lid.
+  (0.0 s in the app, 0.48 s through tool.py) {"part": "lid", "pull": [0.0, 0.7071, 0.7071], "lumps": []}
+> view {"opening": 0, "look_from": [1, -1, 0.8]}
+  say: Mold closed.
+  (0.008 s in the app, 0.49 s through tool.py) {"part": "lid", "opening": 0, "steps": [{"at": 0.5, "name": "cavity", "label": "cavity opens"}, {"at": 1, "name": "core", "label": "core opens"}], "look_from": [0.61546, -0.61546, 0.49237], "pieces": [{"name": "cavity", "out": 0, "offset": [0, 0, 0]}, {"name": "core", "out": 0, "offset": [0, 0, 0]}], "section": {"on": false, "normal": [1, 0, 0], "offset": 0, "axis": null}, "highlighted": null}
+> picture
+  say: Picture taken and saved as picture-1.jpg.
+  (0.056 s in the app, 0.52 s through tool.py) {"file": "C:\\Users\\<user>\\Documents\\prometheus\\.swarm\\b2\\app\\prometheus\\scratch\\home\\lid-45-degrees-1\\pictures\\picture-1.jpg", "image": "<115532 characters of JPEG data>", "kb": 85}
+> view {"opening": 1}
+  say: Mold open.
+  (0.005 s in the app, 0.47 s through tool.py) {"part": "lid", "opening": 1, "steps": [{"at": 0.5, "name": "cavity", "label": "cavity opens"}, {"at": 1, "name": "core", "label": "core opens"}], "look_from": [0.61546, -0.61546, 0.49237], "pieces": [{"name": "cavity", "out": 1, "offset": [0, 49.83, 49.83]}, {"name": "core", "out": 1, "offset": [0, -49.83, -49.83]}], "section": {"on": false, "normal": [1, 0, 0], "offset": 0, "axis": null}, "highlighted": null}
+> view {"look_from": "fit"}
+  say: Mold open.
+  (0.007 s in the app, 0.45 s through tool.py) {"part": "lid", "opening": 1, "steps": [{"at": 0.5, "name": "cavity", "label": "cavity opens"}, {"at": 1, "name": "core", "label": "core opens"}], "look_from": [0.61546, -0.61546, 0.49237], "pieces": [{"name": "cavity", "out": 1, "offset": [0, 49.83, 49.83]}, {"name": "core", "out": 1, "offset": [0, -49.83, -49.83]}], "section": {"on": false, "normal": [1, 0, 0], "offset": 0, "axis": null}, "highlighted": null}
+> picture
+  say: Picture taken and saved as picture-2.jpg.
+  (0.053 s in the app, 0.50 s through tool.py) {"file": "C:\\Users\\<user>\\Documents\\prometheus\\.swarm\\b2\\app\\prometheus\\scratch\\home\\lid-45-degrees-1\\pictures\\picture-2.jpg", "image": "<112756 characters of JPEG data>", "kb": 83}
+> set_pull {"direction": [0, 0.2588, 0.9659], "why": "what if it pulls 15 degrees off Z?"}
+  say: Pull for lid set to +Z 15° (d2). Built in 0.97 s. 1 lump caught, 4841.4 mm³.
+  (0.974 s in the app, 1.38 s through tool.py) {"decision": "d2", "part": "lid", "pull": [0.0, 0.2588, 0.9659], "pull_words": "+Z 15°", "pieces": [{"name": "cavity", "role": "cavity", "goes": "+Z 15°", "by": "pull"}, {"name": "core", "role": "core", "goes": "-Z 15°", "by": "pull"}], "caught": [{"name": "caught-1", "mm3": 4841.4}], "caught_mm3": 4841.4, "seconds": 0.97}
+> caught
+  say: 1 lump caught, 4841.4 mm³ on lid. 1 of 1 have a proved way out.
+  (0.0 s in the app, 0.39 s through tool.py) {"part": "lid", "pull": [0.0, 0.2588, 0.9659], "lumps": [{"name": "caught-1", "mm3": 4841.4, "at": [-11.0, -25.67, 42.67], "note": "Part faces above and below hold this steel along the pull.", "ways": [{"way": 1, "kind": "slider", "dir": [0.0, 0.9659, -0.2588], "goes": "+Y 15°", "frees_mm3": 4841.4, "whole": true}]}]}
+> view {"section": [1, 0, 0], "opening": 0.5}
+  say: Cavity open. Section on.
+  (0.009 s in the app, 0.44 s through tool.py) {"part": "lid", "opening": 0.5, "steps": [{"at": 0.5, "name": "cavity", "label": "cavity opens"}, {"at": 1, "name": "core", "label": "core opens"}], "look_from": [0.61546, -0.61546, 0.49237], "pieces": [{"name": "cavity", "out": 1, "offset": [0, 30.43, 113.56]}, {"name": "core", "out": 0, "offset": [0, 0, 0]}], "section": {"on": true, "normal": [1, 0, 0], "offset": 0, "axis": null}, "highlighted": null}
+> picture
+  say: Picture taken and saved as picture-3.jpg.
+  (0.052 s in the app, 0.50 s through tool.py) {"file": "C:\\Users\\<user>\\Documents\\prometheus\\.swarm\\b2\\app\\prometheus\\scratch\\home\\lid-45-degrees-1\\pictures\\picture-3.jpg", "image": "<119884 characters of JPEG data>", "kb": 88}
+> view {"section": "off"}
+  say: Cavity open.
+  (0.006 s in the app, 0.44 s through tool.py) {"part": "lid", "opening": 0.5, "steps": [{"at": 0.5, "name": "cavity", "label": "cavity opens"}, {"at": 1, "name": "core", "label": "core opens"}], "look_from": [0.61546, -0.61546, 0.49237], "pieces": [{"name": "cavity", "out": 1, "offset": [0, 30.43, 113.56]}, {"name": "core", "out": 0, "offset": [0, 0, 0]}], "section": {"on": false, "normal": [1, 0, 0], "offset": 0, "axis": null}, "highlighted": null}
+> undo
+  say: Undone: pull lid +Z 15° (d2). Reused an earlier build. Nothing caught.
+  (0.002 s in the app, 0.39 s through tool.py) {"decision": "d3", "part": "lid", "pull": [0.0, 0.7071, 0.7071], "pull_words": "+Y 45°", "pieces": [{"name": "cavity", "role": "cavity", "goes": "+Y 45°", "by": "pull"}, {"name": "core", "role": "core", "goes": "-Y 45°", "by": "pull"}], "caught": [], "caught_mm3": 0.0, "seconds": 0.0, "reused": true, "in_force": ["d1"]}
+# ===== pair.step: one file, two parts.
+> open_file {"path": "C:/Users/<user>/Documents/prometheus/.swarm/b2/app/swarm/parts/pair.step", "names": ["first", "second"]}
+  say: Opened pair.step: 2 parts, read in 0.21 s. No pull is set yet, so nothing is built.
+  (0.241 s in the app, 0.69 s through tool.py) {"file": "C:\\Users\\<user>\\Documents\\prometheus\\.swarm\\b2\\app\\swarm\\parts\\pair.step", "parts": [{"name": "first", "solid": 0, "pull": null}, {"name": "second", "solid": 1, "pull": null}], "current": "first", "session": "C:\\Users\\<user>\\Documents\\prometheus\\.swarm\\b2\\app\\prometheus\\scratch\\home\\pair-1\\session.json"}
+> set_pull {"direction": [0, 0, 1]}
+  say: Pull for first set to +Z (d1). Built in 0.85 s. 1 lump caught, 8561.2 mm³.
+  (0.853 s in the app, 1.24 s through tool.py) {"decision": "d1", "part": "first", "pull": [0.0, 0.0, 1.0], "pull_words": "+Z", "pieces": [{"name": "cavity", "role": "cavity", "goes": "+Z", "by": "pull"}, {"name": "core", "role": "core", "goes": "-Z", "by": "pull"}], "caught": [{"name": "caught-1", "mm3": 8561.2}], "caught_mm3": 8561.2, "seconds": 0.85}
+> view {"opening": 0.5}
+  say: Cavity open.
+  (0.006 s in the app, 0.41 s through tool.py) {"part": "first", "opening": 0.5, "steps": [{"at": 0.5, "name": "cavity", "label": "cavity opens"}, {"at": 1, "name": "core", "label": "core opens"}], "look_from": [0.59204, -0.6345, 0.49688], "pieces": [{"name": "cavity", "out": 1, "offset": [0, 0, 129.9]}, {"name": "core", "out": 0, "offset": [0, 0, 0]}], "section": {"on": false, "normal": [1, 0, 0], "offset": 0, "axis": null}, "highlighted": null}
+> switch_part {"part": "second"}
+  say: Now on second. No pull set yet.
+  (0.003 s in the app, 0.41 s through tool.py) {"part": "second", "pull": null}
+> set_pull {"direction": [0, 0, 1]}
+  say: Pull for second set to +Z (d2). Built in 1.21 s. 6 lumps caught, 3780.0 mm³.
+  (1.209 s in the app, 1.63 s through tool.py) {"decision": "d2", "part": "second", "pull": [0.0, 0.0, 1.0], "pull_words": "+Z", "pieces": [{"name": "cavity", "role": "cavity", "goes": "+Z", "by": "pull"}, {"name": "core", "role": "core", "goes": "-Z", "by": "pull"}], "caught": [{"name": "caught-1", "mm3": 630.0}, {"name": "caught-2", "mm3": 630.0}, {"name": "caught-3", "mm3": 630.0}, {"name": "caught-4", "mm3": 630.0}, {"name": "caught-5", "mm3": 630.0}, {"name": "caught-6", "mm3": 630.0}], "caught_mm3": 3780.0, "seconds": 1.21}
+> caught
+  say: 6 lumps caught, 3780.0 mm³ on second. 6 of 6 have a proved way out.
+  (0.0 s in the app, 0.39 s through tool.py) {"part": "second", "pull": [0.0, 0.0, 1.0], "lumps": [{"name": "caught-1", "mm3": 630.0, "at": [279.24, -30.0, 8.33], "note": "Part faces above and below hold this steel along the pull.", "ways": [{"way": 1, "kind": "lifter", "dir": [-0.5, 0.866, 0.0], "goes": "+Y 30°", "step_mm": 3.61, "leaves_with": "cavity", "frees_mm3": 630.0, "whole": true}]}, {"name": "caught-2", "mm3": 630.0, "at": [240.76, 30.0, 8.33], "note": "Part faces above and below hold this steel along the pull.", "ways": [{"way": 1, "kind": "lifter", "dir": [0.5, -0.866, 0.0], "goes": "-Y 30°", "step_mm": 3.61, "leaves_with": "cavity", "frees_mm3": 630.0, "whole": true}]}, {"name": "caught-3", "mm3": 630.0, "at": [279.24, 30....
+> view
+  say: Cavity open.
+  (0.006 s in the app, 0.38 s through tool.py) {"part": "second", "opening": 0.5, "steps": [{"at": 0.5, "name": "cavity", "label": "cavity opens"}, {"at": 1, "name": "core", "label": "core opens"}], "look_from": [0.59204, -0.6345, 0.49688], "pieces": [{"name": "cavity", "out": 1, "offset": [0, 0, 63.6]}, {"name": "core", "out": 0, "offset": [0, 0, 0]}], "section": {"on": false, "normal": [1, 0, 0], "offset": 0, "axis": null}, "highlighted": null}
+> switch_part {"part": "first"}
+  say: Now on first, pull +Z. 1 lump caught, 8561.2 mm³.
+  (0.005 s in the app, 0.42 s through tool.py) {"part": "first", "pull": [0.0, 0.0, 1.0], "pull_words": "+Z", "pieces": [{"name": "cavity", "role": "cavity", "goes": "+Z", "by": "pull"}, {"name": "core", "role": "core", "goes": "-Z", "by": "pull"}], "caught": [{"name": "caught-1", "mm3": 8561.2}], "caught_mm3": 8561.2, "seconds": 0.85}
+> view
+  say: Cavity open.
+  (0.005 s in the app, 0.40 s through tool.py) {"part": "first", "opening": 0.5, "steps": [{"at": 0.5, "name": "cavity", "label": "cavity opens"}, {"at": 1, "name": "core", "label": "core opens"}], "look_from": [0.59204, -0.6345, 0.49688], "pieces": [{"name": "cavity", "out": 1, "offset": [0, 0, 129.9]}, {"name": "core", "out": 0, "offset": [0, 0, 0]}], "section": {"on": false, "normal": [1, 0, 0], "offset": 0, "axis": null}, "highlighted": null}
+> picture
+  say: Picture taken and saved as picture-1.jpg.
+  (0.055 s in the app, 0.47 s through tool.py) {"file": "C:\\Users\\<user>\\Documents\\prometheus\\.swarm\\b2\\app\\prometheus\\scratch\\home\\pair-1\\pictures\\picture-1.jpg", "image": "<110544 characters of JPEG data>", "kb": 81}

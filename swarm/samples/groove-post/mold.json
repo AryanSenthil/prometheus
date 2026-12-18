@@ -1,0 +1,80 @@
+{
+ "format": "prometheus-mold-2",
+ "engine": "free-f1",
+ "parts": [
+  {
+   "name": "post",
+   "pull": [
+    0,
+    0,
+    1
+   ],
+   "part": "post/part.stl",
+   "block": "post/block.stl",
+   "pieces": [
+    {
+     "name": "slider-1",
+     "role": "slider",
+     "mesh": "post/slider-1.stl",
+     "moves": [
+      {
+       "dir": [
+        -0.24675739692444812,
+        0.9690772864240862,
+        0.0
+       ],
+       "mm": 42.538
+      }
+     ]
+    },
+    {
+     "name": "slider-2",
+     "role": "slider",
+     "mesh": "post/slider-2.stl",
+     "moves": [
+      {
+       "dir": [
+        0.22252093346669616,
+        -0.9749279122935759,
+        0.0
+       ],
+       "mm": 34.762
+      }
+     ]
+    },
+    {
+     "name": "cavity",
+     "role": "cavity",
+     "mesh": "post/cavity.stl",
+     "moves": [
+      {
+       "dir": [
+        0.0,
+        0.0,
+        1.0
+       ],
+       "mm": 69.0
+      }
+     ]
+    },
+    {
+     "name": "core",
+     "role": "core",
+     "mesh": "post/core.stl",
+     "moves": [
+      {
+       "dir": [
+        0.0,
+        0.0,
+        -1.0
+       ],
+       "mm": 69.0
+      }
+     ]
+    }
+   ],
+   "caught": [],
+   "seconds": 0.221
+  }
+ ]
+}

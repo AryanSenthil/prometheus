@@ -1,0 +1,95 @@
+{
+ "step": "assembly.step",
+ "parts": [
+  {
+   "name": "Lid:1",
+   "solid": 0,
+   "pull": [
+    0,
+    0.707107,
+    0.707107
+   ],
+   "source": "examples/lid-45-degrees.step"
+  },
+  {
+   "name": "Spout:1",
+   "solid": 1,
+   "pull": [
+    0,
+    0,
+    1
+   ],
+   "source": "examples/angled-spout.step"
+  },
+  {
+   "name": "SkewBody:1",
+   "solid": 2,
+   "pull": [
+    0,
+    0,
+    1
+   ],
+   "source": "examples/skew-sliders.step"
+  },
+  {
+   "name": "HookRing:1",
+   "solid": 3,
+   "pull": [
+    0,
+    0,
+    1
+   ],
+   "source": "examples/six-hook-ring.step"
+  },
+  {
+   "name": "LipCup:1",
+   "solid": 4,
+   "pull": [
+    0,
+    0,
+    1
+   ],
+   "source": "swarm/hard-parts/hard-f/parts/lip-cup.step"
+  },
+  {
+   "name": "GroovePost:1",
+   "solid": 5,
+   "pull": [
+    0,
+    0,
+    1
+   ],
+   "source": "swarm/hard-parts/hard-f/parts/groove-post.step"
+  },
+  {
+   "name": "MountBlock:1",
+   "solid": 6,
+   "pull": [
+    0,
+    0,
+    1
+   ],
+   "source": "swarm/hard-parts/hard-f/parts/hole-15.step"
+  },
+  {
+   "name": "SnapHook:1",
+   "solid": 7,
+   "pull": [
+    0,
+    0,
+    1
+   ],
+   "source": "swarm/hard-parts/hard-f/parts/snap-hook.step"
+  },
+  {
+   "name": "RibPlate:1",
+   "solid": 8,
+   "pull": [
+    0,
+    0,
+    1
+   ],
+   "source": "swarm/hard-parts/hard-f/parts/thin-rib.step"
+  }
+ ]
+}

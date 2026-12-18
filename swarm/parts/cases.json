@@ -1,0 +1,155 @@
+[
+ {
+  "name": "lid",
+  "step": "../../examples/lid-45-degrees.step",
+  "expect": "cavity + core, nothing caught",
+  "parts": [
+   {
+    "solid": 0,
+    "name": "lid",
+    "pull": [
+     0,
+     0.70710678,
+     0.70710678
+    ]
+   }
+  ]
+ },
+ {
+  "name": "spout",
+  "step": "../../examples/angled-spout.step",
+  "expect": "one slider at an angle, nothing caught",
+  "parts": [
+   {
+    "solid": 0,
+    "name": "spout",
+    "pull": [
+     0,
+     0,
+     1
+    ]
+   }
+  ]
+ },
+ {
+  "name": "skew",
+  "step": "../../examples/skew-sliders.step",
+  "expect": "two sliders at different angles; two small spots may stay caught",
+  "parts": [
+   {
+    "solid": 0,
+    "name": "skew",
+    "pull": [
+     0,
+     0,
+     1
+    ]
+   }
+  ]
+ },
+ {
+  "name": "ring",
+  "step": "../../examples/six-hook-ring.step",
+  "expect": "six lifters, nothing caught",
+  "parts": [
+   {
+    "solid": 0,
+    "name": "ring",
+    "pull": [
+     0,
+     0,
+     1
+    ]
+   }
+  ]
+ },
+ {
+  "name": "lid-turned",
+  "step": "lid-turned.step",
+  "expect": "cavity + core, nothing caught (same part, turned in space)",
+  "parts": [
+   {
+    "solid": 0,
+    "name": "lid",
+    "pull": [
+     0.13128330795216583,
+     0.6260861516400841,
+     0.7686226775353323
+    ]
+   }
+  ]
+ },
+ {
+  "name": "spout-turned",
+  "step": "spout-turned.step",
+  "expect": "one slider at an angle, nothing caught (same part, turned in space)",
+  "parts": [
+   {
+    "solid": 0,
+    "name": "spout",
+    "pull": [
+     0.6807419575641174,
+     -0.14771752381672842,
+     0.7174746827374663
+    ]
+   }
+  ]
+ },
+ {
+  "name": "skew-turned",
+  "step": "skew-turned.step",
+  "expect": "two sliders at different angles; two small spots may stay caught (same part, turned in space)",
+  "parts": [
+   {
+    "solid": 0,
+    "name": "skew",
+    "pull": [
+     0.037033767605620174,
+     -0.20973473729867698,
+     0.9770567230346393
+    ]
+   }
+  ]
+ },
+ {
+  "name": "ring-turned",
+  "step": "ring-turned.step",
+  "expect": "six lifters, nothing caught (same part, turned in space)",
+  "parts": [
+   {
+    "solid": 0,
+    "name": "ring",
+    "pull": [
+     -0.5272930369690173,
+     -0.34503147813902985,
+     0.7764762277476284
+    ]
+   }
+  ]
+ },
+ {
+  "name": "pair",
+  "step": "pair.step",
+  "expect": "two parts in one file: the lid and the ring, each with its own pull",
+  "parts": [
+   {
+    "solid": 0,
+    "name": "lid",
+    "pull": [
+     0,
+     0.70710678,
+     0.70710678
+    ]
+   },
+   {
+    "solid": 1,
+    "name": "ring",
+    "pull": [
+     0,
+     0,
+     1
+    ]
+   }
+  ]
+ }
+]

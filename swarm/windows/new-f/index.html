@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Prometheus</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="gl" tabindex="0" aria-label="Tooling concept"></canvas>
+<div id="pins" aria-hidden="true"></div>
+
+<p id="line" aria-live="polite"></p>
+
+<nav id="parts" aria-label="Parts"></nav>
+
+<div id="compass">
+  <svg id="axes" viewBox="-50 -50 100 100" aria-label="Axes"></svg>
+  <button id="home" type="button" title="Home view (H)" aria-label="Home view">
+    <svg viewBox="0 0 20 20"><path d="M3.2 9.6 10 3.8l6.8 5.8"/><path d="M5.4 8.4V16h9.2V8.4"/><path d="M8.6 16v-4h2.8v4"/></svg>
+  </button>
+</div>
+
+<ul id="key" aria-label="Pieces"></ul>
+<div id="tag" aria-hidden="true"></div>
+
+<footer id="time">
+  <div id="transport">
+    <button id="play" type="button" title="Play the opening (Space)" aria-label="Play">
+      <svg viewBox="0 0 20 20"><path class="i-play" d="M6.5 4.2 16 10l-9.5 5.8z"/><path class="i-pause" d="M6.2 4.5v11M13.8 4.5v11"/></svg>
+    </button>
+    <button id="prev" type="button" title="Back one piece (Left arrow)" aria-label="Back one piece">
+      <svg viewBox="0 0 20 20"><path d="M5 4.5v11"/><path d="M14.5 4.8 8 10l6.5 5.2"/></svg>
+    </button>
+    <button id="next" type="button" title="Forward one piece (Right arrow)" aria-label="Forward one piece">
+      <svg viewBox="0 0 20 20"><path d="M15 4.5v11"/><path d="M5.5 4.800 12 10l-6.5 5.200"/></svg>
+    </button>
+  </div>
+  <div id="track" role="slider" aria-label="Opening" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0">
+    <div id="rail"></div>
+    <div id="stops"></div>
+    <div id="head"><span id="read"></span></div>
+  </div>
+  <div id="cut">
+    <button id="cutbtn" type="button" title="Cut a section facing you (C)" aria-label="Section cut" aria-pressed="false">
+      <svg viewBox="0 0 20 20"><path d="M4 5h12v11H4z"/><path class="i-fill" d="M4 5h6v11H4z"/><path d="M10 2v16" stroke-dasharray="2 1.6"/></svg>
+    </button>
+    <div id="depth" title="Move the cut. Double-click to centre it." role="slider" aria-label="Cut depth" tabindex="0"><i></i></div>
+  </div>
+</footer>
+<script src="window.js"></script>
+</body>
+</html>
