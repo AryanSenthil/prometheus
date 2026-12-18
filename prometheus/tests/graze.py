@@ -45,10 +45,13 @@ def housing(name, judge, proposals):
     print(name, len(shape['tri']), 'triangles', len(shape['faces']), 'faces',
           f'read {read:.3f} s, build {built["seconds"]:.3f} s', flush=True)
     for p in built['pieces']:
-        print(p['name'], round(solids.from_triangles(p['solid']).volume(), 6), p.get('note', ''), flush=True)
+        print(p['name'], round(solids.from_triangles(p['solid']).volume(), 6),
+              f'{len(p["moves"])} moves', p.get('note', ''), flush=True)
     for c in built['caught']:
         print(c['name'], round(c['mm3'], 6), np.round(c['at'], 4).tolist(), c['note'], flush=True)
-    verdict = verify(built, step) if judge else True
+    verdict = {p['name'] for p in built['pieces'] if p['moves']} == {'cavity', 'core'}
+    if judge:
+        verdict = verify(built, step) and verdict
     if not proposals:
         return verdict
     legend = json.loads((PARTS / 'sol-housing-lumps.json').read_text())['legend']
@@ -160,9 +163,9 @@ def tilted(judge):
         part = case['parts'][0]
         shape = engine.read(step)[part['solid']]
         built = engine.build(shape['tri'], part['pull'], budget=60, ways=False)
-        pieces = [p['name'] for p in built['pieces']]
+        pieces = [p['name'] for p in built['pieces'] if p['moves']]
         print(case['name'], pieces, len(built['caught']), round(built['seconds'], 3), flush=True)
-        passed = (verify(built, step, part['solid']) if judge else set(pieces) == {'cavity', 'core'}) and passed
+        passed = (not judge or verify(built, step, part['solid'])) and set(pieces) == {'cavity', 'core'} and passed
     return passed
 
 

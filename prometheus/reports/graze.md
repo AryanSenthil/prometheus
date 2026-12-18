@@ -16,11 +16,11 @@ At +Z, the engine found the expected main undercuts before the opening proof. It
 
 In this diagnostic, the regular and drafted hits included a sampled reach of 0.27589 mm into flat floor ribs. The engine capped the yes-or-no reach test at 0.025 mm. The big housing had a sampled reach of 0.26111 mm at the largest individual hits, but its combined collision volume from components under 0.001 mm³ exceeded the judge's 0.05 mm³ allowance. That branch returned the 1 mm sentinel before testing reach. Neither displayed value was a measured depth. The fin assignment added about 0.046, 0.116 and 0.070 mm³ to the exported regular, big and drafted cavities, respectively. Those thin pieces swept through more volume than they occupied at rest.
 
-The correction reserves up to a quarter of the strict judge's fill allowance for sub-threshold dust that the mold can leave out, shared across construction and successive cuts. Larger dust volumes still use the existing candidate selection and opening proof. For a localized residual collision, the engine traces the sweep intersection back to the original steel, then accepts the opening only if a fresh export and proof clear it with that steel held in place. The piece and caught steel carry the graze note. The remaining half displays as unproved and carries no move if it is still blocked. If the split cannot be exported, the unsplit half likewise displays as unproved and gives the export reason. The recovery is limited to a source cut of at most 1% of the half's volume.
+The correction reserves up to a quarter of the strict judge's fill allowance for sub-threshold dust that the mold can leave out, shared across construction and successive cuts. Larger dust volumes still use the existing candidate selection and opening proof. For a localized residual collision, the engine traces the sweep intersection back to the original steel, then accepts the opening only if a fresh export and proof clear it with that steel held in place. The piece and caught steel carry the graze note. A half that remains blocked is returned with an unproved status and zero moves. If the split cannot be exported, the unsplit half gets the same status and the note gives the export reason. The recovery is limited to a source cut of at most 1% of the half's volume.
 
-Reproduce the fin-on and fin-off collision measurements with `python -B prometheus/tests/graze.py housing housing-big housing-drafted --diagnose`. The diagnostic extracts the bare cavity from the same part shadows, then uses the exported meshes and the same obstacle-filtered judge prisms for both versions. Face IDs use the original STEP reader order and were matched to the overlap by nearest surface distance.
+Reproduce the fin-on and fin-off collision measurements with `python -B prometheus/tests/graze.py housing housing-big housing-drafted --diagnose`. The diagnostic extracts the bare cavity from the same part shadows, then uses the exported meshes and the same obstacle-filtered judge prisms for both versions. Face IDs use the original STEP reader order and were matched to the overlap by nearest surface distance. The resumed diagnostic used cached STEP meshes and one sweep per cavity form at +Z. It reproduced the proof values and measured bare-cavity overlap volumes of 0.0000474, 0.0001443 and 0.0005499 mm³, respectively.
 
-## Measurements
+## Housing measurements
 
 One `engine.build` per part at +Z with a 120 s budget and ways off in each timed series. Each series started in a fresh interpreter and used the same sequence. The baseline archive ran with an empty STEP cache and the corrected run used a populated disk cache. Build times exclude STEP reads. The worker can stay warm across parts. These runs were sequential with no other job commands running here.
 
@@ -31,6 +31,8 @@ One `engine.build` per part at +Z with a 120 s budget and ways off in each timed
 | Drafted | 45,020 | 17.677 | 3,239,145.41 | 3.945 | 3,239,145.32 | Both clear | 42 |
 
 The drafted housing already had 42 ordinary caught lumps in the baseline, plus the rejected cavity. Its 31 smallest catches total 50.170 mm³ in both runs. Sweeping the largest two of those extra catches by themselves along +Z and −Z against the exported part confirmed that each is held in both directions in the mesh. The 22.077 mm³ catch bit by 0.623 and 0.458 mm, and the 14.767 mm³ catch by 0.500 and 0.457 mm. Both rest on downward-facing planes near the housing floor, including STEP face 422. The regular housing is the fixture with the staged 11-entry reference. The drafted housing still has 42 catches after the fix.
+
+The baseline cavity notes were “Move 1 bites part by 0.0250 mm.” on the regular and drafted housings and “Move 1 bites part by 1.0000 mm.” on the big housing. The corrected exports gave each half one opening move, with no refusal or graze note. The housing and tilted harness now requires both halves to have moves even in judge mode, since the strict judge also accepts a mold that retains caught steel.
 
 ## Regular housing proposals
 
@@ -52,15 +54,45 @@ The baseline replay used a local archive of `d843d57`, with this job's `promethe
 | 10 | +X USB-like slot | 157 | caught-10 | 166.000 | 166.000 | 0 |
 | 11 | +Y hole | 55 | caught-11 | 56.455 | 56.455 | 0 |
 
+The feature groups also appear in the other two meshes. These are volumes in mm³ from the same +Z builds, grouped by the exported interior-point locations. The last row covers only the standalone hole.
+
+| Feature group | Regular | Big | Drafted |
+| --- | ---: | ---: | ---: |
+| −X window | 960.000 | 960.000 | 960.000 |
+| Two +Y holes joined to ledges | 455.949–479.880 | 455.951 each | 455.949–479.880 |
+| Six standalone ledges | 399.494–423.425 | 399.494–399.496 | 399.494–423.425 |
+| +X slot | 166.000 | 160.000 | 166.000 |
+| Standalone +Y hole | 56.455 | 56.455 | 56.455 |
+
 ## Tilted parts
 
-The three crashes originated in the caught-steel list. Rebuilding each internal half and testing each catch's STL export in isolation found four phantom shells of 4–6 triangles, with signed volumes between about −4 × 10⁻²⁶ and 2 × 10⁻²⁶ mm³. The shell volume sum about the mold's center overestimated their volume enough to pass the first thickness filter. At float32 precision, they collapsed or failed to close. The lump filter now confirms positive volume and thickness after constructing each candidate. In one corrected offline pass, all 22 staged solids returned both halves across 21 cases. A separate strict run with the three failing fixtures passed 3/3. `window-housing`, `louvre-panel` and `skew-turned` returned 3, 10 and 2 caught lumps, respectively, in 0.309, 0.113 and 0.350 s of engine time. Reproduce with `python -B prometheus/tests/graze.py tilted --judge`.
+The three crashes originated in the caught-steel list. Rebuilding each internal half and testing each catch's STL export in isolation found four phantom shells of 4–6 triangles, with signed volumes between about −4 × 10⁻²⁶ and 2 × 10⁻²⁶ mm³. The shell volume sum about the mold's center overestimated their volume enough to pass the first thickness filter. At float32 precision, they collapsed or failed to close. The lump filter now confirms positive volume and thickness after constructing each candidate.
 
-## Verification
+The direct baseline snapshot probe reproduced all three exceptions. Two corrected worker runs with ways off and a 60 s budget passed strict judging on all three fixtures. Reproduce using `python -B prometheus/tests/graze.py tilted --judge`. The later judge pass checked two moves on each fixture.
 
-`python -B prometheus/tests/graze.py housing housing-big housing-drafted --judge --proposals` builds and judges the three housings, then checks each decision independently. The strict judge passed all three base exports with both halves. `python -B prometheus/tests/graze.py graze` verifies a synthetic cavity under a flat overhang. The repair isolates 0.680 mm³ of caught steel and reports “The cavity grazes the part by 0.3400 mm here.” The strict judge passes the rest of the opening with that steel held. This test starts with a synthetic mesh, so the judge skips STEP comparison for it.
+| Tilted fixture | Baseline exception | Corrected caught lumps | Corrected seconds, first / resumed |
+| --- | --- | ---: | ---: |
+| Window housing | `ManifoldError: Not manifold` | 3 | 0.309 / 0.419 |
+| Louvre panel | `ValueError: Mesh does not close at STL precision.` | 10 | 0.113 / 0.148 |
+| Skew turned | `ValueError: Mesh does not close at STL precision.` | 2 | 0.350 / 0.429 |
 
-One process per case and per mode, ways and guesses as driven by the normal CLI and the strict judge. Use `python -B prometheus/tests/run.py full --port 8790 --only engine-official-halves,engine-official-guess,engine-hard-halves,engine-hard-guess,engine-wall-sliders,engine-cavity-step,engine-names,engine-ways-deferred`. For Hard G, call `checks_engine.run_cases('swarm/hard-parts/hard-g/cases.json', None, guess, 'hard-g')` with both values of `guess` and `prometheus/tests` on the Python import path.
+The first offline pass over the full staged set returned both halves on all 22 solids across 21 cases. After the restart, the stage-local `python -B incoming/resume-tilted.py` ran all 21 cases serially with ways off, a 60 s build budget and no decisions. It finished in 21.816 s, passed 21/21 strict and again gave both halves opening moves on 22/22 solids. The same probe with `--baseline` reproduced the exceptions above using the archived engine and the three failing solids.
+
+## Focused verification
+
+`python -B prometheus/tests/graze.py housing housing-big housing-drafted tilted graze --judge --proposals` passed after the restart. The run used a populated STEP cache and the same serial process and build options as above. Regular, big and drafted took 2.839, 7.724 and 4.746 s in the engine, with the same cavity and caught volumes as before the restart. The judge checked two moves on each, reported overlap and bite both as 0.0000 mm to four decimal places, and measured fill differences of 0.0668, 0.1720 and 0.0919 mm³, respectively. The 11 regular housing proposals again passed independently, taking 0.088–0.612 s each on the warm geometry.
+
+`python -B prometheus/tests/graze.py graze` verifies a synthetic cavity under a flat overhang. The repair isolates 0.680 mm³ of caught steel and reports “The cavity grazes the part by 0.3400 mm here.” The strict judge passes both half moves with that steel held. The test uses a synthetic mesh, so the judge skips STEP comparison. Two additional variants check that the cavity carries an unproved status and has zero moves when an obstacle remains or the cut cannot be exported as closed steel. In the obstructed variant two catches remain, including the 0.680 mm³ graze. The export refusal variant returns zero caught entries.
+
+## Offline suites
+
+The CLI starts a fresh process per case and mode. The standard runner builds and judges up to three cases concurrently. These are the first complete baseline and corrected strict runs. For Hard G, call `checks_engine.run_cases('swarm/hard-parts/hard-g/cases.json', None, guess, 'hard-g')` with both values of `guess` and `prometheus/tests` on the Python import path.
+
+```powershell
+$offline = 'window-ids,window-files,window-scripts,safety-request-paths,engine-official-halves,engine-official-guess,engine-hard-halves,engine-hard-guess,engine-wall-sliders,engine-cavity-step,engine-names,engine-ways-deferred'
+python -B prometheus/tests/run.py quick --port 8790 --only $offline
+python -B prometheus/tests/run.py full --port 8790 --only $offline
+```
 
 | Strict cases | Baseline passes | Corrected passes | Baseline caught (mm³) | Corrected caught (mm³) |
 | --- | ---: | ---: | ---: | ---: |
@@ -71,12 +103,20 @@ One process per case and per mode, ways and guesses as driven by the normal CLI 
 | Hard G halves | 24/24 | 24/24 | 141,406.6 | 141,406.6 |
 | Hard G guess | 24/24 | 24/24 | 16,131.6 | 16,024.5 |
 
-Guess uses a fixed time budget. The Hard G guess totals are one pass on each revision. The three full decision checks for wall sliders, cavity order and names passed on both revisions. The full offline engine suite under load passed 7/8 on both revisions, with `engine-ways-deferred` returning partial on the odd pull. Run alone with `full --port 8790 --only engine-ways-deferred`, it passed on both revisions in 43.8 s and 41.9 s. Each isolated run proved five replays.
+Guess uses a fixed time budget. On the resumed Hard G run, the judge again passed 24/24 in each mode. Halves took 34.427 s across all cases and returned the same 141,406.6 mm³ of caught steel. Corrected guess took 50.450 s and left 16,605.4 mm³ caught. The archived baseline, rerun against the same Hard G inputs, took 56.916 s and passed 24/24 with 16,131.6 mm³ caught. The corrected totals of 16,024.5 and 16,605.4 mm³ straddle that baseline. These runs establish strict geometry passes and leave the effect on guessed caught volume inconclusive.
 
-The corrected quick offline selection passed 12/12 in 60.6 s. The same selection in full mode passed 11/12 in 106.6 s, with deferred ways returning partial again on the odd pull. It includes the eight `engine-*` checks, `window-ids`, `window-files`, `window-scripts` and `safety-request-paths`. The other 20 checks in quick and full require the app. They were left for the coordinator per the no-server instruction. The native window, the tester's customer insert and recovery on other real grazes were outside this verification.
+The three full decision checks for wall sliders, cavity order and names passed on both revisions. The first engine-only full run under load passed 7/8 on both revisions, with `engine-ways-deferred` returning partial on the odd pull. The baseline passed all 8/8 in a separate 132.6 s run. Earlier isolated runs of `full --port 8790 --only engine-ways-deferred` passed in 43.8 s on the baseline and 41.9 s on the corrected branch, each proving five replays.
+
+The corrected quick offline selection passed 12/12 in 60.6 s before the restart and 12/12 in 58.4 s after it. The first full offline selection passed 11/12 in 106.6 s, with deferred ways partial on the odd pull. The resumed full selection passed 10/12 in 104.0 s. Deferred ways returned partial again, and the official guess case set left 204.9 mm³ caught against the 0.0 mm³ check target. All nine official guess exports still passed the strict geometry judge in that run.
+
+Isolated full checks after the restart reproduced the official guess result on both revisions. The baseline took 30.6 s and the corrected branch took 30.2 s. Both had 9/9 strict passes and 204.9 mm³ caught. Both isolated deferred ways checks returned partial on the odd pull, in 27.7 s on the baseline and 28.3 s on the corrected branch. The full check targets and budgets were kept as written.
+
+The final full offline run passed 11/12 in 124.9 s. Deferred ways passed in 41.4 s and proved all five replays. Official guess was the only failure, with 9/9 strict passes and the same 204.9 mm³ of caught steel.
+
+The other 20 checks in quick and full require the app. They were left for the coordinator per the no-server instruction. The native window, the tester's customer insert and recovery on other real grazes were outside this verification.
 
 The app-backed checks still pending are `app-flow`, `app-refusals`, `app-names-after-undo`, `app-restart-replay`, `app-angled-pull`, `doors-agree`, `doors-every-tool`, `doors-refusal-has-do`, `safety`, `safety-network-paths`, `safety-big-part`, `safety-hostile-sessions`, `safety-bridge`, `safety-small-doors`, `session-beside`, `say-first-sentence`, `refusal-names`, `order-in-answers`, `direction-words` and `comment-saved`.
 
-The two engine edits are in `geometry.py` and the proof and caught-output portions of `worker.py`. In `initial`, the checkpoint follows the geometric recovery so a failed provisional half does not publish before the split is checked. The worker's request loop and deadline settings were left to the deadline job.
+The branch changes `prometheus/engine/geometry.py`, the opening proof and caught output in `prometheus/engine/worker.py`, and the harness and fixtures in `prometheus/tests/graze.py` and `prometheus/tests/parts/`. In `initial`, the checkpoint follows the geometric recovery so a failed provisional half does not publish before the split is checked. The resumed work updates this report and the harness assertions.
 
-Git refused to stage the first report with `index.lock: Permission denied` because the linked worktree's Git metadata is outside the writable root. The worktree files contain the changes.
+The coordinator committed the first run as `407fc43`. Git refused to stage the resumed report and harness with `index.lock: Permission denied` because the linked worktree's Git metadata is outside the writable root. Both files are in the worktree for the coordinator.
