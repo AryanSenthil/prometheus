@@ -42,33 +42,46 @@ What to try, and the list the comments go into, are in [TESTING.md](TESTING.md).
 
 - **Just look at it:** download `Prometheus-beta-v1.2.zip` from the
   [beta-v1.2 release](https://github.com/AryanSenthil/prometheus/releases/tag/beta-v1.2), unzip it and double-click
-  `Start Prometheus.bat`. Windows warns once that it does not know the publisher, because the app is not signed.
+  `Start Prometheus.bat`. Windows may warn that it does not know the publisher, because the app is not signed.
   Without an agent you can turn the demo, play the timeline, cut sections and read the issues, but not open your own
   part: opening a file and setting a pull are done by an agent.
 - **In a clone, by hand:** `./setup.bat` in PowerShell (`./setup.sh` in Git Bash), then `./run start`.
 - **Build it yourself:** `./setup.bat -FromSource -WhatIf` shows what that would install (a compiler and libraries,
-  about 10 GB and an hour) before anything happens.
+  roughly 10 GB and an hour; this route has not been run end to end) before anything happens.
 
 ## What was wrong with the first version
 
 The first version is still in this repository's top folder (`start.py`, `engine/`, `viewer/`), kept for the record.
-The beta does not use it. The five lines below are from its own README. Under each is what the rebuild does about
-it. The boxes are for ticking once it has been seen to hold on real parts.
+The beta does not use it. The five lines in bold are from its own README. Under each is what the rebuild does about
+it, what was checked and how, and what was not. All times are from one fast workstation (64 cores). The boxes are
+for ticking once it has been seen to hold on real parts.
 
 - [ ] **The engine is about 4,000 lines of patches on patches, and hard to change.**
-  Written again from nothing in `prometheus/engine/`: 3,174 lines in 10 files. Whether it is easy to change is still
-  to be judged by changing it.
+  It is new code: `prometheus/engine/` shares nothing with the first engine but a few import lines. It is 3,174
+  lines in 10 files, plus a 96-line helper borrowed from the judge, so it is not much smaller. One file,
+  `worker.py`, holds 1,471 of those lines, and in its first two days the engine already went through several rounds
+  of fixes. Whether it is easy to change has not been shown.
 - [ ] **It is slow: seconds on a simple lid, 2 minutes on a ring with six hooks, and some parts never finish.**
-  Measured on this build: the lid in 0.5 s; the six-hook ring's halves and caught steel in 0.2 s, its proved ways
-  out after 1.1 s. Every test part in this repository finishes. Large real parts have not been tried.
+  From a cold start the six-hook ring takes 1.3 s to read, 0.6 s for its halves and caught steel, and has its ways
+  out proved 1.5 s after the pull. All 46 parts in this repository's 35 STEP files were built one after another:
+  halves and caught steel in 0.13 s typically and 0.7 s at worst. The search for ways out finished on 44 of them
+  (1 s typically, 7 s at worst); on the other 2 it stopped at its time limit with one proved way for each lump.
+  Nothing hung. Not measured: an ordinary laptop, and large real parts.
 - [ ] **It checks that the mold opens by sampling points, so a small catch can slip through.**
-  No sampling. Every piece is swept as a solid along its whole path, against the part and the other steel, before it
-  is shown (`swarm/judge/solids.py`). Very thin grazes, near the limit it works to, are the known weak spot.
+  No point sampling. The part is swept as a solid along the pull, both ways, and steel with part above and below it
+  is the caught steel. Every side piece is swept along its whole path, against the part and the other steel, before
+  it is shown. A small catch can still slip through below these limits: curved faces are flat facets accurate to
+  0.02 mm, steel thinner than 0.005 mm counts as dust, and a moving piece may bite up to 0.008 mm. One more limit:
+  the search for ways out tries a few directions within a time limit. A way it shows is proved, but "no proved way"
+  does not prove there is none.
 - [ ] **Clicking a face sometimes says it catches when a piece already frees it.**
-  What is caught is worked out again from the solids after every decision, so steel a piece has freed leaves the
-  list. The case that used to fail has not been tried by hand.
+  The new app does not judge a face on a click. It shows caught steel as lumps, worked out again from the solids
+  after every decision. Tried: on the six-hook ring, freeing one of the six lumps with its proved way left five in
+  the list. Not tried: the part and the clicks that used to fail.
 - [ ] **It needs SolidCraft installed just to cut solids.**
-  Nothing to install. The libraries that cut (OpenCASCADE and Manifold) ship inside the app.
+  The beta never calls SolidCraft; nothing in `prometheus/` names it. The libraries that cut (Manifold and
+  OpenCASCADE) ship inside the app, and the zip was run with nothing but Windows' own folders on the path. The first
+  version in the top folder still needs SolidCraft.
 
 ## Where things are
 
