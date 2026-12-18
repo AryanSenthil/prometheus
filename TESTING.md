@@ -26,7 +26,12 @@ were handed the zip by itself instead of the repository, unzip it and double-cli
 it from source instead (a compiler and libraries, roughly 10 GB and an hour; this route has not been run end to
 end), `./setup.bat -FromSource -WhatIf` (Git Bash: `./setup.sh -FromSource -WhatIf`) shows the plan first.
 
-**On the owner's computer:** double-click `prometheus\native\start-prometheus.bat`, as before.
+**On the owner's computer:** double-click `prometheus\native\start-prometheus.bat`, as before (it keeps port 8765).
+
+**The port.** Setup gives each copy its own port, free and not used by another copy on the PC, and writes it in
+`.prometheus-port` and `.mcp.json` at the top of the folder; `./run start` and the tools use it. If setup or
+`./run start` says the port is held by another program, it names the program: stop it, or run setup again to pick
+another port (then restart Claude Code in the folder). Never edit `.mcp.json` by hand for this.
 
 Keep **one window** on the app at a time. The tools talk to the window that asked last, so the browser page open
 beside the native window takes the tools away from it.

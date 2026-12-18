@@ -14,7 +14,9 @@ pieces and shows them in its window. You drive the app through the `prometheus` 
 - One window at a time. If no window is open (a tool says "The window is not connected."), run
   `Start Prometheus.bat` from this folder, once (`cmd /c "Start Prometheus.bat" "" none` opens nothing, for the
   person's own file). Never start a second window, and never start `prometheus\app.py` yourself.
-- The port: each start file writes `.mcp.json` here with the port the window uses (the number after `--port`). If
+- The port: this folder's own, chosen at the first start and kept in `.prometheus-port` here; each start file
+  writes `.mcp.json` with it (the number after `--port`). If a start says another program holds the port, tell the
+  person which one: they stop it, or delete `.prometheus-port` and start again to get another. If
   the `prometheus` tools have not shown up yet, the same tools answer from the command line:
   `python\python.exe -B prometheus\tool.py <tool> "<json arguments>" --port <that port>`.
 - Nothing leaves this computer. The person's own parts stay in this folder (sessions are saved under `sessions\`).

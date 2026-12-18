@@ -345,14 +345,15 @@ def choose(root, app=None, span=None, again=AGAIN):
             continue
         tried.add(port)
         if other_copy(port):
-            notes.append(f'Port {port} ({where}) is written down by another copy, in {other_copy(port)}.')
+            notes.append(f'{where[0].upper()}{where[1:]}, {port}, is written down by another copy, in {other_copy(port)}.')
             continue
         kind, holder = state(port, app, table)
         if kind in ('free', 'ours'):
             remember(root, port)
             running = ' Its tool server is running on it now.' if kind == 'ours' else ''
             return port, ' '.join(notes + [f'This copy keeps port {port}.{running}'])
-        notes.append(taken_words(port, kind, holder, again=None) + f' ({where}), so this copy takes another.')
+        notes.append(f'{where[0].upper()}{where[1:]} cannot be kept: '
+                     f'{taken_words(port, kind, holder, again=None)}, so this copy takes another.')
     order = ([PREFERRED] if lo <= PREFERRED <= hi else []) + [p for p in range(lo, hi + 1) if p != PREFERRED]
     for port in order:
         if port in tried or other_copy(port):
