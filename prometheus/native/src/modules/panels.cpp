@@ -9,6 +9,9 @@
 // starts on the model keeps turning when it crosses a panel (main.cpp, Viewer::dragging).
 //
 // It sets State::covered each frame from where the panels are, as the browser's measure() does.
+//
+// The Comment button (C, top right beside the home button) is new here, not ported: a card to write a tester's
+// comment, sent to the tool server's `comment` tool, which saves it with a picture of the window in feedback\.
 #include "common.h"
 #include "app.h"
 #include "helper.h"
@@ -17,8 +20,10 @@
 #include "timeline.h"
 #include "viewer.h"
 #include "panels_draw.h"
+#include "panels_comment.h"
 
 #include <imgui.h>
+#include <shellapi.h>
 #include <GL/gl.h>
 
 #include <BRepBndLib.hxx>
@@ -232,6 +237,21 @@ public:
         st.Colors[ImGuiCol_ScrollbarGrabActive] = ImVec4(22 / 255.f, 32 / 255.f, 46 / 255.f, 0.40f);
         settingsFile_ = exeFolder() + "\\prometheus-panels.json";
         loadSettings(app);
+        // the build's name, from prometheus\VERSION in the repository folder (found as the helper finds it): the title
+        // shows it; without the file the title stays "Prometheus"
+        {
+            std::string root = findRoot(exeFolder());
+            std::ifstream v(wide(root + "\\prometheus\\VERSION"), std::ios::binary);
+            std::string line;
+            if (!root.empty() && v && std::getline(v, line)) {
+                if (line.size() >= 3 && line.compare(0, 3, "\xEF\xBB\xBF") == 0) line.erase(0, 3);
+                while (!line.empty() && std::isspace((unsigned char)line.back())) line.pop_back();
+                while (!line.empty() && std::isspace((unsigned char)line.front())) line.erase(0, 1);
+                version_ = line.substr(0, 80);
+            }
+            if (!version_.empty()) { SetWindowTextW(app.hwnd, wide(version_).c_str()); titleFile_ = version_; }
+            app.report["title"] = version_.empty() ? "Prometheus" : version_;
+        }
     }
 
     void resultArrived(App& app) override {
@@ -251,12 +271,13 @@ public:
             }
             partR_.push_back(r);
         }
-        if (S.stepFile != titleFile_) {
-            titleFile_ = S.stepFile;
-            size_t k = titleFile_.find_last_of("\\/");
-            std::string f = k == std::string::npos ? titleFile_ : titleFile_.substr(k + 1);
-            SetWindowTextW(app.hwnd, wide(f.empty() ? "Prometheus" : f + " \xC2\xB7 Prometheus").c_str());
+        // the title: the STEP file's name, then the build's name. The window knows the file once it has read the
+        // session; when it has not (joined to a server with another --home), the server's mold.json names it
+        if (S.stepFile.empty() && !S.session.empty() && S.session != askedSession_) {
+            askedSession_ = S.session;
+            nameAsked_ = fetchFileName(app.opt.port, S.session, app.hwnd);
         }
+        updateTitle(app);
         lit_.Nullify();
         litName_.clear();
         again(app);
@@ -276,6 +297,7 @@ public:
                                          {"right", std::lround(S.covered.right)}, {"bottom", std::lround(S.covered.bottom)}}},
                             {"scale", s_}};
         st["playing"] = S.panels.playing;
+        st["comment"] = json{{"open", commentOpen_}, {"saving", pending_ != nullptr}, {"last", lastSaved_ ? json(lastSaved_) : json()}};
     }
 
     bool input(App& app, const InputEvent& e) override {
@@ -287,6 +309,7 @@ public:
         case 'W': setSwitch(app, S.ways, !S.ways); return true;
         case 'A': setSwitch(app, S.allParts, !S.allParts); return true;
         case 'B': toggleBar(app); return true;
+        case 'C': openComment(app, true); return true;
         case VK_SPACE: togglePlay(app); return true;
         case VK_ESCAPE:
             // first close what is open, then show all
@@ -368,12 +391,14 @@ public:
         drawGlobe(app);
         drawBar(app);
         drawParts(app);
+        placeCommentPill();
         drawPills(app);
         drawShown(app);
         drawCorner(app);
         drawIssues(app);
         drawNav(app);
         drawStatus(app);
+        drawCommentPill(app);
 
         // the body under the cursor: a panel's first, else the model's
         State::Covered c{};
@@ -398,6 +423,8 @@ public:
         S.caught.chipWay = wayIdx_ >= 0 ? wayIdx_ + 1 : 0;
 
         drawCard();
+        if (nameAsked_) updateTitle(app);
+        drawComment(app);
         drawTip(app);
         ImGui::GetForegroundDrawList()->AddCallback(srgbBack, nullptr);
 
@@ -518,6 +545,8 @@ private:
                 S.allParts = j.value("all_parts", S.allParts);
                 barOpen_ = barChoice_ = j.value("bar_open", barOpen_);
                 words_ = j.value("words", words_);
+                commentName_ = j.value("name", std::string());
+                snprintf(nameBuf_, sizeof nameBuf_, "%s", commentName_.c_str());
             } catch (...) { logLine("panels: the settings file could not be read; using the defaults"); }
         }
         allPartsFlag_ = app.opt.allParts;
@@ -527,7 +556,7 @@ private:
     json settingsJson(App& app) const {
         const State& S = app.state;
         return json{{"labels", S.labels}, {"issues", S.issues}, {"ways", S.ways}, {"all_parts", allPartsFlag_ ? savedAll_() : S.allParts},
-                    {"bar_open", barChoice_}, {"words", words_}};
+                    {"bar_open", barChoice_}, {"words", words_}, {"name", commentName_}};
     }
     bool savedAll_() const { return saved_.is_object() ? saved_.value("all_parts", false) : false; }
     void saveIfChanged(App& app) {
@@ -1188,7 +1217,7 @@ private:
                 total += widths[i] + (i ? px(6) : 0);
             }
         };
-        float cornerLeft = W_ - px(8 + 84 + 26) - px(8);
+        float cornerLeft = commentX_ - px(8);
         bool icons = narrow(640);
         measure(icons);
         if (!icons && x0 + total > cornerLeft) { icons = true; measure(true); }
@@ -1655,7 +1684,7 @@ private:
     double tipSince_ = 0;
     void drawTip(App& app) {
         if (tipWanted_ != tipText_) { tipText_ = tipWanted_; tipSince_ = now_; }
-        if (tipText_.empty() || ImGui::IsMouseDown(0)) return;
+        if (tipText_.empty() || ImGui::IsMouseDown(0) || !app.pictureJobs.empty()) return;
         if (now_ - tipSince_ < 0.5) { again(app); return; }
         ImDrawList* dl = ImGui::GetForegroundDrawList();
         float maxW = px(320);
@@ -1669,8 +1698,325 @@ private:
         textTop(dl, 0, 11.5f, x + px(9), y + px(5), TIP_TEXT, tipText_, maxW);
     }
 
+    // ---------------------------------------------------------------- the Comment button and its card (new here)
+    // A pill beside the home button (C) opens a card: a box for the comment, a name line (remembered), Save and
+    // Cancel. Save sends the words to the tool server's `comment` tool, which asks this window for its state and a
+    // picture (the card is left out of that frame) and saves both in the feedback folder. While the card is open the
+    // keyboard is the card's: no key reaches the app's own (S, L, I, W, A, B, H, F, Space, arrows...).
+    bool commentOpen_ = false, commentFocus_ = false, commentDropChars_ = false;
+    float commentX_ = 0, commentW_ = 0;
+    bool commentIcons_ = false;
+    static const int MOST_CHARS = 4000;        // the tool's limit, in characters of any script
+    char textBuf_[MOST_CHARS * 4 + 1] = {0};   // room for 4,000 characters even at four bytes each (UTF-8)
+    bool atMost_ = false;                      // the box is full: the card says so
+    // keeps the box to 4,000 characters (not bytes): anything typed or pasted past that is taken off, and said
+    static int limitChars(ImGuiInputTextCallbackData* d) {
+        auto* self = (Panels*)d->UserData;
+        int chars = 0, cut = -1;
+        for (int i = 0; i < d->BufTextLen; ++i)
+            if (((unsigned char)d->Buf[i] & 0xC0) != 0x80 && ++chars > MOST_CHARS) { cut = i; break; }
+        if (cut >= 0) { d->DeleteChars(cut, d->BufTextLen - cut); self->atMost_ = true; }
+        else self->atMost_ = chars >= MOST_CHARS;
+        return 0;
+    }
+    char nameBuf_[81] = {0};
+    std::string commentName_;                  // the name line as last saved (remembered in prometheus-panels.json)
+    std::shared_ptr<CommentReply> pending_;
+    std::string commentNote_;                  // the card's line under the box: saved, refused, or the server away
+    bool commentOk_ = false, testing_ = false, cardShownEvent_ = false;
+    int lastSaved_ = 0;
+    std::string feedbackFolder_;
+
+    void placeCommentPill() {
+        float hx = W_ - px(8 + 84 + 26);                     // the home button's left (drawCorner)
+        commentIcons_ = narrow(640);
+        commentW_ = commentIcons_ ? px(8 + 14 + 8) : px(9 + 14 + 5) + tsize(0, 12, "Comment").x + px(11);
+        commentX_ = hx - px(6) - commentW_;
+    }
+    json commentLook(App& app) {                             // what the card must never change: for the checks
+        State& S = app.state;
+        return json{{"switches", {{"labels", S.labels}, {"issues", S.issues}, {"ways", S.ways}, {"all_parts", S.allParts}}},
+                    {"cut", S.section.on}, {"opening", S.opening}, {"view", app.viewer->viewJson()}, {"highlighted", S.highlighted},
+                    {"hidden", (int)S.hidden.size()}, {"title", windowTitle(app)}, {"bar", barOpen_}, {"playing", S.panels.playing}, {"part", S.part() ? S.part()->name : ""}};
+    }
+    static std::string windowTitle(App& app) {
+        wchar_t t[256] = {0};
+        GetWindowTextW(app.hwnd, t, 256);
+        return utf8(t);
+    }
+    void commentEvent(App& app, const std::string& what, json more = json::object()) {
+        more["what"] = what;
+        more["look"] = commentLook(app);
+        more["text"] = std::string(textBuf_);
+        more["rects"] = app.report["comment"]["rects"];
+        more["window"] = {W_, H_, partsRight_};
+        more["note"] = commentNote_;
+        more["at_most"] = atMost_;
+        app.report["comment"]["events"].push_back(more);
+        // --test panels.comment_out=FILE: the card's events as they happen (the section test's own record has no
+        // switches, and --report is written before a scripted test ends)
+        auto t = app.opt.test.find("panels.comment_out");
+        if (t != app.opt.test.end()) { std::ofstream f(wide(t->second), std::ios::binary); f << app.report["comment"].dump(1); }
+    }
+    void openComment(App& app, bool byKey) {
+        if (commentOpen_) return;
+        commentOpen_ = commentFocus_ = true;
+        commentDropChars_ = byKey;                            // the C that opened it must not land in the box
+        cardShownEvent_ = testing_;
+        // --test panels.comment_prefill=FILE: the box starts with that UTF-8 text (to try the 4,000 character limit in
+        // scripts other than Latin, which the scripted typing cannot send)
+        if (auto t = app.opt.test.find("panels.comment_prefill"); t != app.opt.test.end() && !textBuf_[0]) {
+            std::ifstream f(wide(t->second), std::ios::binary);
+            std::string text((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+            snprintf(textBuf_, sizeof textBuf_, "%s", text.c_str());
+        }
+        if (commentOk_) { commentNote_.clear(); commentOk_ = false; }    // after a save: a fresh card, Save and Cancel
+        commentEvent(app, "open");
+        again(app);
+    }
+    void closeComment(App& app) {
+        commentOpen_ = false;
+        commentEvent(app, "closed");
+        again(app);
+    }
+    std::string feedbackFolder(App& app) {
+        if (feedbackFolder_.empty()) {
+            std::string root = app.helper ? app.helper->root() : std::string();
+            if (root.empty()) root = findRoot(exeFolder());
+            feedbackFolder_ = root.empty() ? std::string() : root + "\\feedback";
+        }
+        return feedbackFolder_;
+    }
+    void saveComment(App& app) {
+        if (pending_) return;
+        std::string t = textBuf_;
+        size_t a = t.find_first_not_of(" \t\r\n"), b = t.find_last_not_of(" \t\r\n");
+        if (a == std::string::npos) { commentNote_ = "Write something first: what you did and what you saw."; commentOk_ = false; return; }
+        t = t.substr(a, b - a + 1);
+        std::string who = nameBuf_;
+        while (!who.empty() && std::isspace((unsigned char)who.back())) who.pop_back();
+        while (!who.empty() && std::isspace((unsigned char)who.front())) who.erase(0, 1);
+        if (who != commentName_) { commentName_ = who; saveIfChanged(app); }
+        commentNote_ = "Saving\xE2\x80\xA6";
+        commentOk_ = false;
+        commentEvent(app, "save");
+        pending_ = sendComment(app.opt.port, t, who, app.hwnd);
+        again(app);
+    }
+    void commentReplied(App& app) {
+        bool reached;
+        json answer;
+        {
+            std::lock_guard<std::mutex> l(pending_->m);
+            if (!pending_->done) { return; }
+            reached = pending_->reached;
+            answer = pending_->answer;
+        }
+        pending_.reset();
+        if (!reached) {
+            commentOk_ = false;
+            commentNote_ = "The tool server is not answering, so this was not saved. Your words are still here: try Save again once the app is back.";
+            commentEvent(app, "unreached");
+        } else if (answer.contains("error")) {
+            commentOk_ = false;
+            commentNote_ = answer.value("say", std::string("The comment was not saved."));
+            commentEvent(app, "refused", json{{"say", commentNote_}});
+        } else {
+            commentOk_ = true;
+            lastSaved_ = answer.value("number", 0);
+            commentNote_ = "Saved as comment " + std::to_string(lastSaved_) + " in the feedback folder" +
+                           (answer.contains("picture") && answer["picture"].is_string() ? ", with a picture." : ", without a picture.");
+            textBuf_[0] = 0;
+            atMost_ = false;
+            commentFocus_ = true;
+            commentEvent(app, "saved", json{{"say", answer.value("say", std::string())}, {"file", answer.value("file", std::string())},
+                                            {"picture", answer.contains("picture") ? answer["picture"] : json()}});
+        }
+        again(app);
+    }
+
+    void drawCommentPill(App& app) {
+        testing_ = app.opt.test.count("panels.comment_out") > 0;     // the card's places, for scripted tests only
+        float x0 = commentX_, y0 = px(10), h = px(28), w = commentW_;
+        if (!begin("##comment-pill", x0, y0, w, h)) { ImGui::End(); return; }
+        ImDrawList* dl = ImGui::GetWindowDrawList();
+        Hit r = hit("##comment", x0, y0, w, h);
+        card(dl, ImVec2(x0, y0), ImVec2(x0 + w, y0 + h), h / 2, r.hovered ? rgba(255, 255, 255, .97f) : PANEL);
+        ImU32 col = commentOpen_ ? ACCENT : (r.hovered ? TEXT : DIM);
+        float ix = x0 + px(commentIcons_ ? 8.f : 9.f);
+        icon(dl, "i-comment", ix, y0 + h / 2 - px(7), px(14), col);
+        if (!commentIcons_) textMid(dl, 0, 12, ix + px(14 + 5), y0 + h / 2, col, "Comment");
+        if (r.hovered) tip("Comment: write what you found. It is saved in the feedback folder with a picture of the window; nothing is sent  ( C )");
+        if (r.clicked) { if (commentOpen_) closeComment(app); else openComment(app, false); }
+        if (testing_) app.report["comment"]["rects"]["pill"] = {x0 + w / 2, y0 + h / 2};
+        ImGui::End();
+    }
+
+    void drawComment(App& app) {
+        if (pending_) commentReplied(app);
+        if (!commentOpen_) return;
+        ImGuiIO& io = ImGui::GetIO();
+        io.WantCaptureKeyboard = true;                        // the keys are the card's while it is open (main.cpp asks this)
+        // the picture the comment tool asks for is taken from this frame: the card is drawn see-through, still there for
+        // ImGui (so the box keeps the keyboard) but not in the pixels
+        float ca = app.pictureJobs.empty() ? 1.f : 0.f;
+        // where it goes: under the Comment pill, right-aligned with it, clear of the parts bar when there is room; in
+        // a small window the box shrinks, then the line under the title goes, then the card moves up, so Save and
+        // Cancel always stay on screen (down to 640 x 400)
+        float x1 = std::min(commentX_ + commentW_, W_ - px(8)), pad = px(14);
+        float w = std::min(px(340), x1 - px(8));
+        if (partsRight_ > 0 && x1 - w < partsRight_ + px(8) && x1 - (partsRight_ + px(8)) >= px(260)) w = x1 - (partsRight_ + px(8));
+        float x0 = x1 - w, tw = w - 2 * pad;
+        std::string note = commentNote_;
+        if (atMost_ && !commentOk_ && note.rfind("Saving", 0) != 0)
+            note = "That is the most one comment holds: 4,000 characters. Save this one, then write the rest in a new comment.";
+        std::string sub = "What did you do, and what did you see? It is saved on this computer, with a picture of the window. Nothing is sent.";
+        float subH = tsize(0, 11.5f, sub, tw).y, nameH = px(30);
+        float noteH = note.empty() ? 0 : tsize(0, 11.5f, note, tw).y + px(commentOk_ ? 22.f : 6.f);
+        float top = px(10 + 28 + 6), bottom = H_ - px(6);
+        auto heightWith = [&](float box, bool withSub) {
+            return pad + px(18) + px(4) + (withSub ? subH + px(10) : 0.f) + box + px(10) + px(16) + nameH + px(10) + noteH + px(30) + pad;
+        };
+        bool withSub = true;
+        float boxH = px(100);
+        if (heightWith(boxH, true) > bottom - top) boxH = std::max(px(44), px(100) - (heightWith(px(100), true) - (bottom - top)));
+        if (heightWith(boxH, true) > bottom - top) withSub = false;
+        if (!withSub) boxH = std::clamp(px(100) - (heightWith(px(100), false) - (bottom - top)), px(36), px(100));
+        float h = heightWith(boxH, withSub);
+        float y0 = std::max(px(4), std::min(top, bottom - h));
+        ImGui::SetNextWindowPos(ImVec2(x0, y0));
+        ImGui::SetNextWindowSize(ImVec2(w, h));
+        if (commentFocus_) ImGui::SetNextWindowFocus();
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0);
+        ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0, 0));
+        bool shown = ImGui::Begin("##comment-card", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoSavedSettings |
+                                                                  ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoScrollWithMouse);
+        ImGui::PopStyleVar(3);
+        if (!shown) { ImGui::End(); return; }
+        ImDrawList* dl = ImGui::GetWindowDrawList();
+        if (ca > 0) card(dl, ImVec2(x0, y0), ImVec2(x0 + w, y0 + h), px(12), PANEL_SOLID);
+        float x = x0 + pad, y = y0 + pad;
+        textTop(dl, 1, 13, x, y, fade(TEXT, ca), "Comment");
+        y += px(18 + 4);
+        if (withSub) {
+            textTop(dl, 0, 11.5f, x, y, fade(DIM, ca), sub, tw);
+            y += subH + px(10);
+        }
+
+        // the two boxes, in the browser's input look: white, a thin line, round corners
+        ImGui::PushStyleVar(ImGuiStyleVar_Alpha, ca);
+        ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, px(8));
+        ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, std::max(1.f, s_));
+        ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(px(8), px(6)));
+        ImGui::PushStyleColor(ImGuiCol_FrameBg, WHITE);
+        ImGui::PushStyleColor(ImGuiCol_FrameBgHovered, WHITE);
+        ImGui::PushStyleColor(ImGuiCol_FrameBgActive, WHITE);
+        ImGui::PushStyleColor(ImGuiCol_Border, LINE_STRONG);
+        ImGui::PushStyleColor(ImGuiCol_Text, TEXT);
+        ImGui::PushStyleColor(ImGuiCol_TextSelectedBg, ACCENT_SOFT);
+        ImGui::PushFont(reg_, 13.0f);
+        if (commentDropChars_) { io.InputQueueCharacters.resize(0); commentDropChars_ = false; }
+        std::string before = textBuf_;                        // Esc in a box may put the words back as they were: keep them
+        ImGui::SetCursorScreenPos(ImVec2(x, y));
+        if (commentFocus_) { ImGui::SetKeyboardFocusHere(); commentFocus_ = false; }
+        bool sending = pending_ != nullptr;
+        ImGui::InputTextMultiline("##comment-text", textBuf_, sizeof textBuf_, ImVec2(tw, boxH),
+                                  (sending ? ImGuiInputTextFlags_ReadOnly : 0) | ImGuiInputTextFlags_CallbackEdit, &Panels::limitChars, this);
+        bool ctrlEnter = ImGui::IsItemDeactivated() && io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_Enter, false);
+        if (textBuf_[0] && commentOk_ && std::string(textBuf_) != before) { commentNote_.clear(); commentOk_ = false; }
+        if (testing_) app.report["comment"]["rects"]["box"] = {x + tw / 2, y + boxH / 2};
+        if (!textBuf_[0]) {                                   // a faint hint in the empty box
+            ImGui::GetWindowDrawList()->AddText(font(0), 13 * s_, ImVec2(x + px(9), y + px(6)), fade(FAINT, ca),
+                                                "For example: the cut jumped when I dragged its arrow.");
+        }
+        y += boxH + px(10);
+        ImGui::PopFont();
+        textTop(dl, 0, 11.5f, x, y, fade(DIM, ca), "Your name (optional, remembered)");
+        y += px(16);
+        ImGui::PushFont(reg_, 13.0f);
+        ImGui::SetCursorScreenPos(ImVec2(x, y));
+        ImGui::SetNextItemWidth(tw);
+        ImGui::InputText("##comment-name", nameBuf_, sizeof nameBuf_, sending ? ImGuiInputTextFlags_ReadOnly : 0);
+        ctrlEnter = ctrlEnter || (ImGui::IsItemDeactivated() && io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_Enter, false));
+        if (testing_) app.report["comment"]["rects"]["name"] = {x + tw / 2, y + nameH / 2};
+        ImGui::PopFont();
+        ImGui::PopStyleColor(6);
+        ImGui::PopStyleVar(4);
+        y += nameH + px(10);
+
+        if (!note.empty()) {
+            ImU32 col = commentOk_ ? WAY_TEXT : (note.rfind("Saving", 0) == 0 ? DIM : NONE);
+            textTop(dl, commentOk_ ? 1 : 0, 11.5f, x, y, fade(col, ca), note, tw);
+            y += tsize(0, 11.5f, note, tw).y + px(4);
+            if (commentOk_) {                                 // a link that opens the folder in Explorer
+                std::string link = "Open the feedback folder";
+                ImVec2 ls = tsize(0, 11.5f, link);
+                Hit r = hit("##comment-folder", x, y, ls.x, ls.y + px(2));
+                ImU32 lc = fade(r.hovered ? TEXT : ACCENT, ca);
+                textTop(dl, 0, 11.5f, x, y, lc, link);
+                dl->AddLine(ImVec2(x, y + ls.y), ImVec2(x + ls.x, y + ls.y), lc, std::max(1.f, s_));
+                if (testing_) app.report["comment"]["rects"]["link"] = {x + ls.x / 2, y + ls.y / 2};
+                if (r.hovered) tip(feedbackFolder(app).empty() ? "The feedback folder, beside the prometheus folder" : "Opens the feedback folder beside the prometheus folder");
+                if (r.clicked) {
+                    std::string f = feedbackFolder(app);
+                    auto t = app.opt.test.find("panels.no_explorer");
+                    bool open = !(t != app.opt.test.end() && t->second != "0");
+                    if (open && !f.empty()) ShellExecuteW(nullptr, L"open", wide(f).c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+                    commentEvent(app, open ? "folder opened" : "folder link clicked (not opened: test)");
+                }
+                y += px(18);
+            }
+            y += px(2);
+        }
+
+        // Cancel and Save, right-aligned
+        float bh = px(28), sw = tsize(1, 12, "Save").x + px(28), cw = tsize(1, 12, commentOk_ ? "Close" : "Cancel").x + px(24);
+        float by = y0 + h - pad - bh, sx = x0 + w - pad - sw, cx = sx - px(8) - cw;
+        if (x + tsize(0, 11.f, "Ctrl+Enter saves, Esc closes").x < cx - px(8))
+            textMid(dl, 0, 11.f, x, by + bh / 2, fade(FAINT, ca), "Ctrl+Enter saves, Esc closes");
+        Hit cr = hit("##comment-cancel", cx, by, cw, bh);
+        dl->AddRectFilled(ImVec2(cx, by), ImVec2(cx + cw, by + bh), fade(cr.hovered ? rgba(22, 32, 46, .08f) : rgba(22, 32, 46, .04f), ca), px(9));
+        textMid(dl, 1, 12, cx + px(12), by + bh / 2, fade(cr.hovered ? TEXT : DIM, ca), commentOk_ ? "Close" : "Cancel");
+        Hit sr = hit("##comment-save", sx, by, sw, bh);
+        bool can = !sending;
+        dl->AddRectFilled(ImVec2(sx, by), ImVec2(sx + sw, by + bh), fade(can ? (sr.hovered ? hex(0x1f57e6) : ACCENT) : rgba(47, 107, 255, .45f), ca), px(9));
+        textMid(dl, 1, 12, sx + px(14), by + bh / 2, fade(WHITE, ca), "Save");
+        if (testing_) app.report["comment"]["rects"]["save"] = {sx + sw / 2, by + bh / 2};
+        if (testing_) app.report["comment"]["rects"]["card"] = {x0, y0, x0 + w, y0 + h};
+        if (testing_) app.report["comment"]["rects"]["cancel"] = {cx + cw / 2, by + bh / 2};
+        ImGui::End();
+        if (cardShownEvent_) { cardShownEvent_ = false; commentEvent(app, "card shown"); }
+
+        if ((sr.clicked || ctrlEnter) && can) saveComment(app);
+        else if (cr.clicked || ImGui::IsKeyPressed(ImGuiKey_Escape, false)) {
+            if (ImGui::IsKeyPressed(ImGuiKey_Escape, false)) snprintf(textBuf_, sizeof textBuf_, "%s", before.c_str());
+            closeComment(app);
+        }
+    }
+
     // ---------------------------------------------------------------- the rest of the module's own state
-    std::string hov_, lastHighlighted_, litName_, titleFile_, settingsFile_;
+    std::string hov_, lastHighlighted_, litName_, titleFile_, settingsFile_, version_;
+    std::string askedSession_, servedSession_, servedName_;
+    std::shared_ptr<FileNameReply> nameAsked_;
+    void updateTitle(App& app) {
+        State& S = app.state;
+        if (nameAsked_) {
+            std::lock_guard<std::mutex> l(nameAsked_->m);
+            if (nameAsked_->done) { servedSession_ = nameAsked_->session; servedName_ = nameAsked_->name; }
+        }
+        if (nameAsked_ && servedSession_ == nameAsked_->session) nameAsked_.reset();
+        std::string f = S.stepFile;
+        size_t k = f.find_last_of("\\/");
+        if (k != std::string::npos) f = f.substr(k + 1);
+        if (f.empty() && servedSession_ == S.session) f = servedName_;
+        std::string name = version_.empty() ? std::string("Prometheus") : version_;
+        std::string title = f.empty() ? name : f + " \xC2\xB7 " + name;
+        if (title == titleFile_) return;
+        titleFile_ = title;
+        SetWindowTextW(app.hwnd, wide(title).c_str());
+        app.report["title"] = title;
+    }
     occ::handle<AIS_InteractiveObject> lit_;
     json saved_;
     bool allPartsFlag_ = false;
