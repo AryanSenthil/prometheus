@@ -1,6 +1,6 @@
 """Prometheus: the one long-running program.
 
-    python -B prometheus/app.py --port 8765 [--home <folder>] [--feedback <folder>]
+    python -B prometheus/app.py --port 8765 [--home <folder>] [--feedback <folder>] [--budget s] [--ceiling s]
 
 Listens on 127.0.0.1 only. Holds the session (the file, its parts, the list of decisions, the latest build of each
 part), keeps the engine imported so builds stay fast, serves the window from prometheus/window/, and answers tool
@@ -2538,11 +2538,14 @@ def make_handler(tools, bridge, port):
 
 
 def main(argv):
-    options = dict(port='8765', home=str(HERE / 'sessions'), engine='prometheus.engine', feedback=str(FEEDBACK))
-    for flag in ('--port', '--home', '--engine', '--feedback'):
+    global BUDGET, CEILING
+    options = dict(port='8765', home=str(HERE / 'sessions'), engine='prometheus.engine', feedback=str(FEEDBACK),
+                   budget=str(BUDGET), ceiling=str(CEILING))
+    for flag in ('--port', '--home', '--engine', '--feedback', '--budget', '--ceiling'):
         if flag in argv:
             options[flag[2:]] = argv[argv.index(flag) + 1]
     port = int(options['port'])
+    BUDGET, CEILING = float(options['budget']), float(options['ceiling'])     # for tests; the defaults are the app's
     engine = Engine(options['engine'])
     bridge = Bridge()
     tools = Tools(engine, options['home'], bridge, options['feedback'])
