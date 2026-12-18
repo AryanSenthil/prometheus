@@ -9,26 +9,24 @@ looking and pointing.
 
 ## Start it
 
-**On the owner's computer:** double-click `prometheus\native\start-prometheus.bat`. One window opens. Then tell
-Claude what to open.
+You need a Windows PC (64-bit Windows 10 or 11) with Claude Code. Nothing else: no compiler, no Python.
 
-**On another computer** (not tried yet on a second one, so expect a comment or two here):
+1. Clone this repository and open its folder in Claude Code.
+2. Say: **"set this up, then open my STEP file"**, and give the file's path. Claude reads `CLAUDE.md`, checks what
+   is there (`./setup.bat -Check`), tells you what it would fetch (the ready-built app: one zip of about 120 MB,
+   checked against its SHA-256) and runs `./setup.bat` when you agree. Then it starts the window (`./run start`)
+   and opens your file.
+3. Restart Claude Code in the folder once, so the `prometheus` tools show in its list. Until then Claude calls them
+   through `./run`, which does the same.
 
-1. Python 3.12, then the packages:
+By hand, in PowerShell: `./setup.bat`, then `./run start`. In Git Bash: `./setup.sh`, then `./run start`. If no
+download address is published yet, setup says so: ask for the zip and run
+`./setup.bat -Zip 'C:\where\it\is\Prometheus-beta-v1.2.zip'` in PowerShell, or
+`./setup.sh -Zip 'C:\where\it\is\Prometheus-beta-v1.2.zip'` in Git Bash. To build it from source instead (a compiler
+and libraries, about 10 GB and an hour), `./setup.bat -FromSource -WhatIf` (Git Bash: `./setup.sh -FromSource
+-WhatIf`) shows the plan first.
 
-       python -m venv .venv
-       .venv\Scripts\pip install -r prometheus\requirements.txt
-
-2. The browser version needs nothing else:
-
-       .venv\Scripts\python -B prometheus\app.py --port 8765
-
-   and open `http://127.0.0.1:8765/`.
-3. The native window (`Prometheus.exe`) has to be built first. What it needs is listed in
-   `prometheus\native\README.md` under "What you need to build it". Then run `prometheus\native\build.bat` and
-   `prometheus\native\start-prometheus.bat`.
-4. To let Claude Code drive it, copy `prometheus\mcp.example.json` to `.mcp.json` in the repository folder and put
-   your own paths in it.
+**On the owner's computer:** double-click `prometheus\native\start-prometheus.bat`, as before.
 
 Keep **one window** on the app at a time. The tools talk to the window that asked last, so the browser page open
 beside the native window takes the tools away from it.
