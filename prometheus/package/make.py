@@ -40,7 +40,8 @@ BUILD = SRC / 'native' / 'build'
 
 SERVER_FILES = ['__init__.py', 'app.py', 'mcp.py', 'tool.py', 'TOOLS.md', 'VERSION']
 SERVER_DIRS = ['engine', 'window', 'demo']
-SERVER_SKIP = ['__pycache__', '*.pyc', 'app-runs', 'app-choices', 'sessions', '*.log', 'make_*.py', 'build.cmd', 'steps.md', 'cache']
+SERVER_SKIP = ['__pycache__', '*.pyc', 'app-runs', 'app-choices', 'sessions', '*.log', 'make_*.py', 'build.cmd', 'steps.md', 'cache',
+               'out', 'scratch', 'home']        # working folders git ignores; a checkout that was used has them
 PACKAGE_FILES = ['launch.py', 'feedback.py']
 # the engine borrows the judge's solid tools from the repository's swarm\judge (manifold3d sweeps and thickness)
 REPO_FILES = ['swarm/judge/solids.py', 'swarm/judge/strict.py']
@@ -491,7 +492,20 @@ def main(argv):
     if known.is_file():
         record = json.loads(known.read_text(encoding='utf-8'))
         record.update(name=NAME, zip=target.name, bytes=len(data), sha256=release['sha256'])
+        # The zip also goes into the checkout itself, cut into pieces small enough for GitHub (40 MB each), so a
+        # clone carries the ready-built app and setup has nothing to download: package\download\<zip>.001, .002, ...
+        pieces = SRC / 'package' / 'download'
+        pieces.mkdir(exist_ok=True)
+        for old in pieces.glob('*.zip.[0-9][0-9][0-9]'):
+            old.unlink()
+        size, names = 40 * 1024 * 1024, []
+        for start in range(0, len(data), size):
+            piece = pieces / f'{target.name}.{len(names) + 1:03d}'
+            piece.write_bytes(data[start:start + size])
+            names.append(piece.name)
+        record['pieces'] = names
         known.write_text(json.dumps(record, indent=2) + '\n', encoding='utf-8')
+        say(f'Pieces: {len(names)} in {pieces}, for the checkout.')
     say(f'Zip:    {target}, {size_mb(target):.0f} MB, sha256 {release["sha256"]} ({DIST / 'release.json'}).')
 
 

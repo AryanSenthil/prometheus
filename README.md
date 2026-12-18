@@ -12,15 +12,16 @@ decision does. You talk to Claude, Claude drives the app, and the mouse is for l
 On a 64-bit Windows 10 or 11 PC with Claude Code, open Claude Code in any folder and paste this:
 
 ```text
-Clone https://github.com/AryanSenthil/prometheus into this folder (update it if it is already here), read the CLAUDE.md inside it and follow it: check the setup and, if the app is missing, run setup. I agree to the one 120 MB download it needs. Then start the Prometheus window, tell me in two sentences what I am looking at, and ask me for the path of my STEP file and which way the part pulls.
+Clone https://github.com/AryanSenthil/prometheus into this folder (update it if it is already here), read the CLAUDE.md inside it and follow it: check the setup and run setup if the app is not set up yet. Then start the Prometheus window, tell me in two sentences what I am looking at, and ask me for the path of my STEP file and which way the part pulls.
 ```
 
 What Claude then does:
 
-1. Clones this repository and reads [CLAUDE.md](CLAUDE.md), the instructions written for it.
+1. Clones this repository (about 135 MB) and reads [CLAUDE.md](CLAUDE.md), the instructions written for it.
 2. Checks what the PC has. The check changes nothing.
-3. Fetches the ready-built app: one zip of about 120 MB from this repository's releases, checked against its
-   SHA-256 and unpacked inside the folder. No compiler, no Python, no administrator rights.
+3. Sets up the ready-built app, which came with the clone in three pieces: joins them, checks them against their
+   SHA-256 and unpacks them inside the folder. Nothing more is downloaded. No compiler, no Python, no administrator
+   rights.
 4. Starts the window with a nine-part demo, then asks for your own STEP file and its pull.
 
 Claude never chooses a pull, a slider, a lifter or a pin for you. It says what is caught and what would free it, and
@@ -40,12 +41,11 @@ What to try, and the list the comments go into, are in [TESTING.md](TESTING.md).
 
 ## Without Claude Code, or by hand
 
-- **Just look at it:** download `Prometheus-beta-v1.2.zip` from the
-  [beta-v1.2 release](https://github.com/AryanSenthil/prometheus/releases/tag/beta-v1.2), unzip it and double-click
-  `Start Prometheus.bat`. Windows may warn that it does not know the publisher, because the app is not signed.
-  Without an agent you can turn the demo, play the timeline, cut sections and read the issues, but not open your own
-  part: opening a file and setting a pull are done by an agent.
-- **In a clone, by hand:** `./setup.bat` in PowerShell (`./setup.sh` in Git Bash), then `./run start`.
+- **In a clone, by hand:** `./setup.bat` in PowerShell (`./setup.sh` in Git Bash), then `./run start`. Without an
+  agent you can turn the demo, play the timeline, cut sections and read the issues, but not open your own part:
+  opening a file and setting a pull are done by an agent.
+- **If you were handed the zip by itself:** unzip it and double-click `Start Prometheus.bat`. Windows may warn that
+  it does not know the publisher, because the app is not signed.
 - **Build it yourself:** `./setup.bat -FromSource -WhatIf` shows what that would install (a compiler and libraries,
   roughly 10 GB and an hour; this route has not been run end to end) before anything happens.
 

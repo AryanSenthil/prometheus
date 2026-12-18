@@ -11,20 +11,20 @@ looking and pointing.
 
 You need a Windows PC (64-bit Windows 10 or 11) with Claude Code. Nothing else: no compiler, no Python.
 
+The short way: paste the one line from `README.md` into Claude Code, in any folder. The same in steps:
+
 1. Clone this repository and open its folder in Claude Code.
 2. Say: **"set this up, then open my STEP file"**, and give the file's path. Claude reads `CLAUDE.md`, checks what
-   is there (`./setup.bat -Check`), tells you what it would fetch (the ready-built app: one zip of about 120 MB,
-   checked against its SHA-256) and runs `./setup.bat` when you agree. Then it starts the window (`./run start`)
-   and opens your file.
+   is there (`./setup.bat -Check`) and runs `./setup.bat`. The ready-built app came with the clone, so setup
+   downloads nothing: it joins the pieces, checks them against their SHA-256 and unpacks them (about 20 seconds).
+   Then Claude starts the window (`./run start`) and opens your file.
 3. Restart Claude Code in the folder once, so the `prometheus` tools show in its list. Until then Claude calls them
    through `./run`, which does the same.
 
-By hand, in PowerShell: `./setup.bat`, then `./run start`. In Git Bash: `./setup.sh`, then `./run start`. If no
-download address is published yet, setup says so: ask for the zip and run
-`./setup.bat -Zip 'C:\where\it\is\Prometheus-beta-v1.2.zip'` in PowerShell, or
-`./setup.sh -Zip 'C:\where\it\is\Prometheus-beta-v1.2.zip'` in Git Bash. To build it from source instead (a compiler
-and libraries, about 10 GB and an hour), `./setup.bat -FromSource -WhatIf` (Git Bash: `./setup.sh -FromSource
--WhatIf`) shows the plan first.
+By hand, in PowerShell: `./setup.bat`, then `./run start`. In Git Bash: `./setup.sh`, then `./run start`. If you
+were handed the zip by itself instead of the repository, unzip it and double-click `Start Prometheus.bat`. To build
+it from source instead (a compiler and libraries, roughly 10 GB and an hour; this route has not been run end to
+end), `./setup.bat -FromSource -WhatIf` (Git Bash: `./setup.sh -FromSource -WhatIf`) shows the plan first.
 
 **On the owner's computer:** double-click `prometheus\native\start-prometheus.bat`, as before.
 

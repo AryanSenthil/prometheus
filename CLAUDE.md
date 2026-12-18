@@ -11,17 +11,18 @@ Setup has one line per shell; copy the one for the shell you are in:
 | to | PowerShell | Git Bash |
 |---|---|---|
 | check (changes nothing) | `./setup.bat -Check` | `./setup.sh -Check` |
-| get the ready-built app | `./setup.bat` | `./setup.sh` |
+| set up the ready-built app | `./setup.bat` | `./setup.sh` |
 | from a zip the person has | `./setup.bat -Zip 'C:\path\to\Prometheus-beta-v1.2.zip'` | `./setup.sh -Zip 'C:\path\to\Prometheus-beta-v1.2.zip'` |
 | show the build-from-source plan | `./setup.bat -FromSource -WhatIf` | `./setup.sh -FromSource -WhatIf` |
 | build from source, after a yes | `./setup.bat -FromSource -Yes` | `./setup.sh -FromSource -Yes` |
 
-The check ends with "Ready." (exit 0) or with what to run. If something is missing, tell the person what setup will
-fetch and how big, and run it only when they agree. The ready-built app is one zip of about 120 MB, its SHA-256
-checked, unpacked into `runtime\`: no compiler and no administrator rights. If setup says no download address is
-published yet, ask the person for the zip. Building from source installs Python, Git, the Visual Studio Build Tools
-and about 1 GB of libraries (roughly 10 GB of disk and an hour): show the person the `-WhatIf` plan and Microsoft's
-licence note first. Setup ends with "Ready." after proving itself (it opens the demo with no window); running it
+The check ends with "Ready." (exit 0) or with what to run. The ready-built app comes with the clone, in pieces under
+`prometheus\package\download\`: setup joins them, checks the SHA-256 and unpacks them into `runtime\` (about 400 MB
+on disk). It downloads nothing and needs no compiler and no administrator rights, so when the check says not ready,
+run setup and tell the person what it did. If setup says the app did not come with this folder, ask the person for
+the zip. Building from source is another matter: it installs Python, Git, the Visual Studio Build Tools and about
+1 GB of libraries (roughly 10 GB of disk and an hour). Show the person the `-WhatIf` plan and Microsoft's licence
+note first, and go on only when they agree. Setup ends with "Ready." after proving itself (it opens the demo with no window); running it
 again changes nothing.
 
 ## The window

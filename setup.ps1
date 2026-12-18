@@ -352,6 +352,7 @@ function Next-Words($state) {
     if ($state.appOk) { return "Not ready. Run $Me to connect Claude Code to the app; it fetches nothing." }
     $size = ''
     if ($Release -and $Release.bytes) { $size = " ($(Size-Words $Release.bytes))" }
+    if (Test-Pieces) { return "Not ready. Run $Me to set up the ready-built $AppName that came with this folder$size; nothing is downloaded and no compiler is needed." }
     return "Not ready. Run $Me to get the ready-built $AppName$size; no compiler is needed."
 }
 
@@ -489,6 +490,36 @@ function Find-Zip {
         }
     }
     return ''
+}
+
+function Test-Pieces {
+    # True when every piece of the zip named in prometheus\package\release.json is in prometheus\package\download\.
+    if (-not $Release -or -not $Release.pieces) { return $false }
+    $from = Join-Path $Root 'prometheus\package\download'
+    foreach ($n in @($Release.pieces)) {
+        if (-not (Test-Path -LiteralPath (Join-Path $from ([string]$n)))) { return $false }
+    }
+    return $true
+}
+
+function Join-Pieces {
+    # The ready-built app comes with the folder, cut into pieces small enough for GitHub. Joins them into
+    # runtime\download\<zip>, which is then checked and unpacked like any zip. Returns its path, or '' with no pieces.
+    if (-not (Test-Pieces)) { return '' }
+    $from = Join-Path $Root 'prometheus\package\download'
+    $names = @($Release.pieces | ForEach-Object { [string]$_ })
+    $dir = Join-Path $Root 'runtime\download'
+    New-Item -ItemType Directory -Force -Path $dir | Out-Null
+    $target = Join-Path $dir ([string]$Release.zip)
+    Say "Joining the $($names.Count) pieces of $AppName that came with this folder ($(Size-Words $Release.bytes)). Nothing is downloaded."
+    $out = New-Object IO.FileStream ($target, [IO.FileMode]::Create, [IO.FileAccess]::Write)
+    try {
+        foreach ($n in $names) {
+            $in = [IO.File]::OpenRead((Join-Path $from $n))
+            try { $in.CopyTo($out, 1048576) } finally { $in.Close() }
+        }
+    } finally { $out.Close() }
+    return $target
 }
 
 function Get-Download {
@@ -772,17 +803,29 @@ function Main {
     if (-not $state.appOk) {
         $file = Find-Zip
         $ours = $false
+        $joined = $false
+        if (-not $file) {
+            $file = Join-Pieces
+            $ours = [bool]$file
+            $joined = [bool]$file
+        }
         if (-not $file) {
             $file = Get-Download
             $ours = [bool]$file
         }
         if (-not $file) {
-            Say "No download address for $AppName is published yet, and no zip was given."
+            Say "The ready-built $AppName did not come with this folder, no download address is published, and no zip was given."
             Say "Ask the person who shared Prometheus for $($Release.zip) ($(Size-Words $Release.bytes)) and run: $Me -Zip <where the zip is>"
             Say "Or build it on this PC instead (installs a compiler and libraries, about 10 GB): $Me -FromSource"
             return 1
         }
         Install-Zip $file $ours
+        if ($joined) {
+            # the pieces stay in the checkout, so the joined copy is not needed once it is unpacked
+            Remove-Item -LiteralPath $file -Force -ErrorAction SilentlyContinue
+            $dl = Split-Path -Parent $file
+            if ((Test-Path -LiteralPath $dl) -and -not (Get-ChildItem -LiteralPath $dl -Force)) { Remove-Item -LiteralPath $dl -Force -ErrorAction SilentlyContinue }
+        }
         $app = Find-App
         if (-not $app) { Say 'The app is still not complete after unpacking.'; return 1 }
     }

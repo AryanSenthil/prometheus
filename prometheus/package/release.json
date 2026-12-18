@@ -1,7 +1,12 @@
 {
   "name": "Prometheus beta v1.2",
   "zip": "Prometheus-beta-v1.2.zip",
-  "bytes": 119829155,
-  "sha256": "eef4c978afb7fa2bdf07ec32c8987363d27951e6c564ddedfd0cb16de7efc520",
-  "url": "https://github.com/AryanSenthil/prometheus/releases/download/beta-v1.2/Prometheus-beta-v1.2.zip"
+  "bytes": 119829616,
+  "sha256": "e03af6abfc4cfaf518cfa1978f4a6e5db5cd8b1c8335177b6912d5d8d98b01a5",
+  "url": "",
+  "pieces": [
+    "Prometheus-beta-v1.2.zip.001",
+    "Prometheus-beta-v1.2.zip.002",
+    "Prometheus-beta-v1.2.zip.003"
+  ]
 }
