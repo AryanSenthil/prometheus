@@ -1,7 +1,14 @@
 # Prometheus
 
-> **The rebuild is in `prometheus/`.** It is a native Windows app (`Prometheus.exe`) over a Python tool server that
-> Claude drives. To try it and leave comments, read [TESTING.md](TESTING.md). Where it stands and what comes next is in
+> **Try it with Claude Code (Windows).** Clone this repository, open the folder in Claude Code and say *"set this up,
+> then open my STEP file"* with its path. Claude reads [CLAUDE.md](CLAUDE.md), checks what this PC has
+> (`./setup.bat -Check`), gets the ready-built app if it is missing (one zip of about 120 MB, checked; no compiler
+> needed) and then drives the app for you. By hand: `./setup.bat` (Git Bash: `./setup.sh`), then `./run start`. To
+> build it yourself instead: `./setup.bat -FromSource -WhatIf` (Git Bash: `./setup.sh -FromSource -WhatIf`) shows
+> the plan first.
+>
+> The rebuild is in `prometheus/`: a native Windows app (`Prometheus.exe`) over a Python tool server that Claude
+> drives. To try it and leave comments, read [TESTING.md](TESTING.md). Where it stands and what comes next is in
 > [prometheus/native/NEXT.md](prometheus/native/NEXT.md). The rest of this page describes the small starting point it
 > grew from.
 

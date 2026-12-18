@@ -1,11 +1,14 @@
 # Sharing the app: rules both jobs follow
 
 The owner wants to give Prometheus to other people and get their comments back. The people who receive it have a
-Windows PC and nothing else: no compiler, no Python, no git. Some have Claude Code, some do not. Two jobs build what
+Windows PC with Claude Code and little else: often no compiler and no Python. The build is called
+"Prometheus beta v1.2"; the name lives in `prometheus/VERSION`. Two jobs build what
 that needs, each in its own folder:
 
 - **package**: a folder that runs by double-click on a PC with nothing installed, and a zip of it.
 - **comment**: a Comment button in the app and a `comment` tool, which save a note and a picture to send back.
+- **setup** (added later): `setup.ps1` and `CLAUDE.md`, so a tester's Claude checks what is there, sets up what is
+  missing and opens the STEP file it is told about. See `share-setup.md`.
 
 Read first: `TESTING.md`, `prometheus/native/NEXT.md`, `prometheus/native/README.md`, `prometheus/TOOLS.md`.
 
@@ -14,8 +17,8 @@ Read first: `TESTING.md`, `prometheus/native/NEXT.md`, `prometheus/native/README
 - **The shared folder** has the repository's own shape, so the exe finds the tool server as it does today:
 
       Prometheus\
-        Start Prometheus.bat   Open the box.bat   Open the end cap.bat   Send feedback.bat   Connect Claude.bat
-        READ ME FIRST.txt      LICENSES.txt       licenses\
+        Start Prometheus.bat   Open the box.bat   Open the end cap.bat   Send feedback.bat
+        READ ME FIRST.txt      CLAUDE.md          LICENSES.txt       licenses\
         prometheus\            the tool server, engine, window files, demo parts and sessions
         prometheus\native\build\Prometheus.exe and its DLLs
         python\                a Python that needs no install, with the packages

@@ -1,0 +1,65 @@
+#!/bin/sh
+# Prometheus from Git Bash: the same command as run.cmd, which PowerShell and cmd run for ./run.
+# (A .cmd file cannot take a quoted path from Git Bash when this folder's path has a space, so this one runs Python itself.)
+#   ./run start [port] [none]        start the window; it opens the nine-part demo unless "none"
+#   ./run TOOL [value] [name=value]  call one tool, for example:  ./run open_file 'C:\My parts\lid.step'
+#   ./run tools                      list the tools
+#   ./run feedback                   put the saved comments in one zip, ready to send
+#   ./run where                      say which copy of the app this folder uses
+R=$(cd "$(dirname "$0")" && { pwd -W 2>/dev/null || pwd; })   # the Windows form (C:/...), which Python reads as it is
+EXE=prometheus/native/build/Prometheus.exe
+NAME=$(head -n 1 "$R/prometheus/VERSION" 2>/dev/null | tr -d '\r')
+A=
+PY=
+if [ -f "$R/python/python.exe" ] && [ -f "$R/$EXE" ]; then
+  A=$R; PY=$R/python/python.exe                      # the shared folder
+elif [ -f "$R/.venv/Scripts/python.exe" ] && [ -f "$R/$EXE" ]; then
+  A=$R; PY=$R/.venv/Scripts/python.exe               # a checkout built from source
+else
+  for D in "$R/runtime/$NAME" "$R"/runtime/*; do     # a checkout with the ready-built app in runtime\
+    if [ -f "$D/python/python.exe" ] && [ -f "$D/$EXE" ]; then A=$D; PY=$D/python/python.exe; break; fi
+  done
+fi
+
+usage() {
+  echo 'Prometheus, one command for the window and the tools:'
+  echo '  ./run start [port] [none]                 start the window (the nine-part demo opens unless "none")'
+  echo "  ./run open_file 'C:\\My parts\\lid.step'    call a tool; a first value without a name is its main argument"
+  echo '  ./run set_pull direction=+Z               name=value for the rest; directions as +Z, 0,0,1 or face'
+  echo '  ./run tools                               list the tools'
+  echo '  ./run feedback                            put the saved comments in one zip, ready to send'
+}
+
+case "$1" in
+  ''|help) usage; exit 0 ;;
+esac
+if [ -n "$A" ] && command -v cygpath >/dev/null 2>&1; then export PROMETHEUS_APP="$(cygpath -w "$A")"; fi
+if [ -z "$A" ]; then
+  echo 'Prometheus is not set up in this folder yet. Run ./setup.sh -Check to see what is missing, then ./setup.sh to set it up.'
+  exit 1
+fi
+case "$1" in
+  start)
+    PORT=$2; NONE=$3
+    if [ "$PORT" = none ]; then NONE=none; PORT=; fi
+    if [ ! -f "$A/prometheus/package/launch.py" ]; then
+      echo "This copy has no prometheus/package/launch.py to start the window with. Run setup again."; exit 1
+    fi
+    PROMETHEUS_NO_PAUSE=1 "$PY" -B "$A/prometheus/package/launch.py" demo "$PORT" "$NONE" || exit 1
+    # in a checkout, Claude Code reads the checkout's .mcp.json: give it the port the window uses, keeping its other servers
+    if [ "$A" != "$R" ] && [ -f "$A/.mcp.json" ]; then "$PY" -B "$R/prometheus/tool.py" --take-mcp "$A/.mcp.json"; fi
+    exit 0 ;;
+  feedback)
+    if [ ! -f "$A/prometheus/package/feedback.py" ]; then
+      echo "This copy has no feedback helper. The comments are in the folder feedback beside the prometheus folder in $A."; exit 1
+    fi
+    exec "$PY" -B "$A/prometheus/package/feedback.py" ;;
+  where)
+    if command -v cygpath >/dev/null 2>&1; then A=$(cygpath -w "$A"); PY=$(cygpath -w "$PY"); fi
+    echo "Prometheus app: $A"; echo "Python: $PY"; exit 0 ;;
+  tools)
+    PROMETHEUS_NO_START='./run start' exec "$PY" -B "$R/prometheus/tool.py" --list ;;
+  *)
+    # a tool call: the app must be running; the door does not start a second one
+    PROMETHEUS_NO_START='./run start' PROMETHEUS_ASCII=1 exec "$PY" -B "$R/prometheus/tool.py" "$@" ;;
+esac
