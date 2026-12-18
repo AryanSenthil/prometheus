@@ -5,8 +5,9 @@
     python -B prometheus/tool.py --list
 
 Prints the app's JSON answer. A picture's image data is left out of the print; the file path is in the answer.
-The port can also be set with the environment variable PROMETHEUS_PORT; else it is the one in the .mcp.json beside
-the prometheus folder (setup and the start command write it); else 8765.
+The port can also be set with the environment variable PROMETHEUS_PORT; else it is this copy's own, in the file
+.prometheus-port beside the prometheus folder (setup writes it; see ports.py); else the one in the .mcp.json there;
+else 8765. When another program holds the port, it says which one and what to do, and asks it nothing.
 
 The second form needs no JSON quoting in any shell: a first value without a name goes to the tool's main argument
 (open_file "C:\\My parts\\lid.step"), and name=value gives the others (direction=+Z, direction=0,0,1, step=2).
@@ -22,6 +23,8 @@ import urllib.request
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))      # ports.py beside this file, also under a Python whose ._pth leaves the script folder out
+import ports                       # noqa: E402
 
 
 def port_from(argv):
@@ -32,16 +35,12 @@ def port_from(argv):
         return int(port)
     if os.environ.get('PROMETHEUS_PORT'):
         return int(os.environ['PROMETHEUS_PORT'])
-    return port_in_mcp_json() or 8765
+    return ports.recorded(HERE.parent) or port_in_mcp_json() or 8765
 
 
 def port_in_mcp_json():
     """The port in the .mcp.json beside the prometheus folder, or None."""
-    try:
-        args = json.loads((HERE.parent / '.mcp.json').read_text(encoding='utf-8'))['mcpServers']['prometheus']['args']
-        return int(args[args.index('--port') + 1])
-    except (OSError, ValueError, KeyError, TypeError, IndexError):
-        return None
+    return ports.mcp_port(HERE.parent)
 
 
 AXES = {'x': [1, 0, 0], 'y': [0, 1, 0], 'z': [0, 0, 1]}
@@ -120,40 +119,10 @@ def ask(port, path, body=None, timeout=330):
 
 
 def listener_command_line(port):
-    """The command line of the process listening on 127.0.0.1:port (Windows), or None when it cannot be read."""
-    if os.name != 'nt':
-        return None
-    import ctypes
-    from ctypes import wintypes
+    """The command line of the process listening on the port (Windows), or None when it cannot be read."""
     try:
-        size = wintypes.DWORD(0)
-        iphlpapi = ctypes.windll.iphlpapi
-        iphlpapi.GetExtendedTcpTable(None, ctypes.byref(size), False, 2, 3, 0)    # AF_INET, TCP_TABLE_OWNER_PID_LISTENER
-        table = ctypes.create_string_buffer(size.value)
-        if iphlpapi.GetExtendedTcpTable(table, ctypes.byref(size), False, 2, 3, 0):
-            return None
-        count = ctypes.cast(table, ctypes.POINTER(wintypes.DWORD))[0]
-        rows = ctypes.cast(ctypes.addressof(table) + 4, ctypes.POINTER(wintypes.DWORD * 6))
-        pid = next((r[5] for r in (rows[i] for i in range(count))
-                    if ((r[2] & 0xFF) << 8 | (r[2] >> 8) & 0xFF) == port), None)
-        if pid is None:
-            return None
-        kernel32, ntdll = ctypes.windll.kernel32, ctypes.windll.ntdll
-        kernel32.OpenProcess.restype = wintypes.HANDLE
-        handle = kernel32.OpenProcess(0x1000, False, pid)                         # PROCESS_QUERY_LIMITED_INFORMATION
-        if not handle:
-            return None
-        try:
-            length = wintypes.ULONG(0)
-            ntdll.NtQueryInformationProcess(wintypes.HANDLE(handle), 60, None, 0, ctypes.byref(length))   # command line
-            buffer = ctypes.create_string_buffer(length.value or 4096)
-            if ntdll.NtQueryInformationProcess(wintypes.HANDLE(handle), 60, buffer, len(buffer), ctypes.byref(length)):
-                return None
-            chars = ctypes.cast(buffer, ctypes.POINTER(ctypes.c_ushort))[0] // 2
-            text_at = ctypes.cast(ctypes.addressof(buffer) + ctypes.sizeof(ctypes.c_void_p), ctypes.POINTER(ctypes.c_void_p))[0]
-            return ctypes.wstring_at(text_at, chars)
-        finally:
-            kernel32.CloseHandle(wintypes.HANDLE(handle))
+        pids = ports.listeners().get(port)
+        return ports.command_line(pids[0]) if pids else None
     except (OSError, AttributeError, ValueError):
         return None
 
@@ -173,13 +142,16 @@ def own_copy(port):
 
 
 def ensure_app(port):
-    """Make sure the app answers on the port. Start it, detached, if nothing does."""
-    try:
-        ask(port, '/tools', timeout=1.5)
+    """Make sure the app answers on the port. Start it, detached, if nothing does. When another program holds the
+    port, say which one and what to do, and stop: its answers are not the app's."""
+    found = ports.answers_tools(port, timeout=1.5)
+    if found == 'prometheus':
         own_copy(port)
         return
-    except (urllib.error.URLError, OSError, ValueError):
-        pass
+    if found == 'other' or ports.listeners().get(port):
+        kind, holder = ports.state(port, os.environ.get('PROMETHEUS_APP'))
+        if kind not in ('free', 'ours'):
+            raise SystemExit(ports.taken_words(port, kind, holder))
     if os.environ.get('PROMETHEUS_NO_START'):     # set by run.cmd: the window starts the app, not a tool call
         raise SystemExit(f'Prometheus is not running on port {port}. Start the window first: {os.environ["PROMETHEUS_NO_START"]}')
     log = HERE / 'sessions' / f'app-{port}.log'

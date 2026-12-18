@@ -2,6 +2,7 @@
 rem Prometheus: one command for the window and the tools, the same in a checkout and in the shared folder.
 rem PowerShell and cmd run this file for ./run; Git Bash runs the file "run" beside it, which does the same.
 rem   ./run start [port] [none]        start the window; it opens the nine-part demo unless "none"
+rem                                    (the port: this copy's own, in .prometheus-port, which setup writes)
 rem   ./run TOOL [value] [name=value]  call one tool, for example:  ./run open_file 'C:\My parts\lid.step'
 rem   ./run tools                      list the tools
 rem   ./run feedback                   put the saved comments in one zip, ready to send
@@ -56,21 +57,21 @@ set "PROMETHEUS_APP=%A%"
 exit /b %errorlevel%
 
 :start
+rem this checkout's own launch.py, with the app's Python: it uses this copy's port (.prometheus-port, written by
+rem setup), says which program holds it if one does, and writes this folder's .mcp.json
 set "PROMETHEUS_NO_PAUSE=1"
+set "PROMETHEUS_APP=%A%"
 set "PORT=%~2"
 set "NONE=%~3"
 if /i "%PORT%"=="none" set "NONE=none"
 if /i "%PORT%"=="none" set "PORT="
-if not exist "%A%\prometheus\package\launch.py" goto no_launcher
-"%PY%" -B "%A%\prometheus\package\launch.py" demo "%PORT%" "%NONE%"
+if not exist "%R%\prometheus\package\launch.py" goto no_launcher
+"%PY%" -B "%R%\prometheus\package\launch.py" demo "%PORT%" "%NONE%"
 if errorlevel 1 exit /b 1
-:start_done
-rem in a checkout, Claude Code reads the .mcp.json of the checkout: give it the port the window uses, keeping its other servers
-if /i not "%A%"=="%R%" if exist "%A%\.mcp.json" "%PY%" -B "%R%\prometheus\tool.py" --take-mcp "%A%\.mcp.json"
 exit /b 0
 
 :no_launcher
-echo This copy has no prometheus\package\launch.py to start the window with. Run setup again.
+echo This folder has no prometheus\package\launch.py to start the window with. Get the whole folder again.
 exit /b 1
 
 :feedback

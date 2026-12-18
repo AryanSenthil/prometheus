@@ -1,13 +1,17 @@
 """Door 1: MCP over standard input and output, for Claude Code. Forwards every call to the app, and starts the app
 if it is not running. See mcp.example.json for the entry to put in a .mcp.json.
 
-    python -B prometheus/mcp.py [--port 8765]
+    python -B prometheus/mcp.py [--port N]
+
+With no --port it uses this copy's port, in .prometheus-port beside the prometheus folder (see ports.py).
 """
 import json
 import sys
 import urllib.error
+from pathlib import Path
 
-from tool import ask, ensure_app, port_from
+sys.path.insert(0, str(Path(__file__).resolve().parent))      # this folder's tool.py, whichever Python runs this
+from tool import ask, ensure_app, port_from                    # noqa: E402
 
 
 def main(argv):

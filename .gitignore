@@ -7,8 +7,9 @@ engine/app-runs/
 engine/app-choices/
 dist/
 feedback/
-# written by setup and the start command, with paths of this PC; vcpkg, when setup -FromSource fetches it here; the window's sessions
+# written by setup and the start command, with paths of this PC and this copy's port; vcpkg, when setup -FromSource fetches it here; the window's sessions
 /.mcp.json
+/.prometheus-port
 /vcpkg/
 /sessions/
 /.mcp.json.broken-*

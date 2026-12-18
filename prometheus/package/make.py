@@ -38,7 +38,7 @@ BUILD = SRC / 'native' / 'build'
 
 # ---- what goes in
 
-SERVER_FILES = ['__init__.py', 'app.py', 'mcp.py', 'tool.py', 'TOOLS.md', 'VERSION']
+SERVER_FILES = ['__init__.py', 'app.py', 'mcp.py', 'tool.py', 'ports.py', 'TOOLS.md', 'VERSION']
 SERVER_DIRS = ['engine', 'window', 'demo']
 SERVER_SKIP = ['__pycache__', '*.pyc', 'app-runs', 'app-choices', 'sessions', '*.log', 'make_*.py', 'build.cmd', 'steps.md', 'cache',
                'out', 'scratch', 'home']        # working folders git ignores; a checkout that was used has them
