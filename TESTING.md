@@ -68,6 +68,7 @@ So that nobody spends a comment on these. The full list is in `prometheus\native
 
 - The window has no "open file" of its own yet. An agent opens files.
 - Camera moves jump (home, fit, switching part).
+- After a part's first build the mold can sit partly outside the window. Press F, or have Claude fit it.
 - On a closed mold a click goes through the see-through halves to the part. Open the mold a little to click a half.
 - A picked issue keeps its card on screen until "Show all" or Esc.
 - Tags stay for pieces a cut has removed.

@@ -56,7 +56,8 @@ read that file.
    `set_pull` with `face` (or `-face`). Use the direction they give, in their words.
 3. Building comes with the pull: say what is caught (`caught`: each lump, its score and the proved ways out, best
    first), and ask which way out they want before `free_lump`, `add_slider`, `add_pin` or `add_core_pin`.
-4. `view` turns, opens and cuts the model while you talk; `picture` shows you what the window shows.
+4. `view` turns, opens and cuts the model while you talk; `picture` shows you what the window shows. After a part's
+   first build, `view look_from=fit` brings the whole mold into the window.
 
 ## The rule
 

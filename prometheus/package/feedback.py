@@ -28,7 +28,7 @@ def main():
             z.write(p, Path('feedback') / p.relative_to(FEEDBACK))
     pictures = sum(1 for p in files if p.suffix.lower() in ('.jpg', '.jpeg', '.png'))
     print(f'{len(notes)} comment{"s" if len(notes) != 1 else ""} and {pictures} picture{"s" if pictures != 1 else ""} '
-          f'are in {target.name}, beside this file.')
+          f'are in {target.name}. It is here: {target.resolve()}')
     print('Send that file back by e-mail or chat. Nothing was sent by this program.')
     if os.environ.get('PROMETHEUS_NO_EXPLORER') != '1':
         subprocess.Popen(['explorer', f'/select,{target}'])
