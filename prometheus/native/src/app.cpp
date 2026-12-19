@@ -322,13 +322,17 @@ void App::automation() {
             spaceStage = 1;
             spaceSent_ = 0;
         }
+        // --test space.slide=1: slide and push the cap instead (report id 1, translation): the view pans and zooms
+        bool slide = opt.test.count("space.slide") > 0;
         if (spaceStage == 1) {
-            unsigned char pkt[7] = {2, 0, 0, 0, 0, 0, 0};
+            unsigned char pkt[7] = {(unsigned char)(slide ? 1 : 2), 0, 0, 0, 0, 0, 0};
             short rz = 250;                               // twist the cap: turn about the vertical
-            memcpy(pkt + 5, &rz, 2);
+            short t[3] = {250, -150, 100};                // slide right, push in (zoom), slide up or down
+            if (slide) memcpy(pkt + 1, t, 6);
+            else memcpy(pkt + 5, &rz, 2);
             viewer->spaceMouse(0x256F, 0xC62E, pkt, sizeof pkt);
             if (++spaceSent_ >= 60) {
-                unsigned char rest[7] = {2, 0, 0, 0, 0, 0, 0};
+                unsigned char rest[7] = {(unsigned char)(slide ? 1 : 2), 0, 0, 0, 0, 0, 0};
                 viewer->spaceMouse(0x256F, 0xC62E, rest, sizeof rest);
                 spaceStage = 2;
             }

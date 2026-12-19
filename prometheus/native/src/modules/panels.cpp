@@ -261,17 +261,26 @@ public:
         // a new result never moves the timeline (the core keeps State::opening); forget what no longer exists
         if (!S.panels.hover.empty() && !app.scene->byName(S.panels.hover).ok()) S.panels.hover.clear();
         partR_.clear();
+        partC_.clear();
         for (auto& p : S.parts) {
             double r = 0;
+            V3 mid{0, 0, 0};
             if (!p.shape.IsNull()) {
                 Bnd_Box b;
                 BRepBndLib::Add(p.shape, b);
-                if (!b.IsVoid()) { double x0, y0, z0, x1, y1, z1; b.Get(x0, y0, z0, x1, y1, z1); r = std::sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0) + (z1 - z0) * (z1 - z0)) / 2; }
+                if (!b.IsVoid()) {
+                    double x0, y0, z0, x1, y1, z1;
+                    b.Get(x0, y0, z0, x1, y1, z1);
+                    r = std::sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0) + (z1 - z0) * (z1 - z0)) / 2;
+                    mid = {(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2};
+                }
             } else if (p.body) {
                 V3 d = sub3(p.body->hi, p.body->lo);
                 r = std::sqrt(dot3(d, d)) / 2;
+                mid = add3(p.body->lo, sub3(p.body->hi, p.body->lo), 0.5);
             }
             partR_.push_back(r);
+            partC_.push_back(mid);
         }
         // the title: the STEP file's name, then the build's name. The window knows the file once it has read the
         // session; when it has not (joined to a server with another --home), the server's mold.json names it
@@ -629,17 +638,21 @@ private:
 
     // ---------------------------------------------------------------- the faint globe round the part
     std::vector<double> partR_;
+    std::vector<V3> partC_;                                  // the middle of each part's box
     double turnedAt_ = -10;
     V3 lastFrom_{0, 0, 0};
+    // the report (prometheus\native\tests\globe_window.py): where the globe was drawn this frame, round what, and the
+    // camera it was drawn with, so a test can project the part's middle itself and compare
+    void globeReport(App& app, json j) { if (!app.spinning) app.report["panels"]["globe"] = std::move(j); }
     void drawGlobe(App& app) {
         State& S = app.state;
         Part* p = S.part();
-        if (!p || S.cur >= (int)partR_.size() || partR_[S.cur] <= 0) return;
+        if (!p || S.cur >= (int)partR_.size() || partR_[S.cur] <= 0) { globeReport(app, json{{"shown", false}, {"why", "no part"}}); return; }
         auto cam = app.viewer->view->Camera();
         double R = partR_[S.cur] * 1.06;
         double mmPerPx = cam->ViewDimensions().Y() / std::max(1.f, H_);
         double rpx = R / mmPerPx;
-        if (rpx < 12 * s_) return;
+        if (rpx < 12 * s_) { globeReport(app, json{{"shown", false}, {"why", "too small"}, {"r_px", rpx}}); return; }
         double since = now_ - turnedAt_;
         double k = 1 - smooth(0.15, 0.7, since);
         if (since < 0.75) again(app);
@@ -676,6 +689,13 @@ private:
             }
         }
         dl->AddCircleFilled(c0, 2 * s_, fade(ink, front + 0.05f));
+        gp_Pnt ce = cam->Eye(), cc = cam->Center();
+        gp_Dir cu = cam->Up();
+        globeReport(app, json{{"shown", true}, {"centre", {c0.x, c0.y}}, {"r_px", rpx}, {"on", {C[0], C[1], C[2]}}, {"r_mm", R},
+                              {"part", p->name}, {"part_middle", {partC_[S.cur][0], partC_[S.cur][1], partC_[S.cur][2]}},
+                              {"alpha", {front, back}},
+                              {"camera", {{"eye", {ce.X(), ce.Y(), ce.Z()}}, {"at", {cc.X(), cc.Y(), cc.Z()}}, {"up", {cu.X(), cu.Y(), cu.Z()}},
+                                          {"dir", {d.X(), d.Y(), d.Z()}}, {"mm_high", cam->ViewDimensions().Y()}, {"size", {W_, H_}}}}});
     }
 
     // ---------------------------------------------------------------- the bottom bar: transport, timeline, switcher
@@ -1336,9 +1356,17 @@ private:
                 dl->AddCircle(ImVec2(e.x, e.y), px(i == hot ? 5.5f : 4.5f), fade(cols[e.k], al), 0, px(1.4f));
             }
         }
-        if (ar.clicked && hot >= 0) { app.viewer->lookFrom(ends[hot].a); again(app); }
+        if (ar.clicked && hot >= 0) { app.viewer->lookFrom(ends[hot].a); ++looks_; again(app); }
+        // the report (globe_window.py): where the corner and each axis end are this frame, and what it did so far
+        if (!app.spinning) {
+            json at = json::object();
+            for (auto& e : ends) at[std::string(e.sg > 0 ? "+" : "-") + "XYZ"[e.k]] = {e.x, e.y};
+            app.report["panels"]["corner"] = json{{"middle", {cx0 + c, cy0 + c}}, {"rect", {cx0, cy0, cx0 + n, cy0 + n}}, {"ends", at},
+                                                  {"looks", looks_}, {"scale", s_}, {"dpi_scale", app.viewer->dpiScale}};
+        }
         ImGui::End();
     }
+    int looks_ = 0;                                          // clicks on an axis end that looked along it
 
     // ---------------------------------------------------------------- the issue list with the demolding score
     bool issuesShut_ = false;
