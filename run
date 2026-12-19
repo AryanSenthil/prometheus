@@ -2,6 +2,7 @@
 # Prometheus from Git Bash: the same command as run.cmd, which PowerShell and cmd run for ./run.
 # (A .cmd file cannot take a quoted path from Git Bash when this folder's path has a space, so this one runs Python itself.)
 #   ./run start [port] [none]        start the window; it opens the nine-part demo unless "none"
+#                                    (the port: this copy's own, in .prometheus-port; a port given here becomes it)
 #   ./run TOOL [value] [name=value]  call one tool, for example:  ./run open_file 'C:\My parts\lid.step'
 #   ./run tools                      list the tools
 #   ./run feedback                   put the saved comments in one zip, ready to send
@@ -33,7 +34,7 @@ usage() {
 case "$1" in
   ''|help) usage; exit 0 ;;
 esac
-if [ -n "$A" ] && command -v cygpath >/dev/null 2>&1; then export PROMETHEUS_APP="$(cygpath -w "$A")"; fi
+if [ -n "$A" ] && command -v cygpath >/dev/null 2>&1; then export PROMETHEUS_APP="$(cygpath -w "$A")"; elif [ -n "$A" ]; then export PROMETHEUS_APP="$A"; fi
 if [ -z "$A" ]; then
   echo 'Prometheus is not set up in this folder yet. Run ./setup.sh -Check to see what is missing, then ./setup.sh to set it up.'
   exit 1
@@ -42,12 +43,12 @@ case "$1" in
   start)
     PORT=$2; NONE=$3
     if [ "$PORT" = none ]; then NONE=none; PORT=; fi
-    if [ ! -f "$A/prometheus/package/launch.py" ]; then
-      echo "This copy has no prometheus/package/launch.py to start the window with. Run setup again."; exit 1
+    # this checkout's own launch.py, with the app's Python: it uses this copy's port (.prometheus-port, written by
+    # setup), says which program holds it if one does, and writes this folder's .mcp.json
+    if [ ! -f "$R/prometheus/package/launch.py" ]; then
+      echo "This folder has no prometheus/package/launch.py to start the window with. Get the whole folder again."; exit 1
     fi
-    PROMETHEUS_NO_PAUSE=1 "$PY" -B "$A/prometheus/package/launch.py" demo "$PORT" "$NONE" || exit 1
-    # in a checkout, Claude Code reads the checkout's .mcp.json: give it the port the window uses, keeping its other servers
-    if [ "$A" != "$R" ] && [ -f "$A/.mcp.json" ]; then "$PY" -B "$R/prometheus/tool.py" --take-mcp "$A/.mcp.json"; fi
+    PROMETHEUS_NO_PAUSE=1 "$PY" -B "$R/prometheus/package/launch.py" demo "$PORT" "$NONE" || exit 1
     exit 0 ;;
   feedback)
     if [ ! -f "$A/prometheus/package/feedback.py" ]; then

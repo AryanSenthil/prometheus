@@ -2,7 +2,7 @@
   "mcpServers": {
     "prometheus": {
       "command": "<this repository>/.venv/Scripts/python.exe",
-      "args": ["-B", "<this repository>/prometheus/mcp.py", "--port", "8765"]
+      "args": ["-B", "<this repository>/prometheus/mcp.py", "--port", "<this copy's port: setup writes it in .prometheus-port and in .mcp.json>"]
     }
   }
 }

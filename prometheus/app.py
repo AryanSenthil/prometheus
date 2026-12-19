@@ -1,10 +1,12 @@
 """Prometheus: the one long-running program.
 
-    python -B prometheus/app.py --port 8765 [--home <folder>] [--feedback <folder>] [--budget s] [--ceiling s]
+    python -B prometheus/app.py [--port N] [--home <folder>] [--feedback <folder>] [--budget s] [--ceiling s]
 
-Listens on 127.0.0.1 only. Holds the session (the file, its parts, the list of decisions, the latest build of each
-part), keeps the engine imported so builds stay fast, serves the window from prometheus/window/, and answers tool
-calls at POST /tool/<name>. The window talks back through /bridge/*. The two doors (mcp.py, tool.py) forward here.
+With no --port: this copy's port from .prometheus-port beside the prometheus folder (setup writes it), else 8765.
+It does not start when another program holds the port, and says which. Listens on 127.0.0.1 only.
+Holds the session (the file, its parts, the list of decisions, the latest build of each part), keeps the engine
+imported so builds stay fast, serves the window from prometheus/window/, and answers tool calls at POST
+/tool/<name>. The window talks back through /bridge/*. The two doors (mcp.py, tool.py) forward here.
 Testers' comments are saved in feedback/ beside the prometheus folder (--feedback puts them elsewhere, for tests).
 
 A tool never decides. Every pull and every piece comes from a call that carries the engineer's direction.
@@ -2548,13 +2550,31 @@ def make_handler(tools, bridge, port):
 
 def main(argv):
     global BUDGET, CEILING
-    options = dict(port='8765', home=str(HERE / 'sessions'), engine='prometheus.engine', feedback=str(FEEDBACK),
-                   budget=str(BUDGET), ceiling=str(CEILING))
+    from prometheus import ports
+    # with no --port: this copy's own port (.prometheus-port, written by setup), else 8765 (the owner's own copy)
+    options = dict(port=str(ports.recorded(HERE.parent) or 8765), home=str(HERE / 'sessions'), engine='prometheus.engine',
+                   feedback=str(FEEDBACK), budget=str(BUDGET), ceiling=str(CEILING))
     for flag in ('--port', '--home', '--engine', '--feedback', '--budget', '--ceiling'):
         if flag in argv:
             options[flag[2:]] = argv[argv.index(flag) + 1]
     port = int(options['port'])
     BUDGET, CEILING = float(options['budget']), float(options['ceiling'])     # for tests; the defaults are the app's
+    try:
+        kind, holder = ports.state(port, HERE.parent)
+    except (OSError, ValueError, AttributeError):
+        kind, holder = 'free', None                  # cannot tell: binding says the rest
+    if kind != 'free':
+        # never share a port: a program on 0.0.0.0 does not stop this one binding 127.0.0.1, and the tools would
+        # then reach whichever answers
+        own = ports.recorded(HERE.parent)
+        if '--port' in argv and port != own:     # a port given here: this copy's own is fine, so no "run setup again"
+            again = f'leave out --port to use this copy\'s own port, {own}' if own else 'give another --port'
+        else:
+            again = ports.AGAIN
+        words = (f'This copy\'s tool server is already running on port {port} ({holder["name"]}, process {holder["pid"]}).'
+                 if kind == 'ours' else ports.taken_words(port, kind, holder, again))
+        print(f'Prometheus did not start: {words}', flush=True)
+        sys.exit(2)
     engine = Engine(options['engine'])
     bridge = Bridge()
     tools = Tools(engine, options['home'], bridge, options['feedback'])

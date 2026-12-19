@@ -6,6 +6,13 @@ Prometheus setup. Checks what this PC has, gets what is missing, connects Claude
   setup.ps1 -Zip <file>        the same, from a zip you already have (its SHA-256 is checked)
   setup.ps1 -FromSource        build it on this PC instead (installs tools; asks first, or -Yes)
   setup.ps1 -FromSource -WhatIf    print that plan and do nothing
+  setup.ps1 -PortRange 8787-8789   choose this copy's port from that range (default 8765 to 8799; also the
+                                   environment variable PROMETHEUS_PORT_RANGE)
+
+The port: setup chooses one once for this copy, free and not written down by another copy on this PC, and writes it
+in .prometheus-port and .mcp.json here (see prometheus\ports.py). Running setup again keeps it while it is free or
+this copy's own, and puts this copy back in the book of ports; when another program holds it, setup says which and
+chooses another.
 
 Easiest: ./setup.bat (PowerShell, cmd) or ./setup.sh (Git Bash) with the same options; both run this file with Windows PowerShell.
 Written for Windows PowerShell 5.1; also runs in PowerShell 7. Needs no administrator rights except to install
@@ -19,13 +26,13 @@ param(
     [switch]$Yes,
     [switch]$WhatIf,
     [int]$ProofPort = 0,
-    [switch]$NoProof
+    [switch]$NoProof,
+    [string]$PortRange = ''
 )
 
 $ErrorActionPreference = 'Continue'
 $ProgressPreference = 'SilentlyContinue'
 $Root = Split-Path -Parent $MyInvocation.MyCommand.Path
-$DefaultPort = 8765
 $Me = './setup.bat'                      # how the person ran it, for the messages (setup.sh says so)
 if ($env:PROMETHEUS_SETUP_AS) { $Me = $env:PROMETHEUS_SETUP_AS }
 $VcpkgUrl = 'https://github.com/microsoft/vcpkg.git'
@@ -309,6 +316,15 @@ function Get-State([bool]$source) {
         & $add 'the tools connection' $true ".mcp.json, port $($mcp.port)"
     }
 
+    $portOk = $false
+    if ($app) {
+        $p = Port-Step $app 'check'
+        $portOk = $p.ok
+        & $add 'the port' $p.ok $p.say
+    } else {
+        & $add 'the port' $false 'chosen when the app is set up'
+    }
+
     $srcOk = $true
     $found = @{}
     if ($source) {
@@ -333,9 +349,9 @@ function Get-State([bool]$source) {
         else { & $add 'Prometheus.exe built' $false 'not built yet'; $srcOk = $false }
     }
 
-    $ready = $win -and $appOk -and $mcpOk
+    $ready = $win -and $appOk -and $mcpOk -and $portOk
     if ($source) { $ready = $ready -and $srcOk -and $app.layout -eq 'source' }
-    return @{ rows = $rows; ready = $ready; win = $win; app = $app; appOk = $appOk; mcp = $mcp; mcpOk = $mcpOk; found = $found }
+    return @{ rows = $rows; ready = $ready; win = $win; app = $app; appOk = $appOk; mcp = $mcp; mcpOk = $mcpOk; portOk = $portOk; found = $found }
 }
 
 function Show-State($state) {
@@ -349,7 +365,7 @@ function Next-Words($state) {
     if ($state.ready) { return 'Ready.' }
     if (-not $state.win) { return 'This PC cannot run this beta: it needs 64-bit Windows 10 or 11.' }
     if ($FromSource) { return "Not ready. Run $Me -FromSource to install what is missing and build it (it lists everything first)." }
-    if ($state.appOk) { return "Not ready. Run $Me to connect Claude Code to the app; it fetches nothing." }
+    if ($state.appOk) { return "Not ready. Run $Me to give this copy its own port and connect Claude Code to the app; it fetches nothing." }
     $size = ''
     if ($Release -and $Release.bytes) { $size = " ($(Size-Words $Release.bytes))" }
     if (Test-Pieces) { return "Not ready. Run $Me to set up the ready-built $AppName that came with this folder$size; nothing is downloaded and no compiler is needed." }
@@ -358,12 +374,32 @@ function Next-Words($state) {
 
 # ------------------------------------------------------------------ doing things
 
-function Write-Mcp($app) {
-    # .mcp.json in this folder: this copy's own Python and door. Keeps the port and any other servers already there.
+function Port-Step($app, [string]$verb) {
+    # This copy's port, by prometheus\ports.py run with the app's Python: 'choose' (setup's step: keeps the port written
+    # down while it is free or this copy's own, else takes a free one no other copy wrote down, and writes it in
+    # .prometheus-port) or 'check' (changes nothing). Returns @{ ok; port; say }.
+    $script = Join-Path $Root 'prometheus\ports.py'
+    if (-not (Test-Path -LiteralPath $script)) { return @{ ok = $false; port = 0; say = 'prometheus\ports.py is missing; get the whole folder again' } }
+    $a = @('-B', $script, $verb, '--root', $Root, '--app', $app.dir, '--again', "run $Me again to give this copy another port")
+    if ($PortRange) { $a += @('--range', $PortRange) }
+    $r = Run $app.python $a -Capture -TimeoutSeconds 60
+    $line = @($r.out -split "`n" | Where-Object { $_.Trim().StartsWith('{') }) | Select-Object -Last 1
+    if (-not $line) { return @{ ok = $false; port = 0; say = ("the port could not be checked: " + ([string]$r.err).Trim()) } }
+    $doc = $line | ConvertFrom-Json
+    return @{ ok = [bool]$doc.ok; port = [int]$doc.port; say = [string]$doc.say }
+}
+
+function Choose-Port($app) {
+    $p = Port-Step $app 'choose'
+    if (-not $p.ok -or $p.port -le 0) { Say "No port for this copy: $($p.say)"; return 0 }
+    Say "The port: $($p.say) (written in .prometheus-port)"
+    return $p.port
+}
+
+function Write-Mcp($app, [int]$port) {
+    # .mcp.json in this folder: this copy's own Python and door, on this copy's port. Keeps any other servers there.
     $file = Join-Path $Root '.mcp.json'
-    $port = $DefaultPort
     $old = Read-Mcp
-    if ($old -and -not $old.bad -and $old.port) { $port = $old.port }
     $command = $app.python.Replace('\', '/')
     $script = (Join-Path $app.dir 'prometheus\mcp.py').Replace('\', '/')
     $doc = $null
@@ -756,7 +792,9 @@ function Do-FromSource {
     }
     $app = Find-App
     if (-not $app -or $app.layout -ne 'source') { Say 'Prometheus.exe or .venv is still missing after the build.'; return 1 }
-    Write-Mcp $app
+    $port = Choose-Port $app
+    if (-not $port) { return 1 }
+    Write-Mcp $app $port
     if (-not (Invoke-Proof $app)) { return 1 }
     Say ''
     Say "Ready. $AppName is built from source in this folder."
@@ -792,6 +830,8 @@ function Main {
         Test-Zip (Find-Zip) $false
     }
     if ($state.ready) {
+        # put this copy back in the book of ports, in case its folder moved or the book was lost (no change otherwise)
+        Port-Step $state.app 'enlist' | Out-Null
         Show-State $state
         Say "Ready. $AppName is set up $($state.app.words); nothing to do."
         Say-Next
@@ -829,7 +869,9 @@ function Main {
         $app = Find-App
         if (-not $app) { Say 'The app is still not complete after unpacking.'; return 1 }
     }
-    Write-Mcp $app
+    $port = Choose-Port $app
+    if (-not $port) { return 1 }
+    Write-Mcp $app $port
     if (-not (Invoke-Proof $app)) { Say 'Not ready: the proof did not pass.'; return 1 }
     $state = Get-State $false
     Say ''
