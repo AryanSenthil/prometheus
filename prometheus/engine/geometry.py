@@ -17,10 +17,22 @@ TRIES = 6           # directions tried per lump
 UP, DOWN = np.array([0, 0, 1.0]), np.array([0, 0, -1.0])
 
 
+def unit_pull(pull):
+    d = np.asarray(pull, float)
+    if d.shape != (3,) or not np.isfinite(d).all():
+        raise ValueError('The pull needs three finite coordinates.')
+    scale = np.abs(d).max()
+    if scale == 0:
+        raise ValueError('The pull must be nonzero.')
+    # Preserve ordinary pull-frame rounding and only scale when the norm could underflow or overflow.
+    if scale < 1e-150 or scale > 1e150:
+        d = d / scale
+    return d / np.linalg.norm(d)
+
+
 def frame(pull):
     """Rows turn world coordinates into a frame whose Z is the pull."""
-    d = np.asarray(pull, float)
-    d = d / np.linalg.norm(d)
+    d = unit_pull(pull)
     a = np.eye(3)[np.argmin(np.abs(d))]
     u = np.cross(a, d)
     u /= np.linalg.norm(u)
@@ -154,14 +166,27 @@ def fins(P, n, c, which, backs):
     return out
 
 
+def closed_part(tri):
+    """A closed, outward-facing input mesh with coordinates that fit in binary STL."""
+    tri = np.asarray(tri, dtype=float)
+    if tri.ndim != 3 or tri.shape[1:] != (3, 3) or not len(tri) or \
+            not np.isfinite(tri).all() or np.abs(tri).max() > np.finfo(np.float32).max:
+        raise ValueError('The part needs finite triangles within STL coordinate range.')
+    try:
+        body = from_triangles(np.round(tri, 9))
+    except m.ManifoldError as error:
+        raise ValueError('The part is not a closed, outward-facing solid.') from error
+    if body.status() != m.Error.NoError or body.volume() <= 0:
+        raise ValueError('The part is not a closed, outward-facing solid.')
+    return body
+
+
 class Mold:
     """One part's mold while it is being worked out. Everything is in the pull frame (pull = +Z)."""
 
     def __init__(self, tri, pull, deadline):
         self.R = frame(pull)
-        self.part = from_triangles(np.round(tri @ self.R.T, 9))
-        if self.part.status() != m.Error.NoError or self.part.volume() <= 0:
-            raise ValueError('the part is not a closed solid')
+        self.part = closed_part(tri @ self.R.T)
         box = self.part.bounding_box()
         lo, hi = np.array(box[:3]), np.array(box[3:])
         pad = 0.25 * (hi - lo).max()

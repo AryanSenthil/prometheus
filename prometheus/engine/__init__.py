@@ -19,6 +19,7 @@ import threading
 import time
 import uuid
 from pathlib import Path
+from zipfile import BadZipFile
 
 _cache = {}
 _stock = {}
@@ -50,7 +51,7 @@ class _Worker:
                 data = out.read(size)
                 if len(data) < size:
                     break
-                self.frames.put((head[:1], data))
+                self.frames.put((head[:1], data, time.perf_counter()))
         except (OSError, ValueError):
             pass
         self.frames.put(None)
@@ -125,7 +126,11 @@ def _spare():
             return
     worker = _new_worker()
     with _lock:
-        _idle.insert(0, worker)
+        _idle[:] = [w for w in _idle if w.alive()]
+        if len(_idle) < IDLE:
+            _idle.insert(0, worker)
+            return
+    worker.stop()
 
 
 @atexit.register
@@ -146,13 +151,30 @@ def read(step_path):
     if key in _cache:
         return _cache[key]
     import numpy as np
-    store = Path(__file__).with_name('cache') / ('faces-v3-' + key.hex() + '.npz')
+    store = Path(__file__).with_name('cache') / ('faces-v4-' + key.hex() + '.npz')
     try:
-        with np.load(store, allow_pickle=False) as cache:
+        with store.open('rb') as stream, np.load(stream, allow_pickle=False) as cache:
             names = json.loads(str(cache['names']))
-            data = [dict(tri=cache[f'tri_{i}'], faces=faces, name=names[i])
-                    for i, faces in enumerate(json.loads(str(cache['faces'])))]
-    except (OSError, KeyError, ValueError, EOFError):
+            faces_by_solid = json.loads(str(cache['faces']))
+            if str(cache['source']) != key.hex() or not isinstance(names, list) or \
+                    not isinstance(faces_by_solid, list) or not names or len(names) != len(faces_by_solid):
+                raise ValueError('Invalid STEP cache index')
+            data = []
+            for i, (name, faces) in enumerate(zip(names, faces_by_solid)):
+                tri = cache[f'tri_{i}']
+                if tri.ndim != 3 or tri.shape[1:] != (3, 3) or not len(tri) or tri.dtype.kind != 'f' or \
+                        not np.isfinite(tri).all() or not isinstance(faces, list) or not faces:
+                    raise ValueError('Invalid STEP cache solid')
+                next_face = 0
+                for face in faces:
+                    if not isinstance(face, dict) or type(face.get('first')) is not int or \
+                            type(face.get('count')) is not int or face['first'] != next_face or face['count'] < 0:
+                        raise ValueError('Invalid STEP cache face')
+                    next_face += face['count']
+                if next_face not in (0, len(tri)):
+                    raise ValueError('Invalid STEP cache face ranges')
+                data.append(dict(tri=tri, faces=faces, name=name))
+    except (OSError, KeyError, ValueError, EOFError, BadZipFile):
         from . import cad
         shapes = cad.solids_in(step_path)
         data = []
@@ -168,7 +190,7 @@ def read(step_path):
             store.parent.mkdir(exist_ok=True)
             with tempfile.NamedTemporaryFile(dir=store.parent, delete=False) as out:
                 temp = Path(out.name)
-                np.savez(out, faces=json.dumps([s['faces'] for s in data]),
+                np.savez(out, source=key.hex(), faces=json.dumps([s['faces'] for s in data]),
                          names=json.dumps([s['name'] for s in data]),
                          **{f'tri_{i}':s['tri'] for i,s in enumerate(data)})
             temp.replace(store)
@@ -219,16 +241,18 @@ def _face_fields(tri, faces, counts):
 def _receive(worker, deadline, key):
     """Release a finished worker, or stop it and use its last complete frame."""
     last = None
+    unexpected = False
     while True:
         try:
             item = worker.frames.get(timeout=max(0., deadline - time.perf_counter() - 0.07))
         except queue.Empty:
             break
         if item is None:
-            if last is None and time.perf_counter() < deadline - .1:
-                raise RuntimeError('Geometry worker stopped unexpectedly.')
+            unexpected = last is None and time.perf_counter() < deadline - .1
             break
-        kind, data = item
+        kind, data, arrived = item
+        if arrived >= deadline:
+            break
         if kind == b'c':
             last = data
             continue
@@ -238,6 +262,8 @@ def _receive(worker, deadline, key):
         return pickle.loads(last) if last is not None else None
     worker.stop()
     threading.Thread(target=_spare, daemon=True).start()
+    if unexpected:
+        raise RuntimeError('Geometry worker stopped unexpectedly.')
     return pickle.loads(last) if last is not None else None
 
 
@@ -252,7 +278,7 @@ class Running:
 
     def __init__(self, worker, key, start, deadline, token):
         self.worker, self.key, self.start, self.deadline, self.token = worker, key, start, deadline, token
-        self.pid = worker.proc.pid
+        self.pid = worker.proc.pid if worker is not None else None
         self.done = threading.Event()
         self.cond = threading.Condition()
         self.version = 0                 # goes up with every proved checkpoint and once at the end
@@ -261,12 +287,17 @@ class Running:
         self.ended = None                # perf_counter when it ended
         self._last = None                # the last checkpoint as the worker sent it (pickled)
         self._partial = (None, None)
-        threading.Thread(target=self._collect, daemon=True).start()
+        if worker is None:
+            self.stopped, self.ended, self.version = True, time.perf_counter(), 1
+            self.done.set()
+        else:
+            threading.Thread(target=self._collect, daemon=True).start()
 
     def _collect(self):
         worker, last = self.worker, None
         result = error = None
         stopped = False
+        finished = False
         while True:
             try:
                 item = worker.frames.get(timeout=max(0., self.deadline - time.perf_counter() - 0.07))
@@ -279,7 +310,10 @@ class Running:
                         error = RuntimeError('Geometry worker stopped unexpectedly.')
                     stopped = True
                 break
-            kind, data = item
+            kind, data, arrived = item
+            if arrived >= self.deadline:
+                stopped = True
+                break
             if kind == b'c':
                 last = data
                 with self.cond:
@@ -287,10 +321,7 @@ class Running:
                     self.version += 1
                     self.cond.notify_all()
                 continue
-            with self.cond:
-                if self.cancelled:
-                    break
-                _give_back(worker, self.key)
+            finished = True
             if kind == b'e':
                 error = pickle.loads(data)
             break
@@ -303,6 +334,10 @@ class Running:
                 result['_ways'] = self.pid, self.key, self.token
             result['seconds'] = time.perf_counter() - self.start
         with self.cond:
+            if self.cancelled:
+                result = error = None
+            elif finished:
+                _give_back(worker, self.key)
             self.result, self.error, self.stopped = result, error, stopped and not self.cancelled
             self.ended = time.perf_counter()
             self.version += 1
@@ -350,8 +385,12 @@ def build(tri, pull, decisions=[], guess=False, budget=8.0, ways=True, ceiling=N
     then is returned as usual; one that is not is returned as a `Running` handle that goes on in the background."""
     start = time.perf_counter()
     decisions = list(decisions)
+    from .geometry import unit_pull
+    unit_pull(pull)
     if ceiling is not None:
         deadline = start + max(float(budget), float(ceiling))
+        if deadline - time.perf_counter() <= .07:
+            return Running(None, None, start, deadline, None)
         key = _part_key(tri, pull)
         worker = _take(key)
         known = _labels.get(id(tri))
