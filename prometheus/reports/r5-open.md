@@ -207,9 +207,9 @@ three housings under `incoming/parts/`, which this checkout does not have, so it
   intermittent one round 3 listed (`next-build.md`, failure 2). Rerun alone, `run.py full --port 8891 --only
   engine-official-guess`, twice on each tree, alternating: base 723ae0e FAIL (204.9) then PASS (0.0); this branch FAIL
   (204.9) then PASS (0.0). Not caused by this job.
-- `python -B prometheus\tests\run.py quick --port 8889`: started before the coordinator's stop; **39 checks had
-  passed and none failed** when this report was written (the run was not waited for; the coordinator runs quick and
-  full on the merge).
+- `python -B prometheus\tests\run.py quick --port 8889` at a912c9b (same code as the tip): **70 of 70 in 257.1 s**
+  (`r5-open-one-parse` 4.7 s, `r5-open-answer-first` 5.1 s); started before the coordinator's stop, which arrived while
+  it ran.
 - Earlier, `run.py quick --port 8890 --only r5-open-one-parse,r5-open-answer-first`: 2 of 2 (6.0 s and 10.2 s), and
   `--only r5-open-one-parse` again after the fallback test was added: pass, 8.1 s.
 
@@ -218,6 +218,6 @@ three housings under `incoming/parts/`, which this checkout does not have, so it
 Done: the one-parse read (`engine/cad.py` `read`, `_document`, `_names_in`), `engine.read(later=True)` and
 `engine.finish`, the app starting the finish after `open_file`'s answer is sent (`Tools.then`, `Tools.answered`,
 `finish_read`, the handler), Open CASCADE and `engine.worker` imported at start-up, the two checks, `open_times.py`,
-the measurements. Not done: the run of the new checks on the base commit; waiting for the whole final quick run.
+the measurements. Not done: the run of the new checks on the base commit.
 Safe to merge as far as checked: no tool can see a half-read part, because everything a tool or the window reads is
 complete before the answer, as before; only the stock and the cache file come after it.
