@@ -4,8 +4,9 @@ Worktree `.swarm\b3\r5-app`, branch `build/r5-app`, cut from `build/r4` at 723ae
 Every number below comes from a run made in this job on this shared, loaded computer (other agents running
 throughout; 64 logical CPUs reported by `nproc` in Git Bash).
 
-**Status:** done. Defects 1 to 3 fixed, eight commits, each with a check that failed before and passes after; the
-ways ceiling (4) made (39ea372), with its check and the measurements below. Final runs at the end of this file.
+**Status:** stopped at the coordinator's word (token budget), work complete except one open choice. Defects 1 to 3
+fixed, eight commits, each with a check that failed before and passes after; the ways ceiling (4) made (39ea372),
+with its check and the measurements below; it makes `app-angled-pull` fail (For the owner). Final runs at the end.
 
 ## Read
 
@@ -142,7 +143,18 @@ build/r5-app at a52755b (search given `BUDGET`, 8 s); "after" at 39ea372 (`WAYS_
 
 ## For the owner
 
-- Nothing new. The round 4 open questions (keep while checking, a decision that stays checking, the tools after a
+- **The ways ceiling against `app-angled-pull`: a choice.** The check (`checks_app.py` `angled_pull`) expects `caught`,
+  called right after `set_pull`, to list ways for every lump. Before 39ea372 the background search itself stopped at
+  8 s, so `caught` (which waits `BUDGET`, 8 s) always got its result, `partial` when cut, and that partial result
+  was final. Now the search may go on to 60 s, so when it needs more than `caught`'s 8 s, `caught` answers `pending`
+  with no ways listed yet, and a later `caught` gets the complete result. On this machine the box's odd pull needs
+  about 9.4 s quiet (Measured), so the first `caught` after that pull now usually lists no ways where it listed 13
+  (partial). The brief asked for exactly this ("wait_ways and caught report it as they do now"); I did not change the
+  check. Ways forward, each the owner's word: (a) the check waits for the ways (calls `caught` again until
+  `ways_status` is not `pending`, up to 60 s); (b) the app runs a first search at 8 s and, when it is partial, a
+  second one up to 60 s, so the first `caught` still lists the partial ways (twice the engine work on a slow
+  machine); (c) take 39ea372 out and keep the 8 s search.
+- Nothing else new. The round 4 open questions (keep while checking, a decision that stays checking, the tools after a
   ceiling, two windows) are untouched.
 - Words added where a fix needed them (each a refusal or a clause of `look`): "The list of decisions in that
   session.json is damaged at d1: its direction is not three numbers with a length." and the like; "The lump names in
@@ -166,4 +178,11 @@ build/r5-app at a52755b (search given `BUDGET`, 8 s); "after" at 39ea372 (`WAYS_
   The failure: `app-draft` crashed at `checks_draft.py:87` (`mold.json` had no built part right after `keep`: the
   keep's build was still checking). Not my change: run alone afterwards, `app-draft` passed twice (16.7 s, 17.9 s);
   round4.md already lists `app-draft` as depending on the machine's speed. Every `r5-app-*` check passed in it.
-- `python -B prometheus\tests\run.py full --port 8886`: see below.
+- `python -B prometheus\tests\run.py full --port 8886`, from about 00:00, nothing of mine running beside it, other
+  agents running: **86/87 in 426.8 s**, 87 = the 79 full checks before this job and my 8. The failure:
+  `app-angled-pull` ("caught after the pull [0.2, -0.5, 0.84] returned lumps with no ways: caught-1, caught-2,
+  caught-3 (The ways out are not all known yet. Only the proved ways are listed.)"). **This is caused by the ways
+  ceiling (39ea372)**, see For the owner. Run alone afterwards at 39ea372 it failed twice more (14.1 s, 14.7 s). It
+  was not run at a52755b for comparison (the scratch copy for that lacked the `swarm` folder; stopped at the
+  coordinator's word). In the quick run at 23:45 it passed once.
+- Stopped at the coordinator's word (token budget) before any further run.
