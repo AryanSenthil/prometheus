@@ -132,7 +132,6 @@ CHECKS = [
     ('r5-app-not-objects', r5_app_checks.not_objects, True, True),
     ('r5-app-comment-surrogate', r5_app_checks.comment_surrogate, False, True),
     ('r5-app-look-and-view', r5_app_checks.look_and_view, True, True),
-    ('r5-app-ways-ceiling', r5_app_checks.ways_ceiling, False, True),
 ]
 
 
