@@ -1,7 +1,8 @@
 # Job `eyes`: what the agent is told, and the first-answer test (round 3, pick 2, instructions side)
 
 Branch `build/eyes`, cut from `draft` (d843d57). Ports 8797 to 8799. Written 18 December 2026, evening, and kept
-current while working. Status: **in progress**.
+current while working. Status: **done, except the Haiku runs**, which need a sign-in this machine does not have
+(see "Which CLI the machine has"); the "before" was run with Codex's small model instead.
 
 ## Plan
 
@@ -206,3 +207,32 @@ prompt was inspected with `codex debug prompt-input` and the same switches, not 
   and a question. That is an expectation, not a result.
 - Whether the new texts make a Haiku or a GPT agent propose with today's tools alone. Not run: it would cost runs, and
   the texts name `look` and `try`, which only exist after the merge.
+
+## Self-check
+
+`python -B prometheus/tests/run.py quick --port 8798`, run twice, about 186 s each: **31 of 32**, both times. The one
+failure is `engine-ways-deferred`, "box odd pull: ways() status is partial". It is not this job's:
+
+- The check calls the engine only (`engine().build`, `engine().ways`); it never loads `app.py`. Since `draft`
+  (d843d57) this branch changes five files, none under `prometheus/engine/`, and not `checks_engine.py` or
+  `harness.py` (`git diff d843d57 --stat`).
+- Run alone (`--only engine-ways-deferred`) it failed twice more, 24.7 s and 24.8 s, the same way.
+- **On an untouched copy of `draft`** (`git archive d843d57` without the package folder, port 8799) it fails the
+  same way, 24.1 s.
+- The machine was loaded: CPU 54% across 128 logical cores, 42 Python processes, the other builders of this round.
+  `ways()` reports "partial" when its search runs out of its time budget. Two earlier checkers recorded the same
+  failure under load (`check-native-b.md`, `check-share-comment.md`; the second also on a copy of its base).
+
+The other 31 pass, among them `say-first-sentence` (31 answers each open with one plain sentence) and
+`doors-every-tool`.
+
+## Done when, as the brief puts it
+
+| | state | how checked |
+|---|---|---|
+| The three texts written, side by side with the old | yes | sections above; `git diff d843d57 -- CLAUDE.md prometheus/TOOLS.md prometheus/app.py` |
+| Read well aloud | read through as written; not read with a voice | |
+| `first_answer.py` runs end to end, three parts, answers pasted, verdicts | yes, with `--agent codex` (`gpt-6-luna`); with the default Claude agent it runs to the model and stops at the sign-in (`no_credential`, $0) | commands above |
+| It never uses port 8765 | refuses it; the door overrides any `--port`; no command named it in the runs | `verdict.json` `owner_port_named: false` for all three |
+| No tool code changed | yes: in `app.py` only the `INSTRUCTIONS` string | `git diff d843d57 -U0 -- prometheus/app.py` |
+| `run.py quick --port 8798` passes 32 | 31 of 32; the one failure fails the same on `draft` on this machine today | above |
