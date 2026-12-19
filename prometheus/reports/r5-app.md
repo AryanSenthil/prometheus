@@ -4,8 +4,8 @@ Worktree `.swarm\b3\r5-app`, branch `build/r5-app`, cut from `build/r4` at 723ae
 Every number below comes from a run made in this job on this shared, loaded computer (other agents running
 throughout; 64 logical CPUs reported by `nproc` in Git Bash).
 
-**Status:** defects 1 to 3 fixed, each in its own commit with a check that failed before and passes after; the ways
-ceiling (4) in progress (see Measured). Final runs at the end of this file.
+**Status:** done. Defects 1 to 3 fixed, eight commits, each with a check that failed before and passes after; the
+ways ceiling (4) made (39ea372), with its check and the measurements below. Final runs at the end of this file.
 
 ## Read
 
@@ -115,7 +115,30 @@ at the fix commit. One run each unless said.
 
 ## Measured
 
-(the ways ceiling: in progress)
+**The ways ceiling.** How: a scratch script (not committed) starts `prometheus/app.py --port 8887` with a fresh
+`--home`, opens the part, `set_pull`, `wait_build` if checking, calls `caught` once, then reads `/result/mold.json`
+every 0.25 s until the part's `ways_status` is no longer `pending` (at most 200 s); it counts the ways and the lumps
+whose demolding score is still null. "Seconds" are from `set_pull` to the final status. Quiet: nothing of mine
+running, other agents running. Loaded: the script, the app and its engine workers pinned to CPUs 0-1 (mask 3) with 4
+busy loops on the same two CPUs (as ways.md's `--load --mask`, smaller). One run each, 23:33 to 23:58. "Before" is
+build/r5-app at a52755b (search given `BUDGET`, 8 s); "after" at 39ea372 (`WAYS_CEILING`, 60 s).
+
+| part, pull | condition | before: status, ways, lumps without ways, null scores, s | after: status, ways, lumps without ways, null scores, s |
+|---|---|---|---|
+| box (`skew-sliders.step`), odd pull [0.2, -0.5, 0.84], 7 lumps | quiet | partial, 13, 0, 1 of 7, 8.3 s | **complete**, 13, 0, 0, 9.4 s |
+| housing (`tests/parts/housing.step`), +Z, 11 lumps | quiet | complete, 14, 0, 0, 8.9 s | complete, 14, 0, 0, 10.3 s |
+| box, odd pull | loaded | partial, **0**, 7 of 7, 7 of 7, 24.6 s | partial, **10**, 0 of 7, 7 of 7, 73.7 s (the 60 s ceiling) |
+| housing, +Z | loaded | not measured (see below) | **complete**, 14, 0, 0, 81.6 s |
+
+- What it shows: at the 8 s budget the box's odd pull was kept `partial` even quiet (one score missing), and under
+  load with no way at all for any of its 7 lumps; with its own ceiling the quiet search completes, and under load
+  every lump gets its ways (10), though the scores were still not measured within 60 s on two shared CPUs, so it
+  still ends `partial`. The loaded housing completed at 81.6 s.
+- `caught` called right after the build answered `pending` after the change (it waits `BUDGET` and answers as before)
+  and `partial`/`complete` before (when the 8 s search had already ended).
+- Not measured: the housing loaded before the change. My first loaded run gave the housing the draft's pull, and the
+  draft was not in within open_file's 2 s; a second run from a scratch copy of a52755b stopped on a 404 from
+  mold.json in my script, not diagnosed. One run per row; not repeated.
 
 ## For the owner
 
@@ -138,4 +161,9 @@ at the fix commit. One run each unless said.
 
 ## Final runs
 
-Not yet run.
+- `python -B prometheus\tests\run.py quick --port 8885`, 23:45 to 23:55, while my loaded measurement ran (two CPUs
+  pinned and busy) and other agents ran: **75/76 in 598.2 s**, 76 = the 68 quick checks before this job and my 8.
+  The failure: `app-draft` crashed at `checks_draft.py:87` (`mold.json` had no built part right after `keep`: the
+  keep's build was still checking). Not my change: run alone afterwards, `app-draft` passed twice (16.7 s, 17.9 s);
+  round4.md already lists `app-draft` as depending on the machine's speed. Every `r5-app-*` check passed in it.
+- `python -B prometheus\tests\run.py full --port 8886`: see below.
