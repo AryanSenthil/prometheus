@@ -62,4 +62,4 @@ def feedback_non_ascii(ctx):
     need(len(zips) == 1, f'{len(zips)} feedback zips made')
     need(code == 0, f'exit {code} with one comment: {err.strip().splitlines()[-1] if err.strip() else out[-200:]!r}')
     need(str(zips[0].resolve()) in out, f'the printed path is not the zip\'s: {out[-200:]!r}')
-    return 'no comment: said so; one comment: zip made and its path printed exactly from a folder named "Kopie \u0142 \u00fc"'
+    return "no comment: said so; one comment: zip made, its path printed exactly from a folder named with a Polish l-stroke and a u-umlaut"
