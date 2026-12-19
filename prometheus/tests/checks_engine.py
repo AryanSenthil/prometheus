@@ -22,6 +22,8 @@ BASELINE = {'Official halves': 15348.6, 'Official guess': 0.0, 'Hard halves': 23
 CAUGHT_TOLERANCE = 1.0          # mm3 on a total; the report is rounded to 0.1 and the engine is deterministic
 CASE_WORKERS = 3                # cases built and judged at once
 CASE_SECONDS = 300              # one case may not take longer than the judge's own limit
+DEFERRED_WAYS_SECONDS = 120     # ceiling for each build and ways() in ways_deferred: the check proves what the
+                                # finished search gives, not that it finishes inside the interactive budget
 
 _strict = None
 _engine = None
@@ -250,28 +252,47 @@ def way_decision(lump, way, n):
 def ways_deferred(ctx):
     """ways=False gives the same lumps as the default (and no ways); ways() then gives every way the default build
     gave, and each way taken as a decision frees what it says and passes strict. Catches: a fast build that differs
-    from the default, an empty ways(), a way that frees less than it says or breaks strict when taken."""
+    from the default, an empty ways(), a way that frees less than it says or breaks strict when taken.
+    Every build and ways() here gets DEFERRED_WAYS_SECONDS, not the engine's interactive budget: on a loaded machine the
+    odd pull's search and scores take longer than 8 s and ways() then says 'partial' by design (reports/ways.md).
+    The line gives each pull's ways() time and says when it went over the interactive budget."""
+    import inspect
     import numpy as np
+    interactive = inspect.signature(engine().ways).parameters['budget'].default
     b = box()
     results = []
     tried = 0
     for label, direction in (('box +Z', Z), ('box odd pull', [0.2, -0.5, 0.84])):
         pull = (np.array(direction, float) / np.linalg.norm(direction)).tolist()
-        slow = engine().build(b.tri, pull, [])
-        fast = engine().build(b.tri, pull, [], ways=False)
+        began = time.perf_counter()
+        slow = engine().build(b.tri, pull, [], budget=DEFERRED_WAYS_SECONDS)
+        fast = engine().build(b.tri, pull, [], ways=False, budget=DEFERRED_WAYS_SECONDS)
+        builds = time.perf_counter() - began
+        for name, built in (('default', slow), ('ways=False', fast)):
+            cut = [c['name'] for c in built['caught'] if engine().TIMEOUT in (c.get('note') or '')]
+            need(not cut, f'{label}: the {name} build was cut by the clock after {builds:.1f} s '
+                          f'(ceiling {DEFERRED_WAYS_SECONDS} s) at {cut[:2]}')
         key = lambda built: [(c['name'], round(c['mm3'], 3), [round(x, 3) for x in c['at']]) for c in built['caught']]
         need(key(slow) == key(fast), f'{label}: ways=False gives different lumps: {key(fast)} against {key(slow)}')
         need(not any(c.get('ways') for c in fast['caught']), f'{label}: a ways=False build already carries ways')
-        later = engine().ways(fast)
-        need(later['status'] == 'complete', f'{label}: ways() status is {later["status"]}')
+        began = time.perf_counter()
+        later = engine().ways(fast, budget=DEFERRED_WAYS_SECONDS)
+        elapsed = time.perf_counter() - began
+        need(later['status'] == 'complete',
+             f'{label}: ways() status is {later["status"]} after {elapsed:.1f} s (ceiling {DEFERRED_WAYS_SECONDS} s)')
         sig = lambda w: (w['kind'], tuple(round(v, 3) for v in w['dir']))
+        offered = 0
         for c in slow['caught']:
             have = {sig(w) for w in later['ways'].get(c['name'], [])}
             missing = [sig(w) for w in c.get('ways') or [] if sig(w) not in have]
             need(not missing, f'{label}: ways() lacks {missing[:1]} that the default build offers for {c["name"]}')
+            offered += len(c.get('ways') or [])
+        over = f', over the {interactive:g} s interactive budget' if elapsed > interactive else ''
+        result = (f'{label} {len(slow["caught"])} lumps, {offered} default offers all in ways(), '
+                  f'complete in {elapsed:.1f} s{over}')
         # replay: every way on +Z, the first way of the first three lumps on the odd pull (judging an odd pull is slow)
         if label != 'box +Z' and not ctx['full']:
-            results.append(f'{label} {len(slow["caught"])} lumps (replay in full mode only)')
+            results.append(f'{result} (replay in full mode only)')
             continue
         for c in fast['caught'][: (None if label == 'box +Z' and ctx['full'] else 1 if label == 'box +Z' else 3)]:
             ways = later['ways'].get(c['name']) or []
@@ -284,5 +305,5 @@ def ways_deferred(ctx):
                      f'{label} {c["name"]}: way says it frees {way["frees_mm3"]:.1f} mm3, the build freed {row.get("freed_mm3")}')
                 need(verdict.get('ok'), f'{label} {c["name"]}: strict refuses the mold with that way: {short("; ".join(map(str, problems_of(verdict))), 140)}')
                 tried += 1
-        results.append(f'{label} {len(slow["caught"])} lumps')
-    return f'{"; ".join(results)}: same lumps, ways() complete; {tried} ways taken as decisions free what they say, strict pass'
+        results.append(result)
+    return f'{"; ".join(results)}; same lumps; {tried} ways replayed, freed as claimed, strict pass'
