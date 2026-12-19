@@ -1,7 +1,7 @@
 """The long build, seen through the tools and the built window: the proof for build round 3, pick 3.
 
     python -B prometheus/tests/long_build_window.py --port 8786 --part <file.step> --out <folder> [--ceiling S]
-           [--direction x,y,z] [--size 1024x640]
+           [--budget S] [--direction x,y,z] [--size 1024x640]
 
 Starts its own app on --port with a fresh --home (never 8765), opens the part and sets the pull. While the exact build
 is still checking it starts the built window (prometheus/native/build/Prometheus.exe, from build.bat) headless with
@@ -140,7 +140,7 @@ def stop(process):
 
 
 def main(argv):
-    opts = dict(port=None, part=None, out=None, ceiling=None, direction='0,0,1', size='1024x640')
+    opts = dict(port=None, part=None, out=None, ceiling=None, budget=None, direction='0,0,1', size='1024x640')
     for flag in list(opts):
         if f'--{flag}' in argv:
             opts[flag] = argv[argv.index(f'--{flag}') + 1]
@@ -171,10 +171,13 @@ def main(argv):
     cmd = [sys.executable, '-B', str(ROOT / 'prometheus' / 'app.py'), '--port', str(port), '--home', str(home)]
     if opts['ceiling']:
         cmd += ['--ceiling', opts['ceiling']]
+    if opts['budget']:
+        cmd += ['--budget', opts['budget']]
+    budget = float(opts['budget'] or 8)
     log = open(home / 'app.log', 'ab')
     app = subprocess.Popen(cmd, cwd=str(ROOT), stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT)
     run, w1, w2 = Run(port, out), None, None
-    summary = dict(part=part.name, pull=pull, ceiling=opts['ceiling'])
+    summary = dict(part=part.name, pull=pull, ceiling=opts['ceiling'], budget=opts['budget'])
     try:
         for _ in range(400):
             try:
@@ -182,7 +185,8 @@ def main(argv):
                 break
             except OSError:
                 time.sleep(0.1)
-        print(f'{part.name}: app on port {port}, pull {pull}' + (f', ceiling {opts["ceiling"]} s' if opts['ceiling'] else ''))
+        print(f'{part.name}: app on port {port}, pull {pull}' + (f', ceiling {opts["ceiling"]} s' if opts['ceiling'] else '')
+              + (f', answer time (budget) {opts["budget"]} s' if opts['budget'] else ''))
         opened, _ = run.call('open_file', {'path': str(part)})
         run.fact('error' not in opened, f'open_file: {opened.get("say", opened.get("error"))[:120]}')
 
@@ -192,7 +196,7 @@ def main(argv):
         summary['set_pull_status'] = answer.get('build_status', 'done (no status field)')
         entry, row = run.mold()
         checking = answer.get('build_status') == 'checking'
-        run.fact(seconds <= 9.5, f'set_pull answered in {seconds:.2f} s (budget 8 s, 1.5 s slack for saving and HTTP)')
+        run.fact(seconds <= budget + 1.5, f'set_pull answered in {seconds:.2f} s (budget {budget:g} s, 1.5 s slack for saving and HTTP)')
         if not checking:
             run.fact(True, 'the exact build was done within the budget: no checking needed on this part')
         else:
@@ -243,7 +247,8 @@ def main(argv):
             summary['wait_build'] = dict(seconds=round(s, 2), build_status=body.get('build_status'), say=body.get('say'),
                                          caught=body.get('caught'), pieces=[p['name'] for p in body.get('pieces') or []])
             if stopped:
-                run.fact(body.get('build_status') == 'ended' and 'no proved result' in body.get('say', ''),
+                run.fact(body.get('build_status') == 'ended' and 'no proved result' in body.get('say', '')
+                         and 'error' not in body,
                          f'the build was stopped at the ceiling after {landed:.1f} s and says so: {body.get("say", "")[:160]}')
             else:
                 run.fact(body.get('build_status') == 'done' and body.get('pieces'),

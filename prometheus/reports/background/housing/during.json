@@ -1,0 +1,170 @@
+{
+ "bridge_connected": true,
+ "caught": {
+  "colours": [
+   {
+    "clash": [],
+    "colours": {
+     "core": "#14a394"
+    },
+    "kept": 0,
+    "moved": [],
+    "part": "housing",
+    "pieces": 1,
+    "red_or_green_pieces": [],
+    "same_colour_touching": [],
+    "touch_all_ms": 0.3,
+    "touch_ms": 0.0,
+    "touching": []
+   }
+  ],
+  "install_ms": 45.8,
+  "slowest_frame_ms_after_first_second": 17.38,
+  "stripe_program_ok": true,
+  "stripes": [
+   {
+    "look": 0,
+    "lump": "caught-1",
+    "shown": true,
+    "triangles": 10
+   },
+   {
+    "look": 0,
+    "lump": "caught-2",
+    "shown": true,
+    "triangles": 187
+   },
+   {
+    "look": 0,
+    "lump": "caught-3",
+    "shown": true,
+    "triangles": 207
+   },
+   {
+    "look": 0,
+    "lump": "caught-4",
+    "shown": true,
+    "triangles": 19
+   },
+   {
+    "look": 0,
+    "lump": "caught-5",
+    "shown": true,
+    "triangles": 26
+   },
+   {
+    "look": 0,
+    "lump": "caught-6",
+    "shown": true,
+    "triangles": 34
+   },
+   {
+    "look": 0,
+    "lump": "caught-7",
+    "shown": true,
+    "triangles": 34
+   },
+   {
+    "look": 0,
+    "lump": "caught-8",
+    "shown": true,
+    "triangles": 49
+   },
+   {
+    "look": 0,
+    "lump": "caught-9",
+    "shown": true,
+    "triangles": 51
+   },
+   {
+    "look": 0,
+    "lump": "caught-10",
+    "shown": true,
+    "triangles": 18
+   },
+   {
+    "look": 0,
+    "lump": "caught-11",
+    "shown": true,
+    "triangles": 126
+   },
+   {
+    "look": 0,
+    "lump": "caught-12",
+    "shown": true,
+    "triangles": 14681
+   }
+  ],
+  "tags": [
+   {
+    "at": [
+     512,
+     246
+    ],
+    "box": [
+     545,
+     306,
+     157,
+     30
+    ],
+    "tag": "core · against the pull"
+   },
+   {
+    "at": [
+     512,
+     224
+    ],
+    "left_out": "no free spot beside it",
+    "tag": "housing · pull straight up"
+   }
+  ],
+  "words_check": {
+   "cards_and_tags_read": 15,
+   "naming_an_axis_or_a_way": []
+  }
+ },
+ "helper": {
+  "ok": true,
+  "pid": 0,
+  "root": "",
+  "started_here": false,
+  "words": "Joined the tool server already running on port 8786."
+ },
+ "pictures": 1,
+ "port": 8786,
+ "problems": [],
+ "result": {
+  "built_parts": 1,
+  "checking": {},
+  "current": "housing",
+  "exact_parts": 0,
+  "fetch_s": 0.272,
+  "install_s": 0.136,
+  "lumps": 12,
+  "parts": 1,
+  "pieces": 1,
+  "problems": [],
+  "step_s": 0.0,
+  "version": "1797638361637"
+ },
+ "seconds": 2.1,
+ "shot": {
+  "file": "<out>\\during.png",
+  "ok": true,
+  "size": [
+   1024,
+   640
+  ]
+ },
+ "status": "Connected to the tool server on port 8786",
+ "title": "housing.step · Prometheus beta v1.2",
+ "window": {
+  "dpi_scale": 1.5,
+  "font": "C:\\WINDOWS\\Fonts\\segoeui.ttf",
+  "gl_renderer": "NVIDIA RTX A6000/PCIe/SSE2",
+  "gl_version": "4.6.0 NVIDIA 630.20",
+  "msaa": 4,
+  "opencascade": "8.0.1",
+  "vsync": 1
+ }
+}

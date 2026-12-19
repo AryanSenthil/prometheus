@@ -23,7 +23,7 @@ from pathlib import Path
 
 PARTS = ['skew-sliders.step', 'six-hook-ring.step', 'angled-spout.step', 'lid-45-degrees.step']
 TIMES = re.compile(r'\b\d+(\.\d+)? ?s\b')
-DROP = {'seconds', 'waited_s', 'session', 'file', 'image', 'kb', 'read_s', 'install_s'}
+DROP = {'seconds', 'call_s', 'waited_s', 'session', 'file', 'image', 'kb', 'read_s', 'install_s'}
 
 
 def start(root, port, home):

@@ -1335,6 +1335,11 @@ class Tools:
                                 waited_s=waited)
             if name in s.running:
                 return self.checking_reply(s, name, s.running[name])
+            if name in s.unfinished:            # its exact build ended without a proved result: an answer, not a refusal
+                words = s.unfinished[name]['words']
+                return self.answer(f'The exact build of {name} has no proved result: {words}. Nothing is shown as caught.',
+                                   part=name, built=False, problem=words, build_status='ended',
+                                   do='Undo the last decision to go back to the last build, or try another way.')
             s, b = self.need_build()
             return self.answer(f"{name} is built: {self.caught_words(b)}", build_status='done', **self.summary(s, b))
 
