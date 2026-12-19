@@ -321,6 +321,8 @@ public:
             if (sh.cycles > 0 && cyc >= sh.cycles) { sh = CaughtState::Showing{}; app.scene->refresh(); }
             else phase_ = cyc - std::floor(cyc);
         }
+        if (!app.spinning)                                   // what is being played, for checks (--report)
+            app.report["caught"]["showing"] = sh.on ? json{{"lump", sh.lump}, {"issue", sh.issue}, {"way", sh.way}, {"agent", sh.agent}, {"hold", sh.hold}} : json();
         placeGhost(app);
         if (!StripePrs::shaderOk && !plainStripes_) {               // a stripe program failed: plain tint, said
             plainStripes_ = true;
@@ -364,8 +366,10 @@ public:
         if (!S.section.on) drawDraftMoves(app, *p, dl);
         pinSpots(app, *p);
         if (!app.spinning) {                                  // the balloons drawn this frame, with their numbers (--report)
+            Box fb = freeBox(app);
+            app.report["caught"]["free"] = {std::lround(fb.x), std::lround(fb.y), std::lround(fb.w), std::lround(fb.h)};
             json pins = json::array();
-            for (auto& h : pins_) pins.push_back({{"lump", h.lump}, {"no", h.no}, {"at", {std::lround(h.x), std::lround(h.y)}}});
+            for (auto& h : pins_) pins.push_back({{"lump", h.lump}, {"no", h.no}, {"at", {std::lround(h.x), std::lround(h.y)}}, {"r", std::round(h.r * 10) / 10}});
             app.report["caught"]["pins"] = pins;
         }
         if (logPins_ && !pins_.empty()) {                     // where the pins are, once per result (for click checks)
@@ -1175,6 +1179,7 @@ private:
         State& S = app.state;
         bool hovering = !S.caught.hover.empty();
         std::string b = hovering ? S.caught.hover : S.highlighted;
+        if (!app.spinning) app.report["caught"]["card_box"] = nullptr;     // set below when a card is drawn
         if (b.empty() || phase_ >= 0) return;
         float s = (float)s_;
         ImU32 dim = rgba(0x5d, 0x69, 0x75, 1);
@@ -1243,6 +1248,10 @@ private:
         if (!noteLines.empty()) y += 2 * s;
         for (auto& l : noteLines) { dl->AddText(font(false), fs, ImVec2(at.x + padX, y + (lh - fs) / 2), dim, l.c_str()); y += lh; }
         tagBoxes_.push_back(Box{at.x, at.y, cw, ch});
+        if (!app.spinning)                                   // where the card went, for checks (--report)
+            app.report["caught"]["card_box"] = {{"of", b}, {"box", {std::lround(at.x), std::lround(at.y), std::lround(cw), std::lround(ch)}},
+                                                {"window", {W_, H_}}, {"free", {std::lround(fb.x), std::lround(fb.y), std::lround(fb.w), std::lround(fb.h)}},
+                                                {"list", {std::lround(PS.listX0), std::lround(PS.listY0), std::lround(PS.listX1), std::lround(PS.listY1)}}};
     }
 
     // ------------------------------------------------------------------------------------------- --spin numbers
