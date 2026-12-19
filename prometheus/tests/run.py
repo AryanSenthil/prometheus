@@ -29,6 +29,7 @@ import checks_merge as merge_checks  # noqa: E402
 import checks_r4_app1 as app1_checks  # noqa: E402
 import checks_r4_quick as r4_quick_checks  # noqa: E402
 import checks_r4_engine as r4_engine_checks  # noqa: E402
+import checks_r4_selfcheck as r4_selfcheck_checks  # noqa: E402
 
 # (name, function, needs the app, in quick). Cheap ones first, so a broken window or app fails before the long judging.
 CHECKS = [
@@ -110,6 +111,8 @@ CHECKS = [
     ('engine-r4-rebuild', r4_engine_checks.decision_rebuilds, False, False),
     ('engine-r4-ways', r4_engine_checks.deferred_ways, False, False),
     ('engine-r4-facts', r4_engine_checks.measured_facts, False, True),
+    # round 4: selfcheck
+    ('selfcheck-stop-mid-build', r4_selfcheck_checks.stop_mid_build, True, False),
 ]
 
 
