@@ -1712,12 +1712,13 @@ class Tools:
                 f"({kinds_words([l.get('name') or 'lump' for l in lumps])}); look gives the card and pictures.")
 
     def draft_note(self, s):
-        """Words added to an answer about the window while it shows the current part's draft."""
+        """Words added to an answer about the window while the current part has only its draft. They do not say the
+        window draws it: the native window does (job quick-window), the web window does not."""
         if s.draft_status(s.current) != 'draft':
             return ''
         d = s.drafts[s.current]
-        return (f" The window shows the draft of {s.current}, not proved: {plural(len(d.result['lumps']), 'lump')} at pull "
-                f"{dir_words(d.result['pull'])}; look gives the card.")
+        return (f" The draft of {s.current}, not proved, has {plural(len(d.result['lumps']), 'lump')} at pull "
+                f"{dir_words(d.result['pull'])}; look gives the card and numbered pictures.")
 
     @staticmethod
     def part_name(s, part):

@@ -150,6 +150,17 @@ part's `file_parts` entry held both `checking` and `draft` with status `draft` (
 the checking line); after it landed, `checked`. Once checked, the status stays checked for that pull, also while a
 later decision's build is checking (so the window does not bring back draft lumps that ignore the new piece).
 
+### view and picture while only the draft exists
+
+The app's own web window (`prometheus/window`, served by the app) opened in a browser on a test app (port 8796,
+the box open, no pull): `view` answered in 0.014 s and `picture` in 0.127 s inside the app (the calls waited for
+the window to show the result first; the machine was loaded by the full suite then). Both answers carried the
+draft line. The picture showed the bare box: the web window does not draw drafts. So the line first said "The
+window shows the draft of ...", which is false for the web window; it now reads "The draft of skew-sliders, not
+proved, has 2 lumps at pull +Z; look gives the card and numbered pictures." (true whatever the window draws). The
+pull-side picture from `look` on the box was looked at: balloons 1 and 2 sit on the two skew bosses with their
+proposed slider arrows, as the card numbers them.
+
 ## What does not work, or is not right yet
 
 - On the housing the exact engine refused the draft's slider for lump 3 ("would run into caught-12 by 4.41 mm"),
@@ -166,9 +177,8 @@ later decision's build is checking (so the window does not bring back draft lump
 ## Not checked
 
 - The window drawing the draft (job `quick-window`); only that `mold.json` carries the block the window reads.
-- `view` and `picture` with a window connected: no window was run in this job. Their answers append "The window
-  shows the draft of housing, not proved: 11 lumps at pull +Z; look gives the card." when the status is draft; that
-  line was not seen through a real window. Without a window they refuse as before.
+- `view` and `picture` with the native window: not run here (no exe is built in this worktree; the window is job
+  `quick-window`'s). Checked with the app's web window instead, see below.
 - The tilted test set beyond `ring-turned`, B-spline parts, and customer parts.
 - How the new `INSTRUCTIONS` (job `eyes`) and the agent use `look` and `try`.
 
