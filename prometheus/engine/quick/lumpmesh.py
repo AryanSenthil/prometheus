@@ -29,7 +29,6 @@ keeps the triangles facing out.
 
 import struct
 import sys
-from itertools import product
 from pathlib import Path
 
 import numpy as np
@@ -48,42 +47,55 @@ def _mask(cells):
     return mask, low
 
 
-_CORNERS = list(product((0, 1), repeat=3))       # the eight cells of a 2 by 2 by 2 block; k and 7 - k are opposite
+def _distinct(values):
+    """The sorted distinct values of an integer array. (Plain np.unique takes a hashing path in numpy 2.5 that is
+    some 25 times slower than a sort on a few hundred thousand values.)"""
+    values = np.sort(np.asarray(values).ravel())
+    return values[np.r_[True, values[1:] != values[:-1]]] if len(values) else values
 
 
 def _repair(mask):
     """Fill empty cells until no two cells of the same kind (lump or not) meet only along an edge or at a corner.
 
     Those are the two places where a surface of cell faces is not a simple closed sheet: the chessboard square
-    (an edge with four faces) and two opposite corners of a 2 by 2 by 2 block alone (a pinched point). The cell
-    filled lies between the two that meet, so the lump never grows past its own box. Returns cells added."""
-    added = 0
+    (an edge with four faces) and two opposite corners of a 2 by 2 by 2 block alone (a pinched point), of lump
+    cells or of empty cells. The cell filled lies between the two that meet, so the lump never grows past its own
+    box. Every test starts from the lump's own cells (flat indices; the mask's empty rim keeps every neighbour
+    looked at inside), so a hollow lump in a big box costs what its cells cost. Returns the cells added."""
+    if not mask.flags.c_contiguous:
+        raise ValueError('The mask must be C-contiguous.')
     n = mask.shape
+    sx, sy = n[1] * n[2], n[2]
+    flat = mask.reshape(-1)                       # a view: filling it fills the mask
+    occupied = np.flatnonzero(flat)
+    added = 0
     while True:
-        fill = np.zeros_like(mask)
-        for u, v in ((0, 1), (1, 2), (0, 2)):
-            m = np.moveaxis(mask, (u, v), (0, 1))
-            f = np.moveaxis(fill, (u, v), (0, 1))
-            a, b, c, d = m[:-1, :-1], m[1:, :-1], m[:-1, 1:], m[1:, 1:]
-            board = (a == d) & (b == c) & (a != b)
-            f[1:, :-1] |= board & a               # a and d are lump: fill b
-            f[:-1, :-1] |= board & b              # b and c are lump: fill a
-        block = [mask[i:n[0] - 1 + i, j:n[1] - 1 + j, k:n[2] - 1 + k] for i, j, k in _CORNERS]
-        count = np.zeros(block[0].shape, dtype=np.int8)
-        for part in block:
-            count += part
-        for k in range(4):
-            i, j, l = _CORNERS[k]
-            alone = (count == 2) & block[k] & block[7 - k]         # two lump cells meeting at a corner
-            fill[1 - i:n[0] - i, j:n[1] - 1 + j, l:n[2] - 1 + l] |= alone   # the cell beside the first, across x
-            hole = (count == 6) & ~block[k] & ~block[7 - k]        # two empty cells meeting at a corner
-            fill[i:n[0] - 1 + i, j:n[1] - 1 + j, l:n[2] - 1 + l] |= hole
-        fill &= ~mask
-        new = int(np.count_nonzero(fill))
-        if not new:
+        fills = []
+        for su, sv in ((sx, sy), (sy, 1), (sx, 1)):
+            near = occupied[~flat[occupied + su]]
+            for dv in (sv, -sv):
+                # p and p + su + dv are lump, p + su and p + dv are not: fill p + su.
+                p = near[~flat[near + dv]]
+                fills.append(p[flat[p + su + dv]] + su)
+        near = occupied[~flat[occupied + sx]]
+        hollow = occupied - sx
+        hollow = hollow[~flat[hollow]]
+        for dy in (sy, -sy):
+            for dz in (1, -1):
+                # p and p + d are lump and the six other cells of their block are not: fill p + sx.
+                p = near[flat[near + sx + dy + dz]]
+                alone = ~(flat[p + dy] | flat[p + dz] | flat[p + dy + dz] | flat[p + sx + dy] | flat[p + sx + dz])
+                fills.append(p[alone] + sx)
+                # e and e + d are empty and the six others are lump (e + sx is, by the choice of e): fill e.
+                e = hollow[~flat[hollow + sx + dy + dz]]
+                full = flat[e + dy] & flat[e + dz] & flat[e + dy + dz] & flat[e + sx + dy] & flat[e + sx + dz]
+                fills.append(e[full])
+        fill = _distinct(np.concatenate(fills))
+        if not len(fill):
             return added
-        mask |= fill
-        added += new
+        flat[fill] = True
+        occupied = np.flatnonzero(flat)          # (np.union1d is far slower here)
+        added += len(fill)
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -356,10 +368,11 @@ def check(triangles):
     n = len(vertices)
     tail, head = f.ravel(), np.roll(f, -1, axis=1).ravel()
     directed = tail * n + head
-    keys, counts = np.unique(directed, return_counts=True)
-    once = bool((counts == 1).all())
+    keys = np.sort(directed)
+    once = bool((keys[1:] != keys[:-1]).all())
     reverse = np.isin(head * n + tail, keys)
-    undirected = np.unique(np.minimum(tail, head) * n + np.maximum(tail, head), return_counts=True)[1]
+    pairs = np.sort(np.minimum(tail, head) * n + np.maximum(tail, head))
+    undirected = np.diff(np.flatnonzero(np.r_[True, pairs[1:] != pairs[:-1], True]))
     watertight = bool((undirected == 2).all() and reverse.all())
     oriented = once and bool(reverse.all())
     t = tri.astype(np.float64)
@@ -381,6 +394,6 @@ def check(triangles):
         for _ in range(int(np.ceil(np.log2(len(centre) + 1))) + 1):
             label = np.minimum(label, label[pointer])
             pointer = pointer[pointer]
-        pinched = int(len(np.unique(label)) - len(np.unique(centre)))
+        pinched = int(len(_distinct(label)) - len(_distinct(centre)))
     return dict(triangles=len(tri), vertices=n, watertight=watertight, oriented=oriented, pinched=pinched,
                 degenerate=degenerate, volume=volume)
