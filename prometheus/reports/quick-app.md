@@ -44,6 +44,139 @@ in byte for byte. Credit for the algorithm and the pictures is Sol's.
 - `try` takes `pull`, or `lump` + `piece` + `direction` (the words `free_lump` uses, and easy from `./run`), or the
   contract's `action` `{kind, lump, dir}`.
 
-## Status
+## What works, with the numbers
 
-Being measured; sections below are filled from runs as they finish.
+### open_file answers with the draft (cold, one fresh app process per file, one run each)
+
+Command: `python -B prometheus/tests/draft_times.py --port 8796` (starts a fresh app with a new `--home` per file,
+calls over HTTP, stops it). Machine shared with seven other builders while measured. "Engine read" is the part of
+`open_file` that was there before this job (STEP read and meshing at 0.02 mm, the size check); "draft wait" is
+what this job adds: `open_file`'s wait for the drafts after the read (`draft_s` in the answer).
+
+| file | triangles | `open_file` call | engine read | draft wait | pull | lumps | lump names |
+|---|---:|---:|---:|---:|---|---:|---|
+| `incoming/parts/housing.step` | 18,924 | 3.72 s | 2.92 s | 0.74 s | +Z | 11 | side window, side hole, snap ledge, USB-like side slot |
+| `incoming/parts/housing-big.step` | 34,980 | 4.60 s | 3.62 s | 0.96 s | +Z | 11 | same |
+| `incoming/parts/housing-drafted.step` | 45,020 | 4.37 s | 3.03 s | 1.32 s | +Z | 14 | same and recess |
+| `examples/skew-sliders.step` (the checks' box) | | 2.00 s | 1.83 s | 0.17 s | +Z | 2 | curved undercut |
+| `examples/six-hook-ring.step` | | 2.20 s | 1.97 s | 0.22 s | +Z | 6 | snap ledge, recess, side window |
+| `swarm/parts/ring-turned.step` (tilted ring) | | 2.37 s | 2.09 s | 0.25 s | [-0.527, -0.345, 0.777] | 6 | same |
+
+On all six the draft (pull, ranked pulls, numbered named lumps with a proposed slider or lifter each, the card) was
+in the first answer; none was "coming". So the draft adds 0.17 to 1.32 s to `open_file`, inside the 2 s window;
+the whole first answer takes 2.0 to 4.6 s because the engine's own read takes 1.8 to 3.6 s, which this job did not
+change. Triangle counts are the engine's read, from an earlier probe in this job (one fresh process per file); in
+that probe `from_triangles` alone took 0.66, 1.23 and 1.60 s on the three housings.
+
+The 9-part demo (`prometheus/demo/assembly.step`, one cold run): first answer 6.03 s (engine read 3.89 s, draft
+wait 2.07 s), 4 of 9 drafts in it and the other 5 named in `drafts_coming`; 3 s later `mold.json` carried all 9
+drafts with pictures. The draft's lid pull, +Y 45° toward +Z, is the pull in the demo's own session.
+
+### The decision list stays empty until the engineer's word
+
+Shown by `app-draft` (in `run.py quick`) and by hand on the housing (port 8795, this job): `session.json` after
+`open_file` alone has `"decisions": []` and the same keys as before (`current, decisions, file, format, lump_book,
+parts`); `keep` of a draft lump before any pull is refused and leaves it empty; after `set_pull` with the draft's
+pull and `keep 1` it holds two entries, the pull and one `keep` with `from: "draft"`. Pasted below.
+
+The box (`examples/skew-sliders.step`), one cold run, fresh app on port 8796:
+
+    open_file:  "Opened skew-sliders.step: 1 part, read in 3.73 s. Draft, not proved: at pull +Z the quick mold finds 2
+                 caught lumps on skew-sliders (2 curved undercuts); look gives the card and pictures. No pull is set yet,
+                 so nothing is built."
+    session.json decisions after open_file:  []
+    keep 1:     "Draft lump 1 is a slider for the draft's pull, +Z, and skew-sliders has no pull yet. If the engineer
+                 agrees with that pull, call set_pull with [0.0, 0.0, 1.0] first, then keep the lump."   (refused; still [])
+    set_pull:   "Pull for skew-sliders set to +Z, recorded as d1. Built in 1.05 s. 2 lumps caught, 492.6 mm³."
+    keep 1:     "Made slider-1, which frees all 287.7 mm³. Kept draft lump 1 (curved undercut) as a slider going +X 20°
+                 toward -Y, recorded as d2. Built in 2.02 s. 1 lump caught, 204.9 mm³."
+    session.json decisions after set_pull and keep 1 (times and the pull's result cut):
+      {"id": "d1", "part": "skew-sliders", "kind": "pull", "dir": [0.0, 0.0, 1.0], "from": "numbers",
+       "why": "engineer agrees with the draft pull", ...}
+      {"id": "d2", "part": "skew-sliders", "kind": "keep", "under": "d1",
+       "items": [{"kind": "slider", "dir": [0.939693, -0.34202, 0.0], "at": [-30.0168, -40.1741, 16.9558],
+                  "piece": "draft lump 1 (curved undercut)", "name": "slider-1"}],
+       "why": "engineer: take the draft slider for lump 1", "from": "draft",
+       "result": {"built": true, "caught": 1, "caught_mm3": 204.9, "made": 1, "of": 1}}
+    mold.json draft status after that: "checked"
+
+The draft said 2 lumps, 491.6 mm³ (288.5 and 203.1); the exact engine then found 2 lumps, 492.6 mm³, and the kept
+slider freed 287.7 mm³ of the 288.5 the draft gave lump 1.
+
+The `draft` block of that `file_parts` entry in `mold.json` right after `open_file` (the four ranked pulls after the
+second cut for length; nothing else changed):
+
+    {"status": "draft", "pull": [0.0, 0.0, 1.0], "pull_words": "+Z",
+     "pulls": [{"dir": [0.0, 0.0, 1.0], "words": "+Z", "caught_mm3": 491.6, "lumps": 2,
+                "note": "Coarse estimate of steel blocked along this pull."},
+               {"dir": [0.0261, 0.0717, 0.9971], "words": "+Z 2° toward +X, 4° toward +Y", "caught_mm3": 2026.9, "lumps": 17,
+                "note": "Coarse estimate of steel blocked along this pull."}, ...4 more],
+     "grid_mm": 0.511,
+     "lumps": [{"n": 1, "name": "curved undercut", "feature": "curved undercut", "at": [-30.02, -40.17, 16.96], "mm3": 288.5,
+                "mesh": "builds/6decb0938d8c/draft-1.stl",
+                "action": {"kind": "slider", "dir": [0.9397, -0.342, 0.0], "frees": 0.99, "words": "+X 20° toward -Y"}},
+               {"n": 2, "name": "curved undercut", "feature": "curved undercut", "at": [30.75, -42.22, 16.96], "mm3": 203.1,
+                "mesh": "builds/6decb0938d8c/draft-2.stl",
+                "action": {"kind": "slider", "dir": [0.342, -0.9397, 0.0], "frees": 0.99, "words": "-Y 20° toward +X"}}]}
+
+It has no `pictures` yet because they were still being drawn when it was read; the app writes `mold.json` again
+when they are done. On the housing, read by hand a few seconds after `open_file`, the block ended with
+`"pictures": ["look/housing/pull-iso.png", "look/housing/opposite-iso.png", "look/housing/parting.png",
+"look/housing/across-pull.png"]`. The same entry also has `name`, `mesh`, `built`, `pull`, `faces` as before, and
+`checking` while an exact build runs.
+
+### look, try, through both doors
+
+From the same six cold runs: the first `look` right after `open_file` waits for the pictures, 0.47 to 1.29 s
+(`seconds.pictures` 0.47 to 1.29 s for four 900 x 648 PNGs); a second `look` answers in 0.007 s (housing, by hand).
+`try` with a pull: 0.25 to 1.62 s the first time on a part, 0.00 to 0.02 s asked again (kept per part). `try`
+with a move: 0.07 to 0.28 s cold, 0.00 to 0.02 s again. Through `tool.py` (a new Python process per call) `look`
+and `try` took 0.42 to 0.52 s each, all answered. `app-draft` checks `look` through `mcp.py` (four PNG image blocks
+and the same card as over HTTP) and `try` through `mcp.py` and through `tool.py try lump=1 piece=slider
+direction=+X`.
+
+`try` with a move agrees with the quick mold's own figure for the move it proposed: on the housing's 11 lumps,
+`trial.move` gave 0.94, 0.94, 0.94, 0.83, 0.91, 0.97, 1.0, 0.82, 1.0, 1.0, 1.0 where Sol's code gave 1.0, 0.95,
+0.95, 0.78, 0.84, 0.94, 1.0, 0.77, 1.0, 0.99, 1.0; the reversed directions gave 0 to 0.16. Example answer: "A slider
+for draft lump 4 (snap ledge) going +Y would free about 6% of its 364.5 mm³; about 342.3 mm³ would stay caught.
+The draft proposed a slider going +Y 20° toward +Z, freeing about 78%, at the draft's pull +Z." (Straight +Y runs
+into the opposite wall; the tilt clears it.)
+
+### Status in mold.json: draft, checked, stale
+
+`app-draft` checks `draft` after open, `checked` after `set_pull` with the draft's pull and its build, `stale`
+after another pull. By hand on the housing: after `set_pull` +Z the exact build was still checking at 8 s and the
+part's `file_parts` entry held both `checking` and `draft` with status `draft` (the draft stays on screen under
+the checking line); after it landed, `checked`. Once checked, the status stays checked for that pull, also while a
+later decision's build is checking (so the window does not bring back draft lumps that ignore the new piece).
+
+## What does not work, or is not right yet
+
+- On the housing the exact engine refused the draft's slider for lump 3 ("would run into caught-12 by 4.41 mm"),
+  because caught-12 is the 3.1 million mm³ cavity the graze fault marks as caught (job `graze`). The entry stayed
+  with `made: 0` (job background's rule for a build that lands late). On the box, `keep 1` was made.
+- `engine-ways-deferred` fails ("box odd pull: ways() status is partial"), and fails the same way on plain exports
+  of `d843d57` and of `build/background` run on this machine today: not caused here; the ways search runs out of
+  time under the present load.
+- The stand-in's lump meshes are cubes of the lump's volume at its anchor, and its card is a plain listing; both
+  are the contract's stand-in and go when `quick-engine`'s module lands.
+- The drafted housing gives 14 lumps from the engine's triangles and 17 from Sol's own reader; which is nearer the
+  exact engine is for `quick-engine` to measure.
+
+## Not checked
+
+- The window drawing the draft (job `quick-window`); only that `mold.json` carries the block the window reads.
+- `view` and `picture` with a window connected: no window was run in this job. Their answers append "The window
+  shows the draft of housing, not proved: 11 lumps at pull +Z; look gives the card." when the status is draft; that
+  line was not seen through a real window. Without a window they refuse as before.
+- The tilted test set beyond `ring-turned`, B-spline parts, and customer parts.
+- How the new `INSTRUCTIONS` (job `eyes`) and the agent use `look` and `try`.
+
+## For the merge
+
+- Take `prometheus/trial.py` with this branch: `try` with a move needs it, and it does not depend on the quick
+  mold's private names.
+- `quick-engine`'s `from_triangles(tri, pull, budget, faces)` is called with `faces` = the engine's own face list
+  for the solid (`solids[i]['faces']`: kind, area, point, axis, radius, normal, first, count). If its module wants
+  another form, only `draft_job` and `try_` in `app.py` call it.
+- The app reads `result['grid_mm']` when the module gives it, else uses Sol's grid rule.
