@@ -11,5 +11,5 @@ case "$(uname -s)" in
     done
     shift "$n"
     PROMETHEUS_SETUP_AS=./setup.sh exec powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(cygpath -w -a "$(dirname "$0")")\setup.ps1" "$@" ;;
-  *) echo "Prometheus beta v1.2 runs on 64-bit Windows only, so there is nothing to set up on this computer."; exit 1 ;;
+  *) echo "Prometheus beta v1.3 runs on 64-bit Windows only, so there is nothing to set up on this computer."; exit 1 ;;
 esac

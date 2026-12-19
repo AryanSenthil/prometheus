@@ -1,4 +1,4 @@
-# Prometheus beta v1.2
+# Prometheus beta v1.3
 
 Give it a plastic part as a STEP file and say which way it pulls. In about a second Prometheus builds the two mold
 halves, shows them opening, and marks in red any steel that is caught, with a score for how hard it is to free and the
@@ -34,7 +34,7 @@ asks once whether to allow this project's `prometheus` tools; say yes.
 
 This is a beta, and comments are the point of it.
 
-- Press **C** in the window, or say **"add a comment"** to Claude. Your words are saved as you gave them, with a
+- Say **"add a comment"** to Claude. Your words are saved as you gave them, with a
   picture of the window as it was.
 - Say **"send feedback"**. Claude puts the comments in one small zip and tells you where it is; you send it yourself.
 

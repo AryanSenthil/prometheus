@@ -1,12 +1,12 @@
 {
-  "name": "Prometheus beta v1.2",
-  "zip": "Prometheus-beta-v1.2.zip",
-  "bytes": 119829616,
-  "sha256": "e03af6abfc4cfaf518cfa1978f4a6e5db5cd8b1c8335177b6912d5d8d98b01a5",
+  "name": "Prometheus beta v1.3",
+  "zip": "Prometheus-beta-v1.3.zip",
+  "bytes": 119928480,
+  "sha256": "e078ada560df2b1f712780554eddd96d8f742b03fe1982f621057896812dc3b3",
   "url": "",
   "pieces": [
-    "Prometheus-beta-v1.2.zip.001",
-    "Prometheus-beta-v1.2.zip.002",
-    "Prometheus-beta-v1.2.zip.003"
+    "Prometheus-beta-v1.3.zip.001",
+    "Prometheus-beta-v1.3.zip.002",
+    "Prometheus-beta-v1.3.zip.003"
   ]
 }

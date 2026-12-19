@@ -155,7 +155,7 @@ bar: transport (Home, arrows, Space plays, End), the Fusion-style timeline, the 
   the panels' own card. `state.panels.wayLump/wayIndex`: the way-out chip the cursor rests on (Ways on). The Section
   button's place in the bottom bar: `state.panels.sectionX/Y/W/H` (window pixels).
 - The panels draw with the frame buffer's sRGB conversion off (a draw-list callback), and back as it was after.
-- The window's title is the build's name from `prometheus\VERSION` ("Prometheus beta v1.2"), with the STEP file's
+- The window's title is the build's name from `prometheus\VERSION` ("Prometheus beta v1.3"), with the STEP file's
   name in front once one is open (from the session, or from `file` in `mold.json` when this window cannot read
   the session); without that file it stays "Prometheus".
 - The core draws a frame only on events; the panels ask for the next one with `InvalidateRect` (WM_PAINT sets
