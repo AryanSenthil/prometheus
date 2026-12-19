@@ -44,6 +44,7 @@ NO_WINDOW = 'The window is not connected.'
 NO_WINDOW_DO = 'Open the window beside the chat, then ask again. Everything that does not need it still works.'
 FEEDBACK = HERE.parent / 'feedback'      # comments: beside the prometheus folder, in a checkout and in a shared copy
 COMMENT_MOST = 4000                      # characters in one comment
+WINDOW_TOOLS = ('view', 'clicked', 'picture')   # they wait for the window without holding the tools lock, so a silent window holds up no other tool
 
 
 class Refusal(Exception):
@@ -936,7 +937,7 @@ class Tools:
             raise Refusal(f"The call to {name} needs {' and '.join(missing)}.", send_hint(name))
         if name == 'comment':           # never waits for a build: a comment only reads what is on screen
             return self.comment(**args)
-        if name in ('wait_build', 'look', 'try'):   # these wait (for a build, a draft) without holding the session
+        if name in ('wait_build', 'look', 'try', *WINDOW_TOOLS):   # these wait (for a build, a draft, the window) without holding the session
             try:
                 return getattr(self, 'try_' if name == 'try' else name)(**args)
             except Refusal as refusal:
@@ -2471,7 +2472,8 @@ class Tools:
     def view(self, opening=None, look_from=None, section=None, section_through=None, highlight=None, show=None, hide=None,
              section_turn=None, section_push=None, section_flip=None, show_way=None, ways=None, issues=None, labels=None,
              section_on=None, section_depth=None):
-        s = self.need_session()
+        with self.lock:
+            s = self.need_session()
         if not self.bridge.connected():
             raise Refusal(NO_WINDOW, NO_WINDOW_DO)
         args = {}
@@ -2559,7 +2561,10 @@ class Tools:
                    section=st.get('section'), highlighted=st.get('highlighted'), hidden=st.get('hidden', []),
                    switches=st.get('switches'), showing_way=st.get('show_way'))
         say = st.get('text') or f"Timeline at {r(st.get('opening', 0), 2)}."
-        return self.answer(say + self.still_checking(s) + self.draft_note(s), **out, **self.checking_fields(s))
+        with self.lock:
+            if self.session is not s:
+                raise Refusal('Another file was opened while the window was asked.', 'Ask again about the file open now.')
+            return self.answer(say + self.still_checking(s) + self.draft_note(s), **out, **self.checking_fields(s))
 
     @staticmethod
     def still_checking(s):
@@ -2573,46 +2578,54 @@ class Tools:
         return dict(build_status='checking', checking=checking_status(rec)) if rec else {}
 
     def clicked(self):
-        s = self.need_session()
+        with self.lock:
+            s = self.need_session()
         click = self.bridge.call('clicked')
-        if not click:
-            return self.answer('Nothing has been clicked yet.', clicked=None)
-        out = dict(part=click.get('part'), kind=click.get('kind'), name=click.get('name'), point=r(click['point'], 3),
-                   normal=r(click['normal'], 4), facing=dir_words(click['normal']), on_cut=click.get('onCut', False))
-        if click.get('kind') == 'part':
-            number = self.face_of_tri(s, click.get('part'), click.get('tri'))
-            if number is not None:
-                out['face_number'] = number
-            marks = [self.face_of_tri(s, click.get('part'), m.get('tri')) for m in click.get('marks') or []]
-            out['marked'] = [m for m in marks if m is not None]
-            face = self.face_at(s, click)
-            words = 'a face'
-            if face:
-                out['face'] = {k: (r(v, 3) if isinstance(v, (list, float)) else v) for k, v in face.items()}
-                if face['kind'] == 'plane':
-                    words = 'a flat face'
-                elif face['kind'] in ('cylinder', 'cone'):
-                    words = f"a round face, radius {r(face.get('radius', 0), 2)} mm, axis {dir_words(face['axis'])}"
-            say = (f"You clicked {words}" + (f" (face {number})" if number is not None else '') + f" of {click.get('part')}, "
-                   f"facing {out['facing']}, at {r(click['point'], 1)}."
-                   + (f" Marked: faces {', '.join(map(str, out['marked']))}." if len(out['marked']) > 1 else ''))
-        elif click.get('kind') == 'caught':
-            say = f"You clicked {click.get('name')}, a caught lump."
-        else:
-            say = f"You clicked {click.get('name')}, at {r(click['point'], 1)}."
-        return self.answer(say, **out)
+        with self.lock:
+            if self.session is not s:
+                raise Refusal('Another file was opened while the window was asked.', 'Ask again about the file open now.')
+            if not click:
+                return self.answer('Nothing has been clicked yet.', clicked=None)
+            out = dict(part=click.get('part'), kind=click.get('kind'), name=click.get('name'), point=r(click['point'], 3),
+                       normal=r(click['normal'], 4), facing=dir_words(click['normal']), on_cut=click.get('onCut', False))
+            if click.get('kind') == 'part':
+                number = self.face_of_tri(s, click.get('part'), click.get('tri'))
+                if number is not None:
+                    out['face_number'] = number
+                marks = [self.face_of_tri(s, click.get('part'), m.get('tri')) for m in click.get('marks') or []]
+                out['marked'] = [m for m in marks if m is not None]
+                face = self.face_at(s, click)
+                words = 'a face'
+                if face:
+                    out['face'] = {k: (r(v, 3) if isinstance(v, (list, float)) else v) for k, v in face.items()}
+                    if face['kind'] == 'plane':
+                        words = 'a flat face'
+                    elif face['kind'] in ('cylinder', 'cone'):
+                        words = f"a round face, radius {r(face.get('radius', 0), 2)} mm, axis {dir_words(face['axis'])}"
+                say = (f"You clicked {words}" + (f" (face {number})" if number is not None else '') + f" of {click.get('part')}, "
+                       f"facing {out['facing']}, at {r(click['point'], 1)}."
+                       + (f" Marked: faces {', '.join(map(str, out['marked']))}." if len(out['marked']) > 1 else ''))
+            elif click.get('kind') == 'caught':
+                say = f"You clicked {click.get('name')}, a caught lump."
+            else:
+                say = f"You clicked {click.get('name')}, at {r(click['point'], 1)}."
+            return self.answer(say, **out)
 
     def picture(self):
-        s = self.need_session()
+        with self.lock:
+            s = self.need_session()
         data = self.bridge.call('picture', wait=20)
         if not (isinstance(data, str) and data.startswith('data:image/jpeg;base64,')):
             raise Refusal('The window did not return a picture.', 'Make sure the window is showing, then ask again.')
-        (s.folder / 'pictures').mkdir(exist_ok=True)
-        path = s.folder / 'pictures' / f"picture-{len(list((s.folder / 'pictures').glob('*.jpg'))) + 1}.jpg"
-        raw = data.split(',', 1)[1]
-        path.write_bytes(base64.b64decode(raw))
-        return self.answer(f'Picture taken and saved as {path.name}.' + self.still_checking(s) + self.draft_note(s), file=str(path), image=raw,
-                           kb=round(len(raw) * 3 / 4 / 1024), **self.checking_fields(s))
+        with self.lock:                          # one picture numbered and written at a time
+            if self.session is not s:
+                raise Refusal('Another file was opened while the window was asked.', 'Ask again about the file open now.')
+            (s.folder / 'pictures').mkdir(exist_ok=True)
+            path = s.folder / 'pictures' / f"picture-{len(list((s.folder / 'pictures').glob('*.jpg'))) + 1}.jpg"
+            raw = data.split(',', 1)[1]
+            path.write_bytes(base64.b64decode(raw))
+            return self.answer(f'Picture taken and saved as {path.name}.' + self.still_checking(s) + self.draft_note(s), file=str(path), image=raw,
+                               kb=round(len(raw) * 3 / 4 / 1024), **self.checking_fields(s))
 
     def comment(self, text, who=None):
         """A tester's comment, saved as feedback/C-NNN.md beside the prometheus folder, with a picture of the window
