@@ -390,10 +390,11 @@ std::unique_ptr<Result> fetchResult(httplib::Client& c, const std::string& versi
         readDraft(c, p, fp, mp, res->problems);
         // what fit frames: the closed mold, and the two halves at full travel (side pieces may leave the frame)
         V3 lo{1e300, 1e300, 1e300}, hi{-1e300, -1e300, -1e300}, zero{0, 0, 0};
-        if (p.body) grow(lo, hi, p.body->lo, p.body->hi, zero);
-        for (auto& l : p.caught) if (l.mesh) grow(lo, hi, l.mesh->lo, l.mesh->hi, zero);
+        // a mesh with no triangles has no box (parseStl gives it the origin): it frames nothing (round 5)
+        if (p.body && p.body->nT) grow(lo, hi, p.body->lo, p.body->hi, zero);
+        for (auto& l : p.caught) if (l.mesh && l.mesh->nT) grow(lo, hi, l.mesh->lo, l.mesh->hi, zero);
         for (auto& q : p.pieces) {
-            if (!q.mesh) continue;
+            if (!q.mesh || !q.mesh->nT) continue;
             grow(lo, hi, q.mesh->lo, q.mesh->hi, zero);
             if (q.role == "cavity" || q.role == "core") grow(lo, hi, q.mesh->lo, q.mesh->hi, offsetAt(q, 1.0));
         }
