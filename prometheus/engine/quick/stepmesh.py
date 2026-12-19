@@ -14,7 +14,7 @@ class UnsupportedStep(ValueError):
     pass
 
 
-_ENTITY = re.compile(rb'^\s*#(\d+)\s*=\s*([A-Z_][A-Z_0-9]*)\((.*?)\)\s*;', re.M | re.S)
+_ENTITY = re.compile(rb'^[^\S\r\n]*#(\d+)\s*=\s*([A-Z_][A-Z_0-9]*)\((.*?)\)\s*;', re.M | re.S)
 _REFERENCE = re.compile(rb'#(\d+)')
 _STRING = re.compile(rb"'(?:[^']|'')*'")
 _MILLIMETRES = re.compile(rb'LENGTH_UNIT\s*\(\s*\)\s*NAMED_UNIT\s*\(\s*\*\s*\)\s*SI_UNIT\s*\(\s*\.MILLI\.\s*,\s*\.METRE\.\s*\)')
@@ -278,7 +278,7 @@ def mesh_step(path):
         elif kind == b'SPHERICAL_SURFACE':
             radius = float(record.rsplit(b',', 1)[1])
             tri = _sphere(loops, center, radius)
-            category = 'other'
+            category = 'sphere'
         else:
             raise UnsupportedStep(f'Unsupported face geometry {kind.decode()}.')
         if not forward:
@@ -289,7 +289,7 @@ def mesh_step(path):
             raise UnsupportedStep('A face did not produce any triangles.')
         triangles.append(tri[clean])
         owners.append(np.full(np.count_nonzero(clean), len(faces), dtype=np.int32))
-        axis = (xyz[2] if forward or category != 'plane' else -xyz[2]) if category != 'other' else None
+        axis = (xyz[2] if forward or category != 'plane' else -xyz[2]) if category != 'sphere' else None
         arc = 0.0
         if category == 'cylinder':
             u, v = ((loops[0] - center) @ xyz[:2].T).T

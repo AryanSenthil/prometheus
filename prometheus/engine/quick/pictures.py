@@ -35,7 +35,8 @@ _FONT = {
 
 
 def _unit(vector):
-    return vector / np.linalg.norm(vector)
+    scaled = vector / np.max(np.abs(vector))
+    return scaled / np.linalg.norm(scaled)
 
 
 def _pull_frame(pull):
