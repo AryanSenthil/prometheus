@@ -26,6 +26,7 @@ import checks_background as background_checks  # noqa: E402
 import checks_quick as quick_checks  # noqa: E402
 import checks_draft as draft_checks  # noqa: E402
 import checks_merge as merge_checks  # noqa: E402
+import checks_r4_app1 as app1_checks  # noqa: E402
 
 # (name, function, needs the app, in quick). Cheap ones first, so a broken window or app fails before the long judging.
 CHECKS = [
@@ -69,6 +70,10 @@ CHECKS = [
     ('quick-cold', quick_checks.cold, False, True),
     ('quick-meshes-card', quick_checks.meshes_and_card, False, True),
     ('quick-pictures', quick_checks.pictures, False, True),
+    # round 4: app1
+    ('app1-non-ascii', app1_checks.non_ascii, True, True),
+    ('app1-odd-directions', app1_checks.odd_directions, True, True),
+    ('app1-http-bodies', app1_checks.http_bodies, True, True),
 ]
 
 

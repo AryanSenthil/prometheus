@@ -77,7 +77,11 @@ def plural(n, word, many=None):
 
 
 def unit(v):
-    n = math.sqrt(sum(float(c) * float(c) for c in v))
+    v = [float(c) for c in v]
+    if not all(math.isfinite(c) for c in v):      # JSON as Python reads it takes NaN, Infinity and 1e999
+        raise Refusal('A direction is three ordinary numbers; NaN and infinity are not directions.',
+                      'Give a direction that points somewhere, such as [0, 0, 1].')
+    n = math.hypot(*v)                          # any length: [1e308, 1e308, 0] does not overflow to no length
     if n < 1e-12:
         raise Refusal('That direction has no length.', 'Give a direction that points somewhere.')
     return [float(c) / n for c in v]
@@ -911,7 +915,7 @@ class Tools:
         if name not in TOOL_NAMES:
             raise Refusal(f'There is no tool called "{name}".', 'Tools: ' + ', '.join(sorted(TOOL_NAMES)) + '.')
         if not isinstance(args, dict):
-            raise Refusal('The arguments must be a JSON object.')
+            raise Refusal('The arguments must be a JSON object.', send_hint(name))
         allowed = TOOL_ARGS[name]
         wrong = [k for k in args if k not in allowed]
         if wrong:
@@ -3029,6 +3033,10 @@ def make_handler(tools, bridge, port):
 
 def main(argv):
     global BUDGET, CEILING
+    if sys.stdout is not None and hasattr(sys.stdout, 'reconfigure'):
+        # started by the window, the log is a file in the computer's code page (cp1252): a letter it lacks (a part or
+        # folder name in Polish, Greek, Chinese...) is written escaped, never raised, so a log line cannot stop a reply
+        sys.stdout.reconfigure(errors='backslashreplace')
     from prometheus import ports
     # with no --port: this copy's own port (.prometheus-port, written by setup), else 8765 (the owner's own copy)
     options = dict(port=str(ports.recorded(HERE.parent) or 8765), home=str(HERE / 'sessions'), engine='prometheus.engine',
