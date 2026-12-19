@@ -727,6 +727,7 @@ class Session:
         rec = self.running.pop(name, None)
         if rec is not None:
             rec['checking'].cancel()
+            self.prune_proved(rec)
 
     def stop_all(self):
         for name in list(self.running):
@@ -847,7 +848,20 @@ class Session:
                 write_stl(self.folder / info['mesh'], item['solid'])
                 pieces.append(info)
             saved = rec['proved'] = (checkpoint, dict(proved=dict(pieces=pieces)))
+            rec.setdefault('proved_folders', []).append(folder)
+            self.prune_proved(rec, keep=rec['proved_folders'][-2:])   # the newest, and the one the window may still read
         return saved[1]
+
+    def prune_proved(self, rec, keep=()):
+        """Removes a build's proved-checkpoint folders except those in keep: each holds a copy of the proved pieces'
+        meshes (about 2.6 MB a checkpoint on the big housing), so none is left behind once a newer one is written,
+        the build lands or is stopped, or a new decision replaces it."""
+        import shutil
+        folders = rec.get('proved_folders') or []
+        for folder in folders:
+            if folder not in keep:
+                shutil.rmtree(self.folder / folder, ignore_errors=True)
+        rec['proved_folders'] = [f for f in folders if f in keep]
 
     def draft_status(self, name, state=None):
         """'draft': only the quick mold has looked at the draft's pull; 'checked': the exact engine has built that pull,
@@ -1383,6 +1397,7 @@ class Tools:
         entry, lead = rec.get('entry'), rec.get('lead') or ''
         seconds = round(job.seconds(), 1)
         if job.cancelled:
+            s.prune_proved(rec)
             rec['landed'].set()
             return
         problem = None
@@ -1401,6 +1416,8 @@ class Tools:
                            seconds=seconds)
             except Exception as error:
                 problem = f'its result could not be saved ({type(error).__name__}: {bare(error)[:160]})'
+        if problem is None:
+            s.prune_proved(rec)                      # the landed build replaces every proved checkpoint
         if problem is not None:
             s.unfinished[name] = dict(stage='stopped', words=problem, seconds=seconds)
             if job.stopped and job.error is None:    # the window keeps the last proved pieces, never its caught steel
@@ -1408,6 +1425,7 @@ class Tools:
                     s.unfinished[name].update(s.proved_pieces(rec, job.result))
                 except Exception as error:
                     print(f'the last proved pieces of {name} could not be saved: {type(error).__name__}: {bare(error)[:160]}', flush=True)
+            s.prune_proved(rec, keep=(rec.get('proved_folders') or [])[-1:])   # only the last proved state stays
             say = f"The exact build of {name} has no proved result: {problem}. Nothing is shown as caught."
             if entry is not None:
                 entry['result'] = dict(built=False, problem=problem)
