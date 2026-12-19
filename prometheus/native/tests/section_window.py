@@ -19,6 +19,7 @@ the machine is, except the frame-time ceilings of case `big`, which are many tim
     draft     a part still checking, with its draft lumps (one drawn as a box): a face cut on a draft lump
     none      no file open: S, a click, a chip, 3D mouse reports; nothing to cut and nothing breaks
     many      40 parts in one STEP file: a cut on part 1, then Page Down to part 2 (the cut follows the part)
+    focus     the handle held when focus is lost (Alt+Tab mid-drag): buttonless moves after it leave the cut alone
     sizes     a 3000 mm part and a 0.3 mm part: a face cut, its outline, the handle, a knob drag on each
     big       connector-insert.step (75,948 triangles): 300 frames turned with a cut on, frame times to the report
     space     made-up 3D mouse reports through the function WM_INPUT calls: each axis (what it does is printed, the
@@ -654,6 +655,35 @@ def case_draft(args, out):
     return F.rows
 
 
+def case_focus(args, out):
+    """The section handle held when focus is lost (Alt+Tab mid-drag, round 5): the release goes to another window, so
+    moving the mouse afterwards with no button held must not move the cut; a drag after it still moves it."""
+    housing_session(out, 'section-focus')
+    folder = out / 'section-focus'
+    steps = [dict(waitFor='housing', exact=True, settle=0.5),
+             dict(label='laid', cut=dict(normal='z')), dict(wait=0.5), dict(record='laid'),
+             dict(drag={'from': 'knob', 'by': [0, -40], 'steps': 12, 'up': False}), dict(wait=0.3), dict(record='held'),
+             dict(focus='lost'), dict(wait=0.3), dict(record='cut-off'),
+             dict(drag={'from': 'knob', 'by': [0, 40], 'steps': 12, 'button': 'none'}), dict(wait=0.3), dict(record='moved'),
+             dict(drag={'from': 'knob', 'by': [0, -30], 'steps': 12}), dict(wait=0.3), dict(record='again')]
+    stand = StandIn(args.port, folder)
+    try:
+        code, R, rep, notes = run_window(args, out, 'focus', stand, steps)
+    finally:
+        stand.stop()
+    F = Facts()
+    F.need(code == 0, f'the window ran its script and quit by itself (exit {code}, {notes.get("seconds")} s)')
+    depth = lambda k: ((R.get(k) or {}).get('section') or {}).get('depth')
+    d0, d1, d2, d3, d4 = (depth(k) for k in ('laid', 'held', 'cut-off', 'moved', 'again'))
+    F.need(((R.get('laid') or {}).get('section') or {}).get('on') is True and (R.get('laid') or {}).get('handle'),
+           f"a cut is laid and its handle drawn ({(R.get('laid') or {}).get('handle')})")
+    F.need(finite(d0, d1) and d0 != d1, f'a knob drag, button still held, moves the cut (depth {d0} -> {d1})')
+    F.need(finite(d2, d3) and d2 == d3, f'after focus was lost mid-drag, moving the mouse with no button held does not '
+           f'move the cut (depth {d2} -> {d3})')
+    F.need(finite(d3, d4) and d3 != d4, f'a knob drag after it still moves the cut (depth {d3} -> {d4})')
+    return F.rows
+
+
 def case_none(args, out):
     folder = out / 'section-none'
     folder.mkdir(parents=True, exist_ok=True)
@@ -861,7 +891,7 @@ def case_space(args, out):
     return F.rows
 
 
-CASES = dict(faces=case_faces, door=case_door, spout=case_spout, draft=case_draft, none=case_none, many=case_many,
+CASES = dict(faces=case_faces, door=case_door, spout=case_spout, draft=case_draft, none=case_none, many=case_many, focus=case_focus,
              sizes=case_sizes, big=case_big, space=case_space)
 
 
