@@ -158,6 +158,7 @@ def main():
     print(f"{'part':26s} {'lump':>4s} {'cells':>6s} {'added':>5s} {'tri':>6s} {'unmerged':>8s} {'ms first':>8s} "
           f"{'ms best':>7s} {'tight':>5s} {'orient':>6s} {'pinch':>5s} {'zero':>4s} {'vol/mm3':>8s} {'manifold3d':>10s}")
     slow, rows = [], []
+    written_ok = False
     keep = Path(args.stl) if args.stl else None
     with tempfile.TemporaryDirectory() as scratch:
         for name, path, solid, pull, housing in parts(args.parts):
@@ -165,6 +166,16 @@ def main():
                 continue
             result = mold.quick(str(path), solid, pull, budget=4.0)
             cells, kept, surfaces = cells_and_grid(mold, result, path, solid)
+            if 'cells_key' in result:
+                # Merged with quick-engine: the contract's write_meshes, from the cells the quick mold kept.
+                folder = Path(scratch) / 'written'
+                lumpmesh.write_meshes(result, folder)
+                for i, (lump, triangles) in enumerate(zip(result['lumps'], surfaces), 1):
+                    written = lumpmesh.read_stl(folder / lump['mesh'])
+                    if (lump['mesh'] != f'draft-{i}.stl' or lump['mesh_kind'] != 'voxels'
+                            or not np.allclose(written, triangles.astype(np.float32), rtol=0, atol=1e-4)):
+                        failures.append(f"{name} lump {i}: write_meshes wrote {lump['mesh']} ({lump['mesh_kind']})")
+                written_ok = True
             if not cells:
                 print(f'{name:26s}    -  no lumps')
             for i, (c, lump, triangles) in enumerate(zip(cells, result['lumps'], surfaces), 1):
@@ -208,6 +219,8 @@ def main():
         print(f"housings: {len(housings)} lumps, {sum(r['tri'] for r in housings)} triangles, slowest best "
               f"{max(r['best'] for r in housings):.2f} ms, slowest first call {max(r['first'] for r in housings):.2f} ms")
     print(f"all: slowest best {max(r['best'] for r in rows):.2f} ms, most triangles {max(r['tri'] for r in rows)}")
+    if written_ok:
+        print('write_meshes: every lump written as draft-<n>.stl, kind voxels, the same surface' if not any('write_meshes' in f for f in failures) else 'write_meshes: see FAIL')
     for line in failures:
         print('FAIL', line)
     for line in slow:
