@@ -915,7 +915,7 @@ class Tools:
         if name not in TOOL_NAMES:
             raise Refusal(f'There is no tool called "{name}".', 'Tools: ' + ', '.join(sorted(TOOL_NAMES)) + '.')
         if not isinstance(args, dict):
-            raise Refusal('The arguments must be a JSON object.')
+            raise Refusal('The arguments must be a JSON object.', send_hint(name))
         allowed = TOOL_ARGS[name]
         wrong = [k for k in args if k not in allowed]
         if wrong:

@@ -142,3 +142,36 @@ def odd_directions(ctx):
     need(len(saved) == 1 and abs(sum(c * c for c in saved[0]['dir']) - 1) < 1e-6, f'the long direction was not saved as a unit direction: {short(saved)}')
     strict_json(app.raw('GET', '/result/mold.json')[2])
     return f'{len(bad)} directions that are not numbers refused by set_pull and try, nothing recorded, files strict JSON; [1e308, 1e308, 0] recorded as +X 45 deg toward +Y'
+
+
+# ------------------------------------------------------------------ the HTTP door itself
+
+def http_bodies(ctx):
+    """Bodies that are JSON but not an object are refused with error and do (TOOLS.md: a refusal also has error and
+    do); a body that is not JSON, or null, is a 400; a huge argument is answered; idle connections that never finish
+    their request do not stop the app answering others. Old code: "The arguments must be a JSON object." had no do.
+    Catches: a refusal the agent cannot act on, the app held by connections that send nothing, a crash on odd bodies."""
+    app = ctx['app']
+    J = {'Content-Type': 'application/json'}
+    for body in (b'[]', b'0', b'"decisions"', b'true', b'[{}]'):
+        answer = post(app, 'decisions', body)
+        need('error' in answer and answer.get('do') and answer.get('say'), f'body {body.decode()} refused without a do: {short(answer)}')
+    for body in (b'null', b'{', b'{"a": }', b'\xff\xfe', b'NaN'):
+        status, _, data = app.raw('POST', '/tool/decisions', J, body)
+        need(status == 400 or (status == 200 and 'error' in json.loads(data)), f'body {body!r}: HTTP {status}')
+    huge = app.tool('open_file', {'path': 'C:\\' + 'a' * 200_000 + '.step'}, timeout=60)
+    need('error' in huge and huge.get('do'), 'a 200,000-letter path was not refused with a do')
+    idle = []
+    try:
+        for _ in range(40):                     # connections that send half a request and wait
+            sock = socket.create_connection(('127.0.0.1', app.port), timeout=5)
+            sock.sendall(b'POST /tool/decisions HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Type: application/json\r\nContent-Length: 50\r\n\r\n{')
+            idle.append(sock)
+        answer, seconds = app.call('decisions', timeout=30)
+        need(answer.get('say'), f'with 40 idle connections open the app did not answer: {short(answer)}')
+    finally:
+        for sock in idle:
+            sock.close()
+    answer = app.tool('decisions')
+    need(answer.get('say'), 'the app did not answer after the idle connections closed')
+    return '5 non-object bodies refused with a do, 5 broken bodies 400 or refused, a 200,000-letter path refused, answered with 40 idle connections open'
