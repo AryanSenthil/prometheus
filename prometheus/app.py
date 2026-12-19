@@ -25,6 +25,7 @@ import sys
 import threading
 import tempfile
 import time
+import uuid
 from concurrent.futures import ThreadPoolExecutor, TimeoutError as SearchTimeout
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -814,12 +815,39 @@ class Session:
         return lumps
 
     def checking_field(self, name):
-        """For the window: what the part's exact build is doing while it has no result ({} when it has one)."""
+        """For the window: what the part's exact build is doing while it has no result ({} when it has one), with
+        the pieces of its last proved checkpoint (`proved`) when there is one."""
         if name in self.running:
-            return dict(checking=checking_status(self.running[name]))
+            rec = self.running[name]
+            try:
+                proved = self.proved_pieces(rec, rec['checking'].partial())
+            except Exception as error:      # the window then shows the part alone, as before
+                print(f'the proved pieces of {name} could not be saved: {type(error).__name__}: {bare(error)[:160]}', flush=True)
+                proved = {}
+            return dict(checking=dict(checking_status(rec), **proved))
         if name in self.unfinished:
             return dict(checking=dict(self.unfinished[name]))
         return {}
+
+    def proved_pieces(self, rec, checkpoint):
+        """{'proved': {'pieces': [...]}} for the window: the halves and pieces of a proved checkpoint of a build that
+        has not finished (still checking, or stopped at the ceiling), saved once per checkpoint under a folder name of
+        their own (the window never fetches a mesh address twice). Its caught steel is never saved nor published:
+        red means caught, and nothing of an unfinished build is drawn as caught. {} without a checkpoint."""
+        if not checkpoint or not checkpoint.get('pieces'):
+            return {}
+        saved = rec.get('proved')
+        if saved is None or saved[0] is not checkpoint:
+            folder = f"builds/{rec['key']}/proved-{uuid.uuid4().hex[:10]}"
+            (self.folder / folder).mkdir(parents=True, exist_ok=True)
+            pieces = []
+            for n, item in enumerate(checkpoint['pieces']):
+                info = {k: v for k, v in item.items() if k != 'solid'}
+                info['mesh'] = f'{folder}/{n}-{safe_name(str(item.get("name") or "piece"))}.stl'
+                write_stl(self.folder / info['mesh'], item['solid'])
+                pieces.append(info)
+            saved = rec['proved'] = (checkpoint, dict(proved=dict(pieces=pieces)))
+        return saved[1]
 
     def draft_status(self, name, state=None):
         """'draft': only the quick mold has looked at the draft's pull; 'checked': the exact engine has built that pull,
@@ -1375,6 +1403,11 @@ class Tools:
                 problem = f'its result could not be saved ({type(error).__name__}: {bare(error)[:160]})'
         if problem is not None:
             s.unfinished[name] = dict(stage='stopped', words=problem, seconds=seconds)
+            if job.stopped and job.error is None:    # the window keeps the last proved pieces, never its caught steel
+                try:
+                    s.unfinished[name].update(s.proved_pieces(rec, job.result))
+                except Exception as error:
+                    print(f'the last proved pieces of {name} could not be saved: {type(error).__name__}: {bare(error)[:160]}', flush=True)
             say = f"The exact build of {name} has no proved result: {problem}. Nothing is shown as caught."
             if entry is not None:
                 entry['result'] = dict(built=False, problem=problem)
@@ -2502,7 +2535,14 @@ class Tools:
                    section=st.get('section'), highlighted=st.get('highlighted'), hidden=st.get('hidden', []),
                    switches=st.get('switches'), showing_way=st.get('show_way'))
         say = st.get('text') or f"Timeline at {r(st.get('opening', 0), 2)}."
-        return self.answer(say + self.still_checking(s) + self.draft_note(s), **out, **self.checking_fields(s))
+        return self.answer(say + self.still_checking(s) + self.stopped_note(s) + self.draft_note(s), **out, **self.checking_fields(s))
+
+    @staticmethod
+    def stopped_note(s):
+        """Words added to view's answer when the current part's build stopped at the ceiling and its last proved pieces
+        are drawn: the window's words then speak of the opening, so the stop is said here, as switch_part says it."""
+        u = s.unfinished.get(s.current)
+        return f" {s.current} has no proved build: {u['words']}; nothing is shown as caught." if u and u.get('proved') else ''
 
     @staticmethod
     def still_checking(s):

@@ -1,7 +1,7 @@
 """The long build, seen through the tools and the built window: the proof for build round 3, pick 3.
 
     python -B prometheus/tests/long_build_window.py --port 8786 --part <file.step> --out <folder> [--ceiling S]
-           [--budget S] [--direction x,y,z] [--size 1024x640]
+           [--budget S] [--direction x,y,z] [--size 1024x640] [--then guess]
 
 Starts its own app on --port with a fresh --home (never 8765), opens the part and sets the pull. While the exact build
 is still checking it starts the built window (prometheus/native/build/Prometheus.exe, from build.bat) headless with
@@ -20,7 +20,17 @@ During the wait the part's quick draft stays on screen under the checking line (
 drawn striped in the caught red, and the window's report lists them under caught.drafts (named `draft <n>`, with
 `exact_lumps` 0 for the part). Only exact lumps count as caught here. A red pixel cannot tell a striped draft lump from
 caught steel, so during the wait the red count must be 0 when no draft is drawn, and when one is drawn the window's own
-report must say it drew no exact lump and the list must say "draft, not proved". Plain standard library."""
+report must say it drew no exact lump and the list must say "draft, not proved".
+
+With --then guess (build round 5, job check) the script calls guess as soon as set_pull answers that it is checking.
+That ends the pull's build and starts one that proves the halves first (about 8 s on housing-big) and then guesses
+pieces (about 7 s more): a stretch in which the part is still checking and a proved checkpoint exists. The first
+window is started only once mold.json says the halves are proved (stage pieces, guess or finishing), and must draw
+the proved pieces (at least the two halves) and no exact caught lump. With --ceiling longer than the halves and
+shorter than the halves and the guess together (12 s), the build stops with proved halves: no first window is
+started (the stop comes too soon after the halves for one), and the second window must draw the last proved pieces,
+no exact caught lump, and a line that says it stopped and what stage it had reached (not "No proved build").
+Plain standard library."""
 import base64
 import json
 import shutil
@@ -131,6 +141,36 @@ class Run:
         print(f'{"HOLDS" if ok else "FAILS"}  {words}', flush=True)
 
 
+PROVED = ('pieces', 'guess', 'finishing')    # checking stages in which a proved checkpoint exists (the halves are proved)
+
+
+def drawn_facts(run, out, label, summary, need_pieces):
+    """The window's report and shot `label`: pieces drawn, exact caught lumps drawn (0 is the rule for a build that has not
+    landed), the draft's striped lumps (allowed, named in the report) and red pixels (only the draft's)."""
+    if not (out / f'{label}.json').is_file():
+        run.fact(False, f'the {label} window wrote no report')
+        return
+    rep = json.loads((out / f'{label}.json').read_text(encoding='utf-8'))
+    res = rep.get('result') or {}
+    drafts = (rep.get('caught') or {}).get('drafts') or []
+    drafted = sum(len(d.get('lumps') or []) for d in drafts)
+    exact = (res.get('lumps') or 0) - drafted
+    says = ((rep.get('panels') or {}).get('issues') or {}).get('says')
+    line = (rep.get('panels') or {}).get('status_line')
+    draft_ok = not drafted or (all(d.get('exact_lumps') == 0 for d in drafts) and says == 'draft, not proved')
+    red = png_red(out / f'{label}.png')[2] if (out / f'{label}.png').is_file() else None
+    summary[f'{label}_window'] = dict(checking=res.get('checking'), pieces=res.get('pieces'), lumps=res.get('lumps'),
+                                      exact_lumps=exact, draft_lumps=drafted, list_says=says, status_line=line,
+                                      red_pixels=red, seconds=rep.get('seconds'), problems=rep.get('problems'))
+    run.fact(res.get('checking') and (res.get('pieces') or 0) >= need_pieces,
+             f'the {label} window draws {res.get("pieces")} proved pieces (at least {need_pieces}) for the part still '
+             f'checking or stopped: {json.dumps(res.get("checking"))[:160]}')
+    run.fact(exact == 0 and draft_ok and red is not None and (red == 0 or drafted),
+             f'the {label} window draws {exact} exact caught lumps; red pixels {red}, '
+             + (f'the draft\'s {drafted} striped lumps (the list says {says!r})' if drafted else 'no draft drawn'))
+    return res, line
+
+
 def window(port, out, label, size, quit_after=None):
     args = [str(EXE), '--port', str(port), '--shot', str(out / f'{label}.png'), '--report', str(out / f'{label}.json'),
             '--settle', '1', '--size', size]
@@ -146,11 +186,11 @@ def stop(process):
 
 
 def main(argv):
-    opts = dict(port=None, part=None, out=None, ceiling=None, budget=None, direction='0,0,1', size='1024x640')
+    opts = dict(port=None, part=None, out=None, ceiling=None, budget=None, direction='0,0,1', size='1024x640', then=None)
     for flag in list(opts):
         if f'--{flag}' in argv:
             opts[flag] = argv[argv.index(f'--{flag}') + 1]
-    if not opts['port'] or not opts['part'] or not opts['out']:
+    if not opts['port'] or not opts['part'] or not opts['out'] or opts['then'] not in (None, 'guess'):
         print(__doc__)
         return 2
     port = int(opts['port'])
@@ -208,12 +248,26 @@ def main(argv):
         else:
             run.fact('Still checking' in answer['say'] and entry is None and (row.get('checking') or {}).get('words'),
                      f'set_pull says checking, mold.json has no built entry and tells the window: {row.get("checking")}')
-            w1 = window(port, out, 'during', opts['size'])
+            if opts['then'] == 'guess':
+                guessed, seconds = run.call('guess', {'why': 'proof of what is shown while checking'})
+                summary['guess_s'], summary['guess_status'] = round(seconds, 2), guessed.get('build_status')
+                run.fact(guessed.get('build_status') == 'checking' and seconds <= budget + 1.5,
+                         f'guess answered in {seconds:.2f} s and says checking: {(guessed.get("say") or guessed.get("error") or "")[:120]}')
+            else:
+                w1 = window(port, out, 'during', opts['size'])
             looked, asked, landed = 0, False, None
             while True:
                 entry, row = run.mold()
                 looked += 1
                 now = time.perf_counter() - run.t0
+                stage = (row.get('checking') or {}).get('stage')
+                if w1 is None and not opts['ceiling'] and entry is None and stage in PROVED:   # --then guess: halves proved
+                    summary['proved_at_s'] = round(now, 1)
+                    summary['proved_in_mold'] = [q.get('name') for q in ((row.get('checking') or {}).get('proved') or {}).get('pieces') or []]
+                    w1 = window(port, out, 'during', opts['size'])
+                    body, _ = run.call('caught', {})      # the tools still say checking while proved pieces are published
+                    run.fact(body.get('build_status') == 'checking' and not body.get('lumps') and 'still being checked' in body.get('say', ''),
+                             f'caught with a proved checkpoint published still says checking and nothing caught: {body.get("say", "")[:140]}')
                 if entry is not None or not row.get('checking') or (row.get('checking') or {}).get('stage') == 'stopped':
                     landed = now
                     break
@@ -235,9 +289,14 @@ def main(argv):
                 time.sleep(0.25)
             summary['landed_s'] = round(landed, 1)
             summary['mold_looks_while_checking'] = looked
-            run.fact(asked, 'the first window took its shot and the tools were asked while the build was still checking'
-                     if asked else 'the result landed before the first window took its shot')
-            if (out / 'during.json').is_file():
+            if not (opts['then'] == 'guess' and opts['ceiling']):     # the ceiling run is about what stays after the stop
+                run.fact(asked, 'the first window took its shot and the tools were asked while the build was still checking'
+                         if asked else 'the result landed before the first window took its shot')
+            if opts['then'] == 'guess' and opts['ceiling']:
+                pass
+            elif opts['then'] == 'guess':
+                drawn_facts(run, out, 'during', summary, need_pieces=2)
+            elif (out / 'during.json').is_file():
                 during = json.loads((out / 'during.json').read_text(encoding='utf-8'))
                 res = during.get('result') or {}
                 drafts = (during.get('caught') or {}).get('drafts') or []
@@ -251,7 +310,7 @@ def main(argv):
                 run.fact(res.get('checking') and exact == 0 and draft_ok,
                          f'the window during the wait: checking {json.dumps(res.get("checking"))[:140]}, caught lumps drawn {exact}'
                          + (f'; the draft\'s {drafted} lumps drawn striped, the list says {says!r}' if drafted else ''))
-            if (out / 'during.png').is_file():
+            if (out / 'during.png').is_file() and opts['then'] is None:
                 w, h, red = png_red(out / 'during.png')
                 summary['during_red_pixels'] = red
                 if drafted:
@@ -281,8 +340,26 @@ def main(argv):
                 summary.setdefault('after', {})[name] = dict(seconds=round(s, 2), build_status=body.get('build_status'),
                                                              say=body.get('say') or body.get('error'))
             stop(w1)
-        w2 = window(port, out, 'after', opts['size'], quit_after=120)
-        w2.wait(timeout=150)
+        stopped_guess = opts['then'] == 'guess' and summary.get('wait_build', {}).get('build_status') == 'ended'
+        w2 = window(port, out, 'after', opts['size'], quit_after=None if stopped_guess else 120)
+        if stopped_guess:           # kept open until its report is written, so view can be asked of it, then stopped
+            waited = time.perf_counter()
+            while not (out / 'after.json').is_file() and time.perf_counter() - waited < 120 and w2.poll() is None:
+                time.sleep(0.25)
+            time.sleep(0.5)
+            body, _ = run.call('view', {})
+            summary['after_stop_view'] = body.get('say') or body.get('error')
+            run.fact('stopped at the' in (body.get('say') or '') and 'nothing is shown as caught' in (body.get('say') or ''),
+                     f'view after the stop says it stopped: {(body.get("say") or body.get("error") or "")[:220]}')
+            stop(w2)
+        else:
+            w2.wait(timeout=150)
+        if stopped_guess:
+            res, line = drawn_facts(run, out, 'after', summary, need_pieces=2) or ({}, None)
+            ceiling = f'stopped at the {float(opts["ceiling"] or 120):g} s ceiling'
+            run.fact(res.get('checking') and isinstance(line, str) and ceiling in line and 'proved' in line
+                     and not line.startswith('No proved build'),
+                     f'the line says it stopped and the stage it reached: {line!r}')
         if (out / 'after.json').is_file():
             after = json.loads((out / 'after.json').read_text(encoding='utf-8'))
             res = after.get('result') or {}
