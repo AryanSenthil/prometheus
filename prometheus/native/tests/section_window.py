@@ -348,7 +348,9 @@ def run_window(args, out, case, stand, steps, extra=(), quit_test=True, minimize
         f.unlink(missing_ok=True)
     script.write_text(json.dumps(dict(out=str(rec), quit=quit_test, steps=steps), indent=1))
     cmd = [str(EXE), '--port', str(args.port), '--home', str(out), '--report', str(rep), '--size', args.size,
-           '--section-test', str(script), '--timeout', str(timeout - 30)] + (['--quit'] if quit_test else []) + list(extra)
+           '--section-test', str(script), '--timeout', str(timeout - 30)] + list(extra)
+    # the script's own "quit" closes the window when its last step is done. Not --quit: that leaves once the result has
+    # settled (3 s), whatever the script still has to do, which cut every longer script short (round 5)
     notes = {}
     proc = subprocess.Popen(cmd)
     t0 = time.time()
