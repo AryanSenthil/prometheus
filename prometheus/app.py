@@ -1512,9 +1512,13 @@ class Tools:
             n += 1
         folder = self.home / f'{stem}-{n}'
         folder.mkdir(parents=True)
+        self.opening = []                         # the session this call starts, once its drafts are running
         try:
             return self.open_session(folder, file, parts, solids, log, doc, started)
         except BaseException:
+            for s in self.opening:            # its drafts stop and write nothing more
+                s.closed = True
+                s.drafting.shutdown(wait=False, cancel_futures=True)
             if self.session is None or self.session.folder != folder:    # nothing half-made is left behind
                 import shutil
                 shutil.rmtree(folder, ignore_errors=True)
@@ -1626,6 +1630,7 @@ class Tools:
     def start_drafts(self, s):
         """Work out every part's draft on the session's own two threads, the current part first."""
         s.drafting = ThreadPoolExecutor(max_workers=2, thread_name_prefix='draft')
+        self.opening = [s]                       # until open_file has answered; see open_file's cleanup
         for p in sorted(s.parts, key=lambda p: p['name'] != s.current):
             d = s.drafts[p['name']] = Draft(p['name'])
             d.future = s.drafting.submit(self.draft_job, s, d)
@@ -1644,6 +1649,8 @@ class Tools:
             pts = tri.reshape(-1, 3)
             size = (pts.max(0) - pts.min(0)).tolist()
             key = hashlib.sha1(json.dumps([s.file_key, part['solid'], 'draft', r(res['pull'], 6)]).encode()).hexdigest()[:12]
+            if s.closed:
+                raise RuntimeError('another file was opened first')
             q.write_meshes(res, s.folder / 'builds' / key, prefix='draft')
             for lump in res['lumps']:
                 if lump.get('mesh'):
@@ -1651,6 +1658,8 @@ class Tools:
             span = max(size)              # quickmold's own grid when the module does not say it
             d.grid_mm = float(res.get('grid_mm') or max(0.13, span / (235 if span > 90 else 130)))
             d.card = q.card(res, d.name, size)
+            if s.closed:
+                raise RuntimeError('another file was opened first')
             d.result = res
         except Exception as error:
             d.error = bare(f'{type(error).__name__}: {error}')[:200]
