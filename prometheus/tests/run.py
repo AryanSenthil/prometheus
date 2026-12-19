@@ -31,6 +31,7 @@ import checks_r4_quick as r4_quick_checks  # noqa: E402
 import checks_r4_engine as r4_engine_checks  # noqa: E402
 import checks_r4_selfcheck as r4_selfcheck_checks  # noqa: E402
 import checks_r4_app2 as r4_app2_checks  # noqa: E402
+import checks_r4_setup as r4_setup_checks  # noqa: E402
 
 # (name, function, needs the app, in quick). Cheap ones first, so a broken window or app fails before the long judging.
 CHECKS = [
@@ -116,6 +117,9 @@ CHECKS = [
     ('selfcheck-stop-mid-build', r4_selfcheck_checks.stop_mid_build, True, False),
     # round 4: app2
     ('r4-app2-finite-directions', r4_app2_checks.finite_directions, False, True),
+    # round 4: setup
+    ('setup-release-agrees', r4_setup_checks.release_agrees, False, True),
+    ('setup-feedback-non-ascii', r4_setup_checks.feedback_non_ascii, False, True),
 ]
 
 

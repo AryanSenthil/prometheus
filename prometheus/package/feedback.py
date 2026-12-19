@@ -16,6 +16,7 @@ FEEDBACK = ROOT / 'feedback'
 
 
 def main():
+    sys.stdout.reconfigure(encoding='utf-8')     # piped (Git Bash, Claude Code) it is cp1252: a path with ł would crash
     files = sorted(p for p in FEEDBACK.rglob('*') if p.is_file() and not p.name.startswith('.')) if FEEDBACK.is_dir() else []   # .last-number is the tool's own counter
     notes = [p for p in files if p.suffix.lower() == '.md']
     if not notes:
