@@ -23,6 +23,7 @@ import checks_window as window_checks  # noqa: E402
 import checks_harden as harden_checks  # noqa: E402
 import checks_comment as comment_checks  # noqa: E402
 import checks_background as background_checks  # noqa: E402
+import checks_quick as quick_checks  # noqa: E402
 
 # (name, function, needs the app, in quick). Cheap ones first, so a broken window or app fails before the long judging.
 CHECKS = [
@@ -59,6 +60,11 @@ CHECKS = [
     ('engine-cavity-step', engine_checks.cavity_step, False, True),
     ('engine-names', engine_checks.names_hold, False, True),
     ('engine-ways-deferred', engine_checks.ways_deferred, False, True),
+    ('quick-pull', quick_checks.pull, False, True),
+    ('quick-caught', quick_checks.caught, False, True),
+    ('quick-cold', quick_checks.cold, False, True),
+    ('quick-meshes-card', quick_checks.meshes_and_card, False, True),
+    ('quick-pictures', quick_checks.pictures, False, True),
 ]
 
 

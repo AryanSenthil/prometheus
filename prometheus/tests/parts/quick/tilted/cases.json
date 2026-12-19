@@ -1,0 +1,326 @@
+[
+ {
+  "name": "ribbed-box-tilted",
+  "step": "ribbed-box.step",
+  "parts": [
+   {
+    "solid": 0,
+    "name": "part",
+    "pull": [
+     -0.18525441976411486,
+     -0.3067285346896095,
+     0.933594347650534
+    ]
+   }
+  ]
+ },
+ {
+  "name": "groove-cap-tilted",
+  "step": "groove-cap.step",
+  "parts": [
+   {
+    "solid": 0,
+    "name": "part",
+    "pull": [
+     -0.40935257249461415,
+     0.09481006803970408,
+     0.9074367869941952
+    ]
+   }
+  ]
+ },
+ {
+  "name": "window-housing-tilted",
+  "step": "window-housing.step",
+  "parts": [
+   {
+    "solid": 0,
+    "name": "part",
+    "pull": [
+     -0.30293779671659893,
+     0.6332596554117182,
+     0.7121874052160179
+    ]
+   }
+  ]
+ },
+ {
+  "name": "four-hooks-tilted",
+  "step": "four-hooks.step",
+  "parts": [
+   {
+    "solid": 0,
+    "name": "part",
+    "pull": [
+     0.23907038123344773,
+     -0.5805585468761866,
+     0.7783297029318005
+    ]
+   }
+  ]
+ },
+ {
+  "name": "angled-bosses-tilted",
+  "step": "angled-bosses.step",
+  "parts": [
+   {
+    "solid": 0,
+    "name": "part",
+    "pull": [
+     -0.00934912980971557,
+     -0.37404644496614353,
+     0.9273628474227285
+    ]
+   }
+  ]
+ },
+ {
+  "name": "hooded-channel-tilted",
+  "step": "hooded-channel.step",
+  "parts": [
+   {
+    "solid": 0,
+    "name": "part",
+    "pull": [
+     0.3745772509138555,
+     0.4667246223305609,
+     0.8011616628422842
+    ]
+   }
+  ]
+ },
+ {
+  "name": "lip-box-tilted",
+  "step": "lip-box.step",
+  "parts": [
+   {
+    "solid": 0,
+    "name": "part",
+    "pull": [
+     0.35455389599317555,
+     -0.07843581882637968,
+     0.9317399622003426
+    ]
+   }
+  ]
+ },
+ {
+  "name": "louvre-panel-tilted",
+  "step": "louvre-panel.step",
+  "parts": [
+   {
+    "solid": 0,
+    "name": "part",
+    "pull": [
+     0.23076537123257906,
+     0.3528883964813636,
+     0.9067618888488322
+    ]
+   }
+  ]
+ },
+ {
+  "name": "bayonet-ring-tilted",
+  "step": "bayonet-ring.step",
+  "parts": [
+   {
+    "solid": 0,
+    "name": "part",
+    "pull": [
+     -0.652152075192351,
+     -0.22097106306978725,
+     0.7251685735800457
+    ]
+   }
+  ]
+ },
+ {
+  "name": "crossing-holes-tilted",
+  "step": "crossing-holes.step",
+  "parts": [
+   {
+    "solid": 0,
+    "name": "part",
+    "pull": [
+     0.1497740061961364,
+     -0.38955772458083904,
+     0.9087422771541769
+    ]
+   }
+  ]
+ },
+ {
+  "name": "thread-bore-tilted",
+  "step": "thread-bore.step",
+  "parts": [
+   {
+    "solid": 0,
+    "name": "part",
+    "pull": [
+     0.2781781463040769,
+     -0.05235864565387083,
+     0.9591013977385916
+    ]
+   }
+  ]
+ },
+ {
+  "name": "perfume-cap-tilted",
+  "step": "perfume-cap.step",
+  "parts": [
+   {
+    "solid": 0,
+    "name": "part",
+    "pull": [
+     0.4662911072526357,
+     0.2954020794743326,
+     0.8338526337065508
+    ]
+   }
+  ]
+ },
+ {
+  "name": "lid-tilted",
+  "step": "lid-45-degrees.step",
+  "parts": [
+   {
+    "solid": 0,
+    "name": "lid",
+    "pull": [
+     0.6063126483853017,
+     0.6504120239713537,
+     0.457546902650893
+    ]
+   }
+  ]
+ },
+ {
+  "name": "spout-tilted",
+  "step": "angled-spout.step",
+  "parts": [
+   {
+    "solid": 0,
+    "name": "spout",
+    "pull": [
+     0.42582703781855746,
+     -0.6178774035485322,
+     0.6609832433933536
+    ]
+   }
+  ]
+ },
+ {
+  "name": "skew-tilted",
+  "step": "skew-sliders.step",
+  "parts": [
+   {
+    "solid": 0,
+    "name": "skew",
+    "pull": [
+     -0.3288240997327604,
+     0.04880952231918402,
+     0.9431290166069076
+    ]
+   }
+  ]
+ },
+ {
+  "name": "ring-tilted",
+  "step": "six-hook-ring.step",
+  "parts": [
+   {
+    "solid": 0,
+    "name": "ring",
+    "pull": [
+     0.18633978080660632,
+     -0.40331692951125575,
+     0.8958866783575692
+    ]
+   }
+  ]
+ },
+ {
+  "name": "lid-turned-tilted",
+  "step": "lid-turned.step",
+  "parts": [
+   {
+    "solid": 0,
+    "name": "lid",
+    "pull": [
+     0.022633547337958984,
+     0.9927156197352534,
+     0.11833603640687486
+    ]
+   }
+  ]
+ },
+ {
+  "name": "spout-turned-tilted",
+  "step": "spout-turned.step",
+  "parts": [
+   {
+    "solid": 0,
+    "name": "spout",
+    "pull": [
+     0.39202735606189965,
+     -0.5444362864922752,
+     0.7415549083173936
+    ]
+   }
+  ]
+ },
+ {
+  "name": "skew-turned-tilted",
+  "step": "skew-turned.step",
+  "parts": [
+   {
+    "solid": 0,
+    "name": "skew",
+    "pull": [
+     0.28607612557217127,
+     -0.04599135680707189,
+     0.9571025261050459
+    ]
+   }
+  ]
+ },
+ {
+  "name": "ring-turned-tilted",
+  "step": "ring-turned.step",
+  "parts": [
+   {
+    "solid": 0,
+    "name": "ring",
+    "pull": [
+     -0.9039652384010978,
+     -0.2882631589873635,
+     0.31583413199505933
+    ]
+   }
+  ]
+ },
+ {
+  "name": "pair-tilted",
+  "step": "pair.step",
+  "parts": [
+   {
+    "solid": 0,
+    "name": "lid",
+    "pull": [
+     -0.13387136938064853,
+     0.14986133308926272,
+     0.9796019773095581
+    ]
+   },
+   {
+    "solid": 1,
+    "name": "ring",
+    "pull": [
+     -0.22750156970623137,
+     -0.5830461250522077,
+     0.7799360562525662
+    ]
+   }
+  ]
+ }
+]
