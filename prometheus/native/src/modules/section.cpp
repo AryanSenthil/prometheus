@@ -626,6 +626,8 @@ public:
         auto g = geoOf(app, b);
         if (!g) return json{{"error", "That body has no faces to cut on."}};
         FaceFound f = faceAt(*g, tri, face, local);
+        // a face of no area (a degenerate mesh) has no direction: a cut on it would have no plane (gp_Dir throws)
+        if (!(dot3(f.n, f.n) > 0.25) || !std::isfinite(dot3(f.n, f.n))) return json{{"error", "That body has no faces to cut on."}};
         V3 e = eyeDir(app), n = f.n, P = add3(local, offsetOf(app, b));
         if (dot3(n, e) < 0) n = neg3(n);
         cut_.n = n;
@@ -739,7 +741,11 @@ public:
                     wordOk = false;
                     note = a == "face" ? "Click a face first, then choose Face." : "No " + a + " to cut along here.";
                 }
-            } else if (isVec(nrm)) { cut_.axis.clear(); cut_.n = unit3(jv(nrm)); fresh = true; }
+            } else if (isVec(nrm)) {
+                V3 v = jv(nrm);           // no length (app.py's unit() makes [1e308, 0, 0] into [0, 0, 0]): no plane
+                if (!(dot3(v, v) > 1e-24) || !std::isfinite(dot3(v, v))) { cut_.stop = stop0; return json{{"error", "That direction has no length."}, {"do", "Give a direction that points somewhere."}}; }
+                cut_.axis.clear(); cut_.n = unit3(v); fresh = true;
+            }
             else if (!cut_.picked) {
                 std::string best = "x";
                 double bv = 0;
