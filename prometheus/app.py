@@ -2548,15 +2548,15 @@ class Tools:
         if section_turn is not None or section_push is not None or section_flip is not None or section_depth is not None:
             sec = args.get('section') or {}
             if section_depth is not None:
-                if isinstance(section_depth, bool) or not isinstance(section_depth, (int, float)):
+                if not finite(section_depth):
                     raise Refusal('section_depth is a number of millimetres: how far the cut is from where it was laid (into the material for a face cut).')
                 sec['depth'] = float(section_depth)
             if section_turn is not None:
-                if not (isinstance(section_turn, list) and len(section_turn) == 2 and all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in section_turn)):
+                if not (isinstance(section_turn, list) and len(section_turn) == 2 and all(finite(x) for x in section_turn)):
                     raise Refusal('section_turn is two numbers in degrees: [about the screen\'s right axis, about its up axis].')
                 sec['turn'] = [float(x) for x in section_turn]
             if section_push is not None:
-                if isinstance(section_push, bool) or not isinstance(section_push, (int, float)):
+                if not finite(section_push):
                     raise Refusal('section_push is a number of millimetres added to section_depth: into the material for a face cut, along the normal for the others.')
                 sec['push'] = float(section_push)
             if section_flip is not None:
