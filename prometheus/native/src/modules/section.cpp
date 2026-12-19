@@ -345,7 +345,12 @@ public:
         double t0 = nowSeconds();
         sync(app);
         frameCost_ = (nowSeconds() - t0) * 1000;
+        if (!app.opt.report.empty()) {           // for --report: the cut, and how many --spin frames were drawn with it on
+            if (app.spinning) { ++spinFrames_; if (cut_.on) ++spinFramesCut_; }
+            app.report["section"] = json{{"cut", cutState(app)}, {"spin_frames", spinFrames_}, {"spin_frames_cut_on", spinFramesCut_}};
+        }
     }
+    int spinFrames_ = 0, spinFramesCut_ = 0;
 
     void drawPanels(App& app) override {
         double t0 = nowSeconds();
@@ -621,6 +626,8 @@ public:
         auto g = geoOf(app, b);
         if (!g) return json{{"error", "That body has no faces to cut on."}};
         FaceFound f = faceAt(*g, tri, face, local);
+        // a face of no area (a degenerate mesh) has no direction: a cut on it would have no plane (gp_Dir throws)
+        if (!(dot3(f.n, f.n) > 0.25) || !std::isfinite(dot3(f.n, f.n))) return json{{"error", "That body has no faces to cut on."}};
         V3 e = eyeDir(app), n = f.n, P = add3(local, offsetOf(app, b));
         if (dot3(n, e) < 0) n = neg3(n);
         cut_.n = n;
@@ -734,7 +741,11 @@ public:
                     wordOk = false;
                     note = a == "face" ? "Click a face first, then choose Face." : "No " + a + " to cut along here.";
                 }
-            } else if (isVec(nrm)) { cut_.axis.clear(); cut_.n = unit3(jv(nrm)); fresh = true; }
+            } else if (isVec(nrm)) {
+                V3 v = jv(nrm);           // no length (app.py's unit() makes [1e308, 0, 0] into [0, 0, 0]): no plane
+                if (!(dot3(v, v) > 1e-24) || !std::isfinite(dot3(v, v))) { cut_.stop = stop0; return json{{"error", "That direction has no length."}, {"do", "Give a direction that points somewhere."}}; }
+                cut_.axis.clear(); cut_.n = unit3(v); fresh = true;
+            }
             else if (!cut_.picked) {
                 std::string best = "x";
                 double bv = 0;
@@ -1592,6 +1603,9 @@ public:
     double testSettle_ = 0, testSeen_ = 0;
     int testWaitSpace_ = 0, testWaitSpaceN_ = 0;
     std::string testSeenVersion_;
+    bool testWaitExact_ = false;
+    struct SpaceRun { std::vector<unsigned char> data; unsigned long vendor = 0x256F, product = 0xC62E; int perFrame = 1, frames = 1; bool blocking = true; };
+    std::deque<SpaceRun> testSpace_;
 
     bool testExclusive_ = true;            // "exclusive": false lets other mouse input in, as before (to show the difference)
     int testDropped_ = 0;                  // mouse messages kept out because the test did not post them
@@ -1679,6 +1693,11 @@ public:
                 {"lastPush", {{"tx", lastPush_.tx}, {"ty", lastPush_.ty}, {"mm", lastPush_.mm}, {"arrowShare", lastPush_.L}, {"pxPerMm", lastPush_.k}}},
                 {"lines", lines_->segs.size() / 6}, {"lines_ms", r3(linesMs_, 100)}, {"faces_ms", r3(geoMs_, 100)},
                 {"frame_ms", r3(app.state.lastFrameMs, 100)}, {"mouse_kept_out", testDropped_}, {"space_events", app.viewer->spaceEvents}};
+        Part* rp = app.state.part();
+        st["part"] = rp ? json(rp->name) : json();
+        st["exact"] = rp && !rp->shape.IsNull();            // the part's own STEP faces are in (not only its triangles)
+        gp_Dir up = app.viewer->view->Camera()->Up();
+        st["view"]["up"] = round3({up.X(), up.Y(), up.Z()}, 5);
         CURSORINFO ci{sizeof ci};               // which pointer Windows shows now (the crosshair while choosing)
         if (GetCursorInfo(&ci)) st["cursor"] = ci.hCursor == LoadCursorW(nullptr, IDC_CROSS) ? "crosshair" : ci.hCursor == LoadCursorW(nullptr, IDC_ARROW) ? "arrow" : "other";
         if (!dragCosts_.empty()) {
@@ -1703,6 +1722,12 @@ public:
         State& S = app.state;
         again(app);                               // keep frames coming while the test runs
         double now = nowSeconds();
+        if (!testSpace_.empty()) {                // made-up 3D mouse reports, through the function WM_INPUT calls
+            SpaceRun& r = testSpace_.front();
+            for (int i = 0; i < r.perFrame; ++i)
+                app.viewer->spaceMouse(r.vendor, r.product, r.data.data(), (unsigned)r.data.size());
+            if (--r.frames <= 0) testSpace_.pop_front();
+        }
         if (!testMsgs_.empty()) {
             MSG m = testMsgs_.front();
             testMsgs_.pop_front();
@@ -1731,13 +1756,14 @@ public:
             return;
         }
         if (now < testWait_) return;
+        for (auto& r : testSpace_) if (r.blocking) return;      // a "space" step's reports are still going out
         if (testWaitSpace_ > 0) {                  // the 3D mouse test (--space-test) runs beside this one
             if (app.viewer->spaceEvents < testWaitSpaceN_) return;
             testWaitSpace_ = 0;
         }
         if (!testWaitPart_.empty()) {
             Part* p = S.part();
-            if (!S.shown || !p || p->name != testWaitPart_) { testSeen_ = now; return; }
+            if (!S.shown || !p || p->name != testWaitPart_ || (testWaitExact_ && p->shape.IsNull())) { testSeen_ = now; return; }
             if (S.version != testSeenVersion_) { testSeenVersion_ = S.version; testSeen_ = now; return; }
             if (now - testSeen_ < testSettle_) return;
             testWaitPart_.clear();
@@ -1760,7 +1786,38 @@ public:
         std::string why;
         double x = 0, y = 0;
         try {
-            if (st.contains("waitFor")) { testWaitPart_ = st["waitFor"].get<std::string>(); testSettle_ = st.value("settle", 3.0); testSeenVersion_.clear(); testSeen_ = now; }
+            if (st.contains("waitFor")) {
+                testWaitPart_ = st["waitFor"].get<std::string>();
+                testSettle_ = st.value("settle", 3.0);
+                testWaitExact_ = st.value("exact", false);       // also wait for the part's STEP faces (they come later)
+                testSeenVersion_.clear();
+                testSeen_ = now;
+            }
+            else if (st.contains("space")) {
+                // {"space": {"data": [bytes of one HID report], "frames": n, "per_frame": k, "vendor": v, "product": p,
+                // "beside": false}}: k reports a frame for n frames; the next steps wait for them unless "beside"
+                const json& sp = st["space"];
+                SpaceRun r;
+                for (auto& b : sp.at("data")) r.data.push_back((unsigned char)b.get<int>());
+                if (r.data.empty()) r.data.push_back(0);
+                r.frames = std::max(1, sp.value("frames", 1));
+                r.perFrame = std::max(1, sp.value("per_frame", 1));
+                r.vendor = sp.value("vendor", 0x256FUL);
+                r.product = sp.value("product", 0xC62EUL);
+                r.blocking = !sp.value("beside", false);
+                testSpace_.push_back(std::move(r));
+            }
+            else if (st.contains("minimize")) {
+                // the test goes on once the window is restored (no frames are drawn while it is minimized);
+                // {"minimize": {"data": [...]}} also sends that 3D mouse report once it is minimized
+                ShowWindow(app.hwnd, SW_MINIMIZE);
+                const json& mz = st["minimize"];
+                if (mz.is_object() && mz.contains("data")) {
+                    std::vector<unsigned char> d;
+                    for (auto& b : mz["data"]) d.push_back((unsigned char)b.get<int>());
+                    if (!d.empty()) app.viewer->spaceMouse(0x256F, 0xC62E, d.data(), (unsigned)d.size());
+                }
+            }
             else if (st.contains("wait")) testWait_ = now + st["wait"].get<double>();
             else if (st.contains("waitSpaceEvents")) { testWaitSpace_ = 2; testWaitSpaceN_ = st["waitSpaceEvents"].get<int>(); }
             else if (st.contains("key")) {
