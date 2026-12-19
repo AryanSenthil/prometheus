@@ -298,6 +298,7 @@ public:
                             {"covered", {{"left", std::lround(S.covered.left)}, {"top", std::lround(S.covered.top)},
                                          {"right", std::lround(S.covered.right)}, {"bottom", std::lround(S.covered.bottom)}}},
                             {"scale", s_}};
+        st["panels"]["drawn"] = app.report.contains("panels") ? app.report["panels"] : json();   // what --report has (checks)
         st["playing"] = S.panels.playing;
         st["comment"] = json{{"open", commentOpen_}, {"saving", pending_ != nullptr}, {"last", lastSaved_ ? json(lastSaved_) : json()}};
     }
@@ -776,6 +777,7 @@ private:
         S.panels.sectionW = secW;
         S.panels.sectionH = secH;
         right -= secW + px(6);
+        if (!app.spinning) app.report["panels"]["switcher"] = nullptr;
         if (S.parts.size() >= 2 && p) {
             std::string of = slim ? std::string() : std::to_string(S.cur + 1) + " of " + std::to_string(S.parts.size());
             float ofW = slim ? 0 : tsize(0, 12, of).x;
@@ -791,6 +793,7 @@ private:
             if (nh.hovered) { ImGui::SetMouseCursor(ImGuiMouseCursor_Arrow); tip(p->name); }
             icon(dl, "i-part", nx + px(4), mid - px(7), px(14), ACCENT);
             textMid(dl, 1, 12, nx + px(4 + 14 + 6), mid, TEXT, nm);
+            if (!app.spinning) app.report["panels"]["switcher"] = nm;            // the name as drawn, for checks
             if (!slim) textMid(dl, 0, 12, nx + px(4 + 14 + 6) + tsize(1, 12, nm).x + px(6), mid, FAINT, of);
             transportButton(app, dl, "##sw-next", "i-right", nx + nameW, mid, S.cur < (int)S.parts.size() - 1, false, "Next part  ( ] )",
                             [&] { app.setPart(S.cur + 1, true); again(app); });
@@ -851,8 +854,11 @@ private:
         if (th.released) {
             if (down_.on && !down_.scrub && down_.mk >= 0) {           // a click on a marker picks it out; the playhead stays
                 std::string nm = markerName(p, down_.mk);
-                pick(app, nm);
-                if (down_.mk >= 1000 && hasScore(p, p.caught[down_.mk - 1000]) && S.highlighted == nm) { open_.insert(p.name + "/" + nm); issuesShut_ = false; }
+                // a newer result may have come while the button was held: that marker may be gone (empty name)
+                if (!nm.empty()) {
+                    pick(app, nm);
+                    if (down_.mk >= 1000 && hasScore(p, p.caught[down_.mk - 1000]) && S.highlighted == nm) { open_.insert(p.name + "/" + nm); issuesShut_ = false; }
+                }
             }
             down_ = Down{};
             scrub_ = false;
@@ -1054,6 +1060,7 @@ private:
     void drawParts(App& app) {
         State& S = app.state;
         partsRight_ = 0;
+        if (!app.spinning) app.report["panels"]["parts"] = nullptr;    // the open bar's rows, as drawn (below)
         if (S.parts.empty()) return;
         float x0 = px(10), y0 = px(10);
         float maxH = H_ - px(46) - px(58) - y0 + px(10);
@@ -1105,6 +1112,7 @@ private:
         ImGui::PopStyleVar(2);
         dl = ImGui::GetWindowDrawList();
         float y = ImGui::GetCursorScreenPos().y + px(4), lx = x0 + px(4), lw = w - px(8);
+        json drawnRows = json::array();                       // each row's name as drawn, for checks (--report)
         for (size_t i = 0; i < S.parts.size(); ++i) {
             Part& p = S.parts[i];
             bool cur = (int)i == S.cur;
@@ -1128,7 +1136,9 @@ private:
                 } else if (r.hovered) tip(p.name + (!p.checking.empty() ? " (" + checkingLine(p) + ")" : p.built ? "" : p.hasPull ? " (did not build)" : " (no pull yet)"));
                 right = a.x - px(4);
             } else if (r.hovered) tip(p.name + (!p.checking.empty() ? " (" + checkingLine(p) + ")" : p.built ? "" : p.hasPull ? " (did not build)" : " (no pull yet)"));
-            textMid(dl, cur ? 1 : 0, 12, nx, mid, p.built ? TEXT : DIM, fit(cur ? 1 : 0, 12, p.name, right - nx));
+            std::string drawnName = fit(cur ? 1 : 0, 12, p.name, right - nx);
+            textMid(dl, cur ? 1 : 0, 12, nx, mid, p.built ? TEXT : DIM, drawnName);
+            drawnRows.push_back(drawnName);
             if (r.clicked && !cur) { app.setPart((int)i, true); again(app); }
             y += px(28);
             if (cur && kids) {
@@ -1194,6 +1204,7 @@ private:
         ImGui::Dummy(ImVec2(1, px(4)));
         ImGui::EndChild();
         ImGui::End();
+        if (!app.spinning) app.report["panels"]["parts"] = drawnRows;
     }
     void barToggle(App& app, ImDrawList* dl, float x, float y) {
         Hit r = hit("##br-toggle", x, y, px(28), px(28));
