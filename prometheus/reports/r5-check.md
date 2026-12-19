@@ -1,7 +1,7 @@
 # Job `check` (build round 5): show what is proved while a part checks, and after a ceiling stop
 
 Branch `build/r5-check`, cut from `build/r4` at 723ae0e (beta v1.3). Ports 8893 to 8896. Status: **done**, with the
-limits below. Time: about 80 minutes.
+limits below. Time: about 100 minutes.
 
 The two round 3 follow-ups named in `prometheus/reports/background.md`, "What does not work":
 
@@ -72,12 +72,19 @@ proved build", and `view` says the build stopped and nothing is shown as caught.
 Before = `git archive 723ae0e prometheus examples swarm` in a scratch folder with this worktree's window as
 pre-built from 723ae0e and the new test copied in. After = this branch, window rebuilt with `native-build.sh`.
 
+Final test version (commit 2b329af), one run each before, two each after:
+
 | run | facts | pieces drawn | exact caught drawn | red pixels (the draft's 11 striped lumps) | status line |
 |---|---|---|---|---|---|
-| before, item 1 | 10 of 11: **fails** "the during window draws 0 proved pieces" | 0 | 0 | 19,085 | Checking: the halves are proved; the guess has found and proved 1 piece so far |
-| before, item 2 (earlier version of the test, which still started a first window in the ceiling run) | 8 of 12: **fails** "the after window draws 0 proved pieces" and "the line says ...: 'No proved build: the exact build stopped at the 12 s ceiling ...'" (and the two first-window facts since dropped from the ceiling run) | 0 | 0 | 18,796 | No proved build: the exact build stopped at the 12 s ceiling before it finished: the halves are proved; the guess has found and proved 1 piece so far |
-| after, item 1 (run 2 of the job) | 11 of 11 | 3 (cavity, core, slider-1) | 0 | 15,916 | Checking: the halves are proved; the guess has found and proved 1 piece so far |
-| after, item 2 (runs 1 and 2 of the job) | 10 of 10, 11 of 11 | 7 (halves, slider-1, lifter-1 to 4) | 0 | 13,749 | The exact build stopped at the 12 s ceiling before it finished: the halves are proved; the guess has found and proved 5 pieces so far |
+| before, item 1 | 11 of 12: **fails** "the during window draws 0 proved pieces (at least 2)" | 0 | 0 | (draft only) | Checking: the halves are proved; the guess has found and proved 1 piece so far |
+| before, item 2 | 8 of 11: **fails** "the after window draws 0 proved pieces", "the line says ...: 'No proved build: the exact build stopped at the 12 s ceiling ...'", and view's answer (it lacks "nothing is shown as caught") | 0 | 0 | (draft only) | No proved build: the exact build stopped at the 12 s ceiling before it finished: the halves are proved; the guess has found and proved 0 pieces so far |
+| after, item 1, run 1 (`final/during-1`, the version before the `caught` fact) | 11 of 11 | 3 | 0 | 15,916 | Checking: ... proved 1 piece so far |
+| after, item 1, run 2 (`final/during-2`) | 12 of 12 | 3 (cavity, core, slider-1) | 0 | 15,916 | Checking: the halves are proved; the guess has found and proved 1 piece so far |
+| after, item 2, runs 1 and 2 (`final/ceiling-1`, `-2`) | 11 of 11, 11 of 11 | 7 (halves, slider-1, lifter-1 to 4) and 3 | 0 | 13,749 and 15,916 | The exact build stopped at the 12 s ceiling before it finished: the halves are proved; the guess has found and proved 5 (and 1) pieces so far |
+
+Earlier runs of the job, same facts: before item 1 (first version) 10 of 11, failing on pieces only; before item 2
+(first version) 8 of 12, failing on pieces and the line; after item 1 11 of 11 (3 pieces), after item 2 10 of 10 and
+11 of 11 (7 pieces).
 
 Seen in the shots (`during.png`, `after.png`): the cavity and core drawn transparent blue and green, the guessed
 pieces striped as guessed pieces, the draft's numbered balloons and striped lumps as before, the checking line
@@ -153,4 +160,12 @@ None besides the two named items. One wording issue noted under "For the owner".
 
 ## Final runs
 
-(filled in at the end)
+All on this branch at 2b329af (code unchanged since 6a92864), one after another, on 18 to 19 December about midnight;
+CPU 21% with 35 Python processes of other jobs when sampled.
+
+| command | result | time |
+|---|---|---|
+| `long_build_window.py --port 8893 --part examples\housing-big.step --budget 2 --then guess --out ...` | 11 of 11, then 12 of 12 | 136 s (the build landed 60.5 s after set_pull; halves proved at 12.7 s), 30 s (landed 18.6 s) |
+| the same with `--ceiling 12` | 11 of 11, 11 of 11 | 28 s, 27 s (stopped 14.1 and 14.2 s after set_pull) |
+| `python -B prometheus\tests\run.py quick --port 8894` | **67 of 68** in 590.3 s; `app-flow` failed: "crashed: KeyError: 'caught_mm3' (checks_app.py:77)" after 101.4 s (it is the first app check; its first slider answer had no `caught_mm3`, which is what a checking answer looks like when the box's build runs past 8 s). Rerun alone at once: 2 of 2 pass (10.7 s, 9.8 s). Not proved to be load; this change adds nothing to that path except saving proved pieces when a build is already checking. `app-long-build`, `app-draft`, `merge-piece-note` pass. | 590 s |
+| `python -B prometheus\native\tests\draft_window.py --port 8895 --out ...` | exit 0: draft 15/15, checking 17/17, checked 9/9, stale 8/8 | 25 s |
