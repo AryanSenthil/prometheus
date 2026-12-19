@@ -471,7 +471,10 @@ private:
     std::string fit(int weight, float size, std::string t, float w) const {
         if (tsize(weight, size, t).x <= w) return t;
         while (!t.empty()) {
-            do t.pop_back(); while (!t.empty() && ((unsigned char)t.back() & 0xC0) == 0x80);
+            // one whole letter off the end: its UTF-8 continuation bytes, then its lead byte (never a lone lead byte,
+            // which is not UTF-8 and throws when the name goes into a report or a state answer)
+            while (!t.empty() && ((unsigned char)t.back() & 0xC0) == 0x80) t.pop_back();
+            if (!t.empty()) t.pop_back();
             if (tsize(weight, size, t + "\xE2\x80\xA6").x <= w) return t + "\xE2\x80\xA6";
         }
         return t;
