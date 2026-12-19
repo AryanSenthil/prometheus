@@ -82,8 +82,10 @@ window run took 5.3 to 6.0 s, and 14 to 35 s in the last round while the machine
 - **Self-check**: `run.py quick --port 8782` 31/32 on this branch (227 s; none of its checks runs the native window,
   so it says the Python side and the browser window's files still hold): the window checks (`window-ids`,
   `window-files`, `window-scripts`) and 28 others pass. `engine-ways-deferred` fails ("box odd pull: ways() status is
-  partial"), and failed the same way in a baseline run before any change of mine (31/32, 196 s); it is engine code
-  this job does not touch, and the machine was busy with seven other builders, so I take it as load. Not bent.
+  partial"), and failed the same way in a baseline run before any change of mine (31/32, 196 s) and alone
+  (`--only engine-ways-deferred`, 39.5 s): 3 of 3 runs. It is engine code this job does not touch (the branch has
+  no change outside `prometheus/native` and this report). Whether it is the machine's load (seven other builders
+  ran meanwhile) or a real fault on `draft`, I cannot tell from here. Not bent.
 
 ## A crash on leaving, and the fix kept
 
