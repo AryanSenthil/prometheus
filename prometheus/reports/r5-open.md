@@ -37,18 +37,75 @@ What that says:
 So the design: keep the draft exactly as today (from the exact triangles), and shorten the path to it.
 
 - (a) `engine.read` parses the STEP once (`cad.read`: the XCAF reader gives the solids and their names).
-- (b) The app asks `engine.read(..., stock=False)` and makes the stock fallback after the answer, on a thread;
-  a build without a ceiling makes it itself if it is not in yet, as it already did for triangles it had not read.
-- (c) The faces cache file is written after the answer too, on the same thread.
+- (b) The app asks `engine.read(path, later=True)`; once open_file's answer is sent, `engine.finish` makes the stock
+  fallback on a thread; a build without a ceiling makes it itself if it is not in yet, as it already did for
+  triangles it had not read.
+- (c) The faces cache file is written by the same `finish`, after the answer.
 - (d) OpenCASCADE is imported with the engine when the app starts, so the first open does not pay for it.
 
-(written first; sections below are kept current as the work goes)
+Why not the stepmesh route, in one line each: it reads 2 of 5 files; inside the app process it would share Python's
+lock with the draft; a draft from its triangles is not today's draft (another tessellation), so the card, the lump
+numbers and the pictures could change; and the names in the first answer still need an OpenCASCADE parse.
+
+What the brief's ordering check means here: the parts of the exact read that a tool or the window reads (the solids,
+their names and order, the 0.02 mm triangles, the faces) are complete before `open_file` answers, as today; no tool
+ever sees a half-read part, so none has to wait. What now finishes after the answer is the rest of `engine.read`: the
+faces cache file and the stock fallback. The check asserts that order from the app's own log.
 
 ## Read
 
+| file | lines | what it does |
+|---|---:|---|
+| `prometheus/app.py` | 3,111 | the tool server; `open_file` (1480 on), `open_session`, the drafts, `Engine` (imports the engine off the main thread), the HTTP handler |
+| `prometheus/engine/__init__.py` | 520 | `read` (the faces cache, the OCP read, labels, stock), `build`, `Running`, `ways`, `save` |
+| `prometheus/engine/cad.py` | 199 | `solids_in`, `triangles`, `faces`, `names` (the XCAF reader) |
+| `prometheus/engine/quick/mold.py`, `stepmesh.py` | 856, 301 | the quick mold: `from_triangles` (what the app calls), `quick` and its own readers |
+| `prometheus/tests/draft_times.py`, `harness.py`, `run.py` | 89, 286, 194 | round 3's timing script (its parts are under `incoming/`, absent here), the self-check |
+
 ## Failure modes listed
 
+1. One parse finds other solids, another order or other names than two parses. Tested: `r5-open-one-parse`
+   (five files in quick, every STEP file of the repository in full), triangles compared bit for bit.
+2. The XCAF route fails on some file where the plain reader works. Handled: `cad.read` then does the two parses as
+   before; tested by making `_document` raise in `r5-open-one-parse` (the demo then opens with 9 unnamed solids,
+   which is what `names()` gives when its XCAF read fails).
+3. A tool uses the part before it is read (set_pull, faces, clicked, the window's mesh, the replay). Not possible
+   in this design: those read the solids, triangles and faces, which are complete before the answer. Tested for
+   set_pull straight after open_file in `r5-open-answer-first`; the replay by `app-restart-replay` (quick).
+4. A build without a ceiling (the ways search, the judge) finds no stock. `engine.build` already made the stock
+   itself when it was missing (`fallback(tri, pull, [])`, the same function); the judge reads with `later=False`, so
+   for it nothing changed. Not separately tested beyond the full run's judge and ways checks.
+5. The faces cache file is not written, or written wrong, when it is written later. Tested: `r5-open-one-parse`
+   (finish writes it; read back equal) and `r5-open-answer-first` (the file exists after the app's finish line).
+6. The finish runs before the answer is sent (and slows it). Tested: the order of the log lines; by construction
+   the finish thread starts in the HTTP handler after `send`.
+7. open_file refused after the read (wrong number of names): the finish still runs after the refusal is sent.
+   Not tested.
+8. The same file opened twice quickly: two finishes; the second finds nothing left to do (`_unsaved` popped, the
+   stock made, under one lock). Not tested beyond the second open in `r5-open-answer-first`.
+9. The app is stopped between the answer and the finish: no cache file; the next start reads the STEP again.
+   Not a defect.
+10. Open CASCADE loaded at start-up costs memory and start-up CPU for an app that opens only cached files. Measured
+    (engine import time below); a choice for the owner.
+
 ## Tests written
+
+`prometheus/tests/checks_r5_open.py`, wired into `run.py` under `# round 5: open`, both in quick and full:
+
+- **`r5-open-one-parse`** (no app; 6 to 8 s in quick): on five files (the box, the ring, the 45-degree lid, the
+  9-part demo, the housing) `cad.read` gives the same number of solids, the same names and bit-identical 0.02 mm
+  triangles per solid as `solids_in` + `names`; in full, on every STEP file under `examples/`, `prometheus/` and
+  `swarm/`. With the XCAF route made to fail, `cad.read` gives the two parses' solids (unnamed, as `names()` gives
+  then). `engine.read(later=True)` on a copy of the box with new bytes writes no cache file and makes no stock;
+  `engine.finish` makes both; the cache file read back equals the read that wrote it.
+- **`r5-open-answer-first`** (the app; about 10 s): open_file of a copy of the box with new bytes (so the faces
+  cache cannot answer), then at once set_pull +Z. The answer starts "Opened", carries the draft (status `draft`,
+  lumps) and the card; the parts' names and solid numbers equal what the two-parse read and `part_names` give; the
+  log holds the one pull only. In the app's own log the `open_file` line comes before "exact read of ... finished
+  after the answer" (order, not time), and then the faces cache file exists. The window's part mesh
+  (`bodies/*-0.stl`) is bit for bit the two-parse read's triangles (as float32). The halves of that set_pull (caught
+  count and mm3, each piece's name and mesh volume, each lump's volume) equal those of the same pull after the file
+  is opened again. The 9-part demo opens with the two-parse read's names, solid numbers and order.
 
 ## Measured
 

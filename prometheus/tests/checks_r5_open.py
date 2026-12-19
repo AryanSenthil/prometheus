@@ -58,6 +58,17 @@ def one_parse(ctx):
         for k, (a, b) in enumerate(zip(shapes, old)):
             need(np.array_equal(cad.triangles(a, 0.02), cad.triangles(b, 0.02)), f'{path.name}: solid {k} has other triangles')
         solids += len(shapes)
+    real = cad._document                                 # the XCAF route failing: the two parses, as before
+    def broken(step):
+        raise RuntimeError('no XCAF')
+    cad._document = broken
+    try:
+        shapes, names = cad.read(DEMO)
+    finally:
+        cad._document = real
+    old, old_names = old_read(DEMO)
+    need(len(shapes) == len(old) and names == [None] * len(old),
+         f'with the XCAF route failing, read gave {len(shapes)} solids named {names}; expected {len(old)} unnamed (as names() gives then)')
     folder = scratch('r5-open-read-')
     copy = fresh_copy(BOX, folder)
     store = cache_file(copy)
@@ -74,8 +85,8 @@ def one_parse(ctx):
                                              for a, b in zip(again, data)), 'the faces cache read back differs from the read that wrote it')
     finally:
         store.unlink(missing_ok=True)
-    return (f'{len(files)} files, {solids} solids: one parse = two parses (solids, order, names, triangles); '
-            'read(later=True) leaves the cache file and stock to finish, which makes them')
+    return (f'{len(files)} files, {solids} solids: one parse = two parses (solids, order, names, triangles); XCAF failing falls '
+            'back to two parses; read(later=True) leaves the cache file and stock to finish, which makes them')
 
 
 def stl_triangles(path):

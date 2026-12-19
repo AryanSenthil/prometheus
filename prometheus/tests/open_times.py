@@ -69,6 +69,8 @@ def one(port, path, run):
         try:
             engine_ready(app)
             rows.append(opened(app, path, kind, run))
+            line = next((l for l in (app.home / 'app.log').read_text(errors='replace').splitlines() if 'imported in' in l), '')
+            rows[-1]['engine_import_s'] = float(line.split('imported in ')[1].split(' s')[0]) if line else None
             if kind == 'cache-warm':
                 rows.append(opened(app, path, 'warm', run))
         finally:
