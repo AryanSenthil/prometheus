@@ -1,4 +1,4 @@
-# Prometheus beta v1.3
+# Prometheus beta v1.4
 
 Give it a plastic part as a STEP file and say which way it pulls. In about a second Prometheus builds the two mold
 halves, shows them opening, and marks in red any steel that is caught, with a score for how hard it is to free and the

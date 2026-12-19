@@ -4,7 +4,11 @@ Written by the coordinating session on 18 December 2026, about 02:15, after join
 To try the app and leave comments, use `TESTING.md` in the repository folder.
 Everything below was run on the joined build unless a line says otherwise.
 
-## Sharing it: Prometheus beta v1.3
+## Sharing it: Prometheus beta v1.4
+
+Beta v1.4 (19 December, night) is beta v1.3 plus build round 5 (`prometheus\reports\round5.md`): the proved halves
+drawn while a part is checking and the last proved state at the ceiling, `open_file` reading the STEP once, and the
+defects rounds 4 and 5 found in the app and the window.
 
 Beta v1.3 (18 December, evening) is beta v1.2 plus build rounds 3 and 4: the quick draft mold on open, the part card
 and pictures, the exact build carrying on in the background, the graze fix, a port per copy, the window that no
@@ -16,7 +20,7 @@ Beta v1.2 was published on 18 December. A teammate clones the repository and the
 Claude Code is at the top of `README.md`.
 
 - **The ready-built app travels in the repository.** `prometheus\package\make.py` (run with the project's Python)
-  builds `dist\Prometheus-beta-v1.3.zip`, about 120 MB: the app with its DLLs and the Microsoft runtime, the tool
+  builds `dist\Prometheus-beta-v1.4.zip`, about 120 MB: the app with its DLLs and the Microsoft runtime, the tool
   server, a Python that needs no install, start files, a read-me and the libraries' licences. It also cuts the zip
   into three pieces in `prometheus\package\download\` and names them in `prometheus\package\release.json`, so a
   clone carries the app. There is no GitHub release; the owner chose a plain clone instead.

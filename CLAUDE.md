@@ -1,4 +1,4 @@
-# Prometheus beta v1.3: notes for Claude
+# Prometheus beta v1.4: notes for Claude
 
 Prometheus turns an engineer's decisions about a plastic part (which way it pulls; which sliders, lifters and pins; in
 what order) into a tooling concept: the mold halves and pieces, built in seconds and shown in a window, with anything
@@ -13,7 +13,7 @@ Setup has one line per shell; copy the one for the shell you are in:
 |---|---|---|
 | check (changes nothing) | `./setup.bat -Check` | `./setup.sh -Check` |
 | set up the ready-built app | `./setup.bat` | `./setup.sh` |
-| from a zip the person has | `./setup.bat -Zip 'C:\path\to\Prometheus-beta-v1.3.zip'` | `./setup.sh -Zip 'C:\path\to\Prometheus-beta-v1.3.zip'` |
+| from a zip the person has | `./setup.bat -Zip 'C:\path\to\Prometheus-beta-v1.4.zip'` | `./setup.sh -Zip 'C:\path\to\Prometheus-beta-v1.4.zip'` |
 | show the build-from-source plan | `./setup.bat -FromSource -WhatIf` | `./setup.sh -FromSource -WhatIf` |
 | build from source, after a yes | `./setup.bat -FromSource -Yes` | `./setup.sh -FromSource -Yes` |
 
