@@ -16,12 +16,12 @@ It is approximate: everything it returns is a draft for the engineer to react to
 engine (`prometheus.engine.build`) proves. It never calls the exact engine or its worker.
 """
 
-import itertools
 import math
 from collections import OrderedDict
 from functools import lru_cache
 from pathlib import Path
 from time import perf_counter
+from uuid import uuid4
 
 import numpy as np
 
@@ -65,7 +65,7 @@ def _read_ocp(path, solid, size):
     from OCP.BRep import BRep_Tool
     from OCP.BRepAdaptor import BRepAdaptor_Surface
     from OCP.BRepMesh import BRepMesh_IncrementalMesh
-    from OCP.GeomAbs import GeomAbs_Cylinder, GeomAbs_Cone, GeomAbs_Plane, GeomAbs_Torus
+    from OCP.GeomAbs import GeomAbs_Cylinder, GeomAbs_Cone, GeomAbs_Plane, GeomAbs_Sphere, GeomAbs_Torus
     from OCP.IFSelect import IFSelect_RetDone
     from OCP.STEPControl import STEPControl_Reader
     from OCP.TopAbs import TopAbs_FACE, TopAbs_REVERSED, TopAbs_SOLID
@@ -115,6 +115,8 @@ def _read_ocp(path, solid, size):
             if twice_normal.sum(axis=0) @ direction < 0:
                 direction = -direction
             row.update(kind='plane', axis=direction)
+        elif category == GeomAbs_Sphere:
+            row.update(kind='sphere', radius=surface.Sphere().Radius())
         elif category in (GeomAbs_Cylinder, GeomAbs_Cone, GeomAbs_Torus):
             if category == GeomAbs_Cylinder:
                 geometry = surface.Cylinder()
@@ -142,16 +144,17 @@ def _read_ocp(path, solid, size):
 # ---------------------------------------------------------------------------------------------------------------
 # Reading from triangles the app already has (no second STEP read).
 
-def _faces_from_app(tri, faces):
+def _faces_from_app(tri, faces, keep):
     """Owners and face rows from `engine.read`'s faces (each with kind, point, axis, radius, first, count).
 
     Planes take their outward normal from their own triangles; cylinders and cones their side (inner or outer)
     and their arc around the axis from their triangles, as the STEP reader would give them. All faces at once."""
     n = len(faces)
-    owners = np.full(len(tri), n, dtype=np.int32)
+    owners = np.full(len(keep), n, dtype=np.int32)
     for index, face in enumerate(faces):
         first, count = int(face.get('first', 0)), int(face.get('count', 0))
         owners[first:first + count] = index
+    owners = owners[keep]
     twice = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0])
     area = np.bincount(owners, weights=np.linalg.norm(twice, axis=1) / 2, minlength=n + 1)
     normal = np.column_stack([np.bincount(owners, weights=twice[:, k], minlength=n + 1) for k in range(3)])
@@ -271,8 +274,14 @@ class Part:
 def part_from_triangles(tri, faces=None):
     """A Part from (n, 3, 3) triangles in mm, with `engine.read`'s faces when there are some."""
     tri = np.asarray(tri, dtype=float).reshape(-1, 3, 3)
-    if faces:
-        owners, rows = _faces_from_app(tri, faces)
+    if not len(tri) or not np.isfinite(tri).all():
+        raise ValueError('Expected a nonempty array of finite triangles.')
+    keep = np.any(np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]) != 0, axis=1)
+    if not keep.any():
+        raise ValueError('All triangles are degenerate.')
+    tri = tri[keep]
+    if faces is not None and len(faces):
+        owners, rows = _faces_from_app(tri, faces, keep)
         return Part(tri, owners, rows)
     rows = [dict(kind='other', area=0.0, axis=None, radius=None, point=None, inner=False)]
     return Part(tri, np.zeros(len(tri), dtype=np.int32), rows, axes=_plane_axes(tri))
@@ -695,7 +704,6 @@ def _moves(part, grid, points, contacts, normals, weights, preferred, projection
 
 _SHORT = ('USB-like side slot', 'side slot', 'side window', 'side hole', 'snap ledge', 'curved undercut', 'recess')
 CELLS = OrderedDict()           # cells_key -> the fine grid and each lump's cells, for write_meshes in this process
-_KEYS = itertools.count(1)
 
 
 def _short(feature):
@@ -754,7 +762,7 @@ def _describe(part, grid):
     area splits between flat and round faces, its main axes, and its round holes and bosses."""
     area = sum(face['area'] for face in part.faces)
     flat = sum(face['area'] for face in part.faces if face['kind'] == 'plane')
-    curved = sum(face['area'] for face in part.faces if face['kind'] in ('cylinder', 'cone', 'torus'))
+    curved = sum(face['area'] for face in part.faces if face['kind'] in ('cylinder', 'cone', 'sphere', 'torus'))
     total = sum(a for _, a in part.axes) or 1.0
     axes = [dict(dir=[round(float(v), 4) + 0.0 for v in axis], share=round(float(a / total), 3))
             for axis, a in part.axes[:3] if a / total >= 0.01]
@@ -763,10 +771,17 @@ def _describe(part, grid):
     found = [dict(kind=k[0], across_mm=k[1], axis=[float(v) for v in k[2]], count=n) for k, n in counts.items()]
     found.sort(key=lambda r: (order[r['kind']], -r['across_mm']))
     solid = grid.solid_cells() * grid.pitch ** 3
-    box = float(np.prod(part.high - part.low))
-    return dict(size_mm=[round(float(v), 2) for v in part.high - part.low],
+    dimensions = part.high - part.low
+    box = float(np.prod(dimensions))
+    if box > 0 and (not 0 < solid <= box or dimensions.min() < 2 * grid.pitch):
+        # Counting whole voxels can erase thin stock or claim more material than fits in the box.
+        a, b, c = np.moveaxis(part.tri, 1, 0)
+        mesh_volume = float(np.einsum('ij,ij->', a, np.cross(b, c)) / 6)
+        solid = min(box, mesh_volume if mesh_volume > 0 else solid)
+    return dict(size_mm=[round(float(v), 2) for v in dimensions],
                 low=[round(float(v), 3) for v in part.low], high=[round(float(v), 3) for v in part.high],
-                volume_mm3=round(solid, 1), fill=round(solid / box, 3) if box > 0 else None,
+                volume_mm3=round(solid, 1) if solid >= .1 else float(f'{solid:.3g}'),
+                fill=round(solid / box, 3) if box > 0 else None,
                 flat_share=round(flat / area, 3) if part.named and area else None,
                 round_share=round(curved / area, 3) if part.named and area else None,
                 axes=axes, rounds=found, faces=len(part.faces) if part.named else 0)
@@ -808,15 +823,16 @@ def _draft(part, pull, budget, start, read_time):
                           box=dict(center=middle.tolist(), half=[float(v) / 2 for v in size])))
         kept.append(cells.astype(np.int32))
     pulls[0].update(caught_mm3=sum(lump['mm3'] for lump in lumps), lumps=len(lumps))
-    end = perf_counter()
-    key = f'q{next(_KEYS)}'
+    lump_time = perf_counter()
+    key = uuid4().hex
     CELLS[key] = dict(frame=grid.frame, origin=grid.origin, pitch=pitch, center=part.center, cells=kept)
     while len(CELLS) > 16:
         CELLS.popitem(last=False)
+    description = _describe(part, grid)
     return dict(pull=chosen.tolist(), pulls=pulls, lumps=lumps, triangles=len(part.tri), approximate=True,
                 seconds=dict(read=read_time - start, rank=rank_time - read_time,
-                             lumps=end - rank_time, total=end - start),
-                grid_mm=round(pitch, 4), frame=grid.frame.T.tolist(), part=_describe(part, grid),
+                             lumps=lump_time - rank_time, total=perf_counter() - start),
+                grid_mm=round(pitch, 4), frame=grid.frame.T.tolist(), part=description,
                 named=part.named, cells_key=key)
 
 

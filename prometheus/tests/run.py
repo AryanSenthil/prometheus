@@ -26,6 +26,7 @@ import checks_background as background_checks  # noqa: E402
 import checks_quick as quick_checks  # noqa: E402
 import checks_draft as draft_checks  # noqa: E402
 import checks_merge as merge_checks  # noqa: E402
+import checks_r4_quick as r4_quick_checks  # noqa: E402
 
 # (name, function, needs the app, in quick). Cheap ones first, so a broken window or app fails before the long judging.
 CHECKS = [
@@ -69,6 +70,24 @@ CHECKS = [
     ('quick-cold', quick_checks.cold, False, True),
     ('quick-meshes-card', quick_checks.meshes_and_card, False, True),
     ('quick-pictures', quick_checks.pictures, False, True),
+    # round 4: quick
+    ('r4-quick-scales', r4_quick_checks.scales, False, True),
+    ('r4-quick-step-fast', r4_quick_checks.step_readers, False, True),
+    ('r4-quick-step-solid', r4_quick_checks.step_solid, False, True),
+    ('r4-quick-step-padding', r4_quick_checks.step_padding, False, False),
+    ('r4-quick-step-fallback', r4_quick_checks.step_fallback, False, False),
+    ('r4-quick-sphere', r4_quick_checks.sphere_faces, False, True),
+    ('r4-quick-triangles', r4_quick_checks.triangle_inputs, False, True),
+    ('r4-quick-timing', r4_quick_checks.draft_timing, False, True),
+    ('r4-quick-grid-budget', r4_quick_checks.grid_and_budget, False, True),
+    ('r4-quick-many-lumps', r4_quick_checks.many_lumps, False, False),
+    ('r4-quick-contacts', r4_quick_checks.contact_meshes, False, True),
+    ('r4-quick-mesh-output', r4_quick_checks.mesh_output, False, True),
+    ('r4-quick-mesh-denied', r4_quick_checks.mesh_denied, False, True),
+    ('r4-quick-mesh-cache', r4_quick_checks.mesh_cache, False, False),
+    ('r4-quick-picture-bounds', r4_quick_checks.picture_bounds, False, False),
+    ('r4-quick-picture-pull', r4_quick_checks.picture_pull, False, True),
+    ('r4-quick-numbering', r4_quick_checks.numbering, False, True),
 ]
 
 

@@ -80,10 +80,9 @@ def write_meshes(result, folder, prefix='draft'):
         if kept is not None:
             cell_tri = voxel_surface(kept['cells'][i])
             triangles = (cell_tri * kept['pitch'] + kept['origin']) @ kept['frame'].T + kept['center']
-            lump['mesh_kind'] = 'voxels'
         else:
             triangles = box_triangles(lump['box']['center'], lump['box']['half'], result['frame'])
-            lump['mesh_kind'] = 'box'
         write_stl(folder / name, triangles)
+        lump['mesh_kind'] = 'voxels' if kept is not None else 'box'
         lump['mesh'] = name
     return result

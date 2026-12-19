@@ -316,11 +316,10 @@ def write_meshes(result, folder, prefix='draft'):
         name = f'{prefix}-{i + 1}.stl'
         if kept is not None:
             triangles = surface(kept['cells'][i], kept['pitch'], kept['frame'], kept['origin'], kept['center'])
-            lump['mesh_kind'] = 'voxels'
         else:
             triangles = _box(lump, result)
-            lump['mesh_kind'] = 'box'
         write_stl(folder / name, triangles)
+        lump['mesh_kind'] = 'voxels' if kept is not None else 'box'
         lump['mesh'] = name
     return result
 

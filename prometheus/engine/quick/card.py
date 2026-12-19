@@ -61,8 +61,10 @@ def _what(part, size):
         shape += ' that fills {:.0%} of its box'.format(fill)
     dims = ' x '.join(_mm(v) for v in size)
     line = f'{shape}, {dims} mm (X x Y x Z)'
-    if part.get('volume_mm3'):
-        line += f", about {float(f'{part['volume_mm3']:.3g}'):,.0f} mm3 of plastic"
+    volume = part.get('volume_mm3')
+    if volume:
+        amount = f'{volume:.3g}' if volume < 1 else f"{float(f'{volume:.3g}'):,.0f}"
+        line += f', about {amount} mm3 of plastic'
     return line
 
 
