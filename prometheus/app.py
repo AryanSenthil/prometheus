@@ -570,6 +570,7 @@ class Draft:
         self.seconds = self.picture_seconds = None
         self.future = None
         self.tried = {}            # try answers kept by their question, so asking again is instant
+        self.checked = False       # the exact engine has built the draft's pull at least once
 
     def stage(self):
         return (self.done.is_set(), self.drawn.is_set())
@@ -822,7 +823,9 @@ class Session:
             return 'draft'
         if dot(unit(pull['dir']), unit(d.result['pull'])) < SAME_PULL:
             return 'stale'
-        return 'checked' if name in self.built else 'draft'
+        if name in self.built:          # once the exact engine has built this pull the draft stays checked, also while
+            d.checked = True            # a later decision's build is still checking (nothing is drawn as caught then)
+        return 'checked' if d.checked else 'draft'
 
     def draft_block(self, name, state=None, meshes=True):
         """The part's draft as the window reads it (CONTRACT.md section 2); without meshes for the agent. `n` is the

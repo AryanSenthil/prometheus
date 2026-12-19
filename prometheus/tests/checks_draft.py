@@ -2,9 +2,12 @@
 in mold.json but never in the list of decisions, and only the engineer's word (set_pull, keep with a draft lump number)
 records anything. look gives the card and four PNGs, try answers what-ifs and records nothing."""
 import json
+import subprocess
+import sys
 from pathlib import Path
 
-from harness import BOX, need, short
+from harness import BOX, ROOT, need, short
+from checks_app import mcp_session
 
 PNG = b'\x89PNG\r\n\x1a\n'
 
@@ -36,6 +39,7 @@ def app_draft(ctx):
     need('proved' in (opened.get('card') or '').lower(), f'the card does not say what is proved: {short(opened.get("card"))}')
     need('not proved' in opened['say'].lower(), f'open_file does not say the draft is not proved: {short(opened["say"])}')
     need(decisions(opened) == [], 'the session has decisions after open_file alone')
+    first_draft_s = opened.get('draft_s')
     need(opened.get('draft_s', 99) <= 3.0, f"open_file waited {opened.get('draft_s')} s for the draft of a small box")
     block, entry = draft_in_mold(app)
     need(block and block['status'] == 'draft' and len(block['lumps']) == len(draft['lumps']), 'mold.json has no draft block, or another one')
@@ -51,6 +55,15 @@ def app_draft(ctx):
     other = [1, 0, 0] if abs(draft['pull'][0]) < 0.9 else [0, 1, 0]
     tried, try_s = app.call('try', {'pull': other})
     need('error' not in tried and tried.get('recorded') is False, f'try with a pull: {short(tried.get("say"))}')
+    replies = mcp_session(app.port, [('tools/call', dict(name='look', arguments={})),
+                                     ('tools/call', dict(name='try', arguments={'pull': [1, 0, 0]}))])
+    images = [c for c in replies[2]['result']['content'] if c.get('type') == 'image' and c.get('mimeType') == 'image/png']
+    need(len(images) == 4 and replies[2]['result']['structuredContent'].get('card') == looked.get('card'),
+         f'look through mcp.py gave {len(images)} PNG images, or another card')
+    need(replies[3]['result']['structuredContent'].get('recorded') is False, 'try through mcp.py did not answer')
+    done = subprocess.run([sys.executable, '-B', str(ROOT / 'prometheus' / 'tool.py'), '--port', str(app.port), 'try', 'lump=1',
+                           'piece=slider', 'direction=+X'], cwd=str(ROOT), capture_output=True, text=True, encoding='utf-8', timeout=120)
+    need(done.returncode == 0 and json.loads(done.stdout).get('recorded') is False, f'try through tool.py: {short(done.stdout or done.stderr)}')
     movable = next((l for l in draft['lumps'] if l['action']['kind'] in ('slider', 'lifter')), None)
     if movable:
         moved, move_s = app.call('try', {'lump': movable['n'], 'piece': movable['action']['kind'], 'direction': movable['action']['dir']})
@@ -71,6 +84,7 @@ def app_draft(ctx):
     if movable:
         before = len(decisions(opened))
         answer = app.tool('keep', {'pieces': movable['n'], 'why': 'self-check'})
+        built_pieces = app.get('/result/mold.json')['parts'][0]['pieces']
         after = decisions(opened)
         made = answer.get('recorded') is not False and 'error' not in answer
         need(len(after) == before + (1 if made else 0), f'keep of draft lump {movable["n"]} left {len(after) - before} new entries')
@@ -78,8 +92,20 @@ def app_draft(ctx):
             need(after[-1]['kind'] == 'keep' and after[-1].get('from') == 'draft' and len(after[-1]['items']) == 1,
                  f'the kept draft lump is recorded as {short(after[-1])}')
         kept = f"keep {movable['n']} {'recorded one entry' if made else 'was refused by the exact engine and recorded nothing'}"
+        if made:                       # a kept draft lump replays like any decision
+            log = decisions(opened)
+            app.restart()
+            again = app.tool('open_file', {'path': opened['session']})
+            need('error' not in again, f'the session with a kept draft lump did not replay: {short(again.get("say"))}')
+            need(decisions(again) == log, 'the replayed session has another list of decisions')
+            need(app.get('/result/mold.json')['parts'][0]['pieces'] and
+                 [q['name'] for q in app.get('/result/mold.json')['parts'][0]['pieces']] == [q['name'] for q in built_pieces],
+                 'the replayed build has other pieces')
+            kept += ', replayed after a restart with the same pieces'
+            opened = again
     app.tool('set_pull', {'direction': other, 'why': 'self-check: another pull'})
     block, _ = draft_in_mold(app)
     need(block['status'] == 'stale', f"after another pull the status is {block['status']}")
-    return (f"draft in {opened['draft_s']} s ({open_s:.1f} s call): pull {draft['pull_words']}, {len(draft['lumps'])} lumps; "
-            f"no decisions after open; look {look_s:.2f} s, 4 PNGs; try {try_s:.2f} s; draft, checked, stale; {kept}")
+    return (f"draft in {first_draft_s} s ({open_s:.1f} s call): pull {draft['pull_words']}, {len(draft['lumps'])} lumps; "
+            f"no decisions after open; look {look_s:.2f} s, 4 PNGs, also through mcp.py as images; try {try_s:.2f} s, also through "
+            f"tool.py and mcp.py; draft, checked, stale; {kept}")

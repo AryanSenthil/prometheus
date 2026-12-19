@@ -42,6 +42,8 @@ def one(port, path):
         row['look_s'] = round(row['look_s'], 3)
         row['pictures'] = sum(1 for f in looked.get('pictures') or [] if Path(f).read_bytes()[:8] == b'\x89PNG\r\n\x1a\n')
         row['picture_s'] = (looked.get('seconds') or {}).get('pictures')
+        _, warm = app.call('look')
+        row['look_warm_s'] = round(warm, 3)
         lumps = draft.get('lumps') or []
         other = [1, 0, 0] if abs((draft.get('pull') or [0, 0, 1])[0]) < 0.9 else [0, 1, 0]
         times = []
@@ -60,6 +62,12 @@ def one(port, path):
         looked, row['look_tool_py_s'] = door(port, 'look')
         tried, row['try_tool_py_s'] = door(port, 'try', 'pull=' + ','.join(str(c) for c in other))
         row['tool_py_ok'] = bool(looked.get('card')) and 'error' not in tried
+        from checks_app import mcp_session
+        started = time.perf_counter()
+        replies = mcp_session(port, [('tools/call', dict(name='look', arguments={})), ('tools/call', dict(name='try', arguments={'pull': other}))])
+        row['mcp_session_s'] = round(time.perf_counter() - started, 2)      # mcp.py start, initialize, look, try
+        row['mcp_look_images'] = sum(1 for c in replies[2]['result']['content'] if c.get('type') == 'image')
+        row['mcp_call_s'] = [replies[k]['result']['structuredContent'].get('call_s') for k in (2, 3)]
         return row
     finally:
         app.cleanup()
