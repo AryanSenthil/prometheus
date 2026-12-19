@@ -2650,6 +2650,12 @@ class Tools:
         who = ' '.join((who or '').split())
         if len(who) > 80:
             raise Refusal(f'The name is {len(who)} characters long; at most 80.', 'Send a shorter name, or leave who out.')
+        for words in (text, who):                # half of a letter pair cannot be written to the note: refused before anything is
+            try:
+                words.encode('utf-8')
+            except UnicodeEncodeError:
+                raise Refusal('The comment holds a broken letter (half of a letter pair), so it cannot be saved.',
+                              'Send it again with that letter or emoji typed again.') from None
         screen, picture, why_none = None, None, 'no window is connected'
         if self.bridge.connected():
             try:
