@@ -109,6 +109,68 @@ faces cache file and the stock fallback. The check asserts that order from the a
 
 ## Measured
 
+Command, per tree: `python -B prometheus\tests\open_times.py --port 8889 --runs 1 <file>`, run for "before" in an
+export of 723ae0e (`git archive 723ae0e prometheus examples swarm`, with this job's `open_times.py` copied in) and for
+"after" in this worktree at b44cc50, **interleaved**: for each of 3 runs and each file, before then after, so both see
+the same load. 19 December, 00:10 to 00:45; the full self-check ran on port 8890 during part of it. Load is
+`Win32_Processor LoadPercentage` sampled just before each open (it swings 0 to 100 within seconds on this machine).
+
+What the three kinds mean, exactly:
+- **cold**: a fresh app process (`harness.App`, new `--home`), its engine imported first (the call waits for the
+  app's log line "engine ... imported"), and this STEP file's faces cache file deleted first. After the open the
+  script waits for the app to write the faces cache file (after the answer, since this job) before stopping it.
+- **cache-warm**: another fresh app process, engine imported, the faces cache file there.
+- **warm**: the same process as cache-warm, the same file opened a second time (the engine's memory cache).
+
+`open_file` over HTTP, seconds, runs 1, 2, 3 (median); "read in" is the answer's own figure (the read, before the
+draft wait); `draft_s` is the draft wait after it.
+
+| file | kind | before: `open_file` | after: `open_file` | before: read in | after: read in | load % before / after |
+|---|---|---|---|---|---|---|
+| housing | cold | 4.92, 4.44, 4.82 (**4.82**) | 4.23, 2.86, 2.68 (**2.86**) | 4.06, 3.64, 3.95 (3.95) | 2.06, 2.02, 1.86 (2.02) | 8 45 42 / 0 49 51 |
+| housing | cache-warm | 3.14, 2.63, 2.86 (**2.86**) | 2.48, 1.73, 1.59 (**1.73**) | 2.29, 1.87, 2.08 (2.08) | 0.95, 0.80, 0.75 (0.80) | 2 28 2 / 65 2 53 |
+| housing | warm | 0.79, 0.78, 0.83 (0.79) | 0.92, 0.80, 0.86 (0.86) | 0.01 | 0.01 | 40 40 7 / 73 34 10 |
+| housing-big | cold | 9.03, 6.42, 7.93 (**7.93**) | 5.25, 4.57, 5.58 (**5.25**) | 7.80, 5.45, 6.59 (6.59) | 3.88, 3.41, 4.29 (3.88) | 29 14 25 / 5 51 22 |
+| housing-big | cache-warm | 4.13, 2.90, 4.67 (**4.13**) | 2.52, 1.79, 3.09 (**2.52**) | 2.90, 2.04, 3.31 (2.90) | 1.36, 0.94, 1.60 (1.36) | 1 18 45 / 37 20 9 |
+| housing-big | warm | 1.42, 1.08, 1.18 (1.18) | 1.27, 1.44, 1.45 (1.44) | 0.02 | 0.02 | 31 27 19 / 2 12 22 |
+| housing-drafted | cold | 7.46, 6.35, 6.64 (**6.64**) | 5.09, 4.25, 4.71 (**4.71**) | 5.87, 4.83, 5.09 (5.09) | 3.11, 2.68, 2.78 (2.78) | 55 4 17 / 15 10 17 |
+| housing-drafted | cache-warm | 4.49, 3.77, 4.31 (**4.31**) | 2.84, 2.97, 2.91 (**2.91**) | 2.54, 2.26, 2.49 (2.49) | 1.03, 1.00, 0.95 (1.00) | 2 16 11 / 88 43 19 |
+| housing-drafted | warm | 2.01, 1.58, 1.78 (1.78) | 1.82, 1.94, 2.06 (1.94) | 0.02 | 0.02 | 30 0 2 / 7 7 35 |
+| skew-sliders (small) | cold | 171.25, 1.73, 2.11 (**2.11**) | 0.89, 0.68, 0.71 (**0.71**) | 161.76, 1.41, 1.80 (1.80) | 0.44, 0.34, 0.34 (0.34) | 100 4 8 / 100 9 3 |
+| skew-sliders | cache-warm | 4.61, 1.72, 1.82 (**1.82**) | 0.42, 0.42, 0.41 (**0.42**) | 3.02, 1.47, 1.57 (1.57) | 0.17, 0.16, 0.16 (0.16) | 100 1 73 / 100 28 21 |
+| skew-sliders | warm | 5.69, 0.23, 0.23 (0.23) | 0.25, 0.22, 0.25 (0.25) | 0.01 | 0.01 | 100 13 26 / 97 0 0 |
+| demo assembly (9 parts) | cold | 5.60, 5.23, 5.33 (**5.33**) | 3.47, 3.49, 3.49 (**3.49**) | 3.49, 3.08, 3.17 (3.17) | 1.32, 1.33, 1.36 (1.33) | 68 2 3 / 63 17 20 |
+| demo assembly | cache-warm | 3.65, 4.16, 4.03 (**4.03**) | 2.56, 2.62, 2.54 (**2.56**) | 1.58, 2.10, 1.94 (1.94) | 0.51, 0.51, 0.45 (0.51) | 17 21 36 / 36 40 2 |
+| demo assembly | warm | 2.08, 2.11, 2.13 (2.11) | 2.13, 2.15, 2.12 (2.13) | 0.03 | 0.03 | 1 6 4 / 25 79 0 |
+
+The draft wait is unchanged (the same draft from the same triangles): housing 0.76 / 0.76 s median before / after
+cold, the big housing 1.14 / 1.21, the drafted housing 1.45 / 1.85, the box 0.24 / 0.27, the demo 2.06 / 2.06 (it
+waits the whole 2 s and names 4 or 5 of its 9 drafts as coming, before and after). Warm opens do the same work in both
+trees (a memory hit, then the draft); their small differences are the draft's time under load, not a change.
+
+**The same answer, before and after**, in all 9 opens of each file in each tree: the same parts with the same names,
+solid numbers and order (the demo's nine: Lid:1, Spout:1, SkewBody:1, HookRing:1, LipCup:1, GroovePost:1,
+MountBlock:1, SnapHook:1, RibPlate:1, solids 0 to 8), the same draft pull and lump count (housing 11, big 11,
+drafted 14, box 2), the card, no errors. In all 15 cold opens after, the app wrote the faces cache file after its
+answer (`cache_written` true).
+
+**Where the time went, and what moved to start-up.** The app's engine import (its log line, before the first open)
+went from a median 1.20 s (0.85 to 1.78, 30 starts) to 2.39 s (1.90 to 5.54, 29 starts, and one of 95.44 s during a
+machine stall), because Open CASCADE (`engine.cad`) and `engine.worker` now load there instead of inside the first
+`open_file` (the cache-warm "read in" before, about 2 s for an `np.load`, was mostly importing `engine.worker` for
+the stock). So from the app's start to the first answer, when the open comes at once, the gain is smaller (medians,
+import plus `open_file`): cold housing 6.03 to 5.08 s, big 9.13 to 7.51, drafted 7.88 to 7.26, box 3.27 to 3.22,
+demo 6.56 to 5.89; cache-warm about equal (3.91 / 3.99, 5.13 / 4.89, 5.34 / 5.22, 3.01 / 2.97, 5.22 / 5.26). When the
+engine is already imported, as when an agent opens a file after the window has started, the table above holds.
+
+**Outliers kept in the table**: the box's first "before" cold open took 171.25 s and the 95.44 s import "after" were
+whole-machine stalls (load 100; the same happened in an earlier baseline attempt, 123.94 s on a cache-warm housing
+"before", and once an app that did not listen within 40 s). An earlier baseline run on the base alone (runs 1 and 2,
+not interleaved, stopped by such a stall) gave cold housing 4.27 / 4.64 s, big 5.60 / 6.28, drafted 4.69 / 5.51.
+
+**The brief's numbers (3.5 / 4.1 / 5.8 s)**: on this evening's machine the same opens took 4.82 / 7.93 / 6.64 s
+cold before (median) and 2.86 / 5.25 / 4.71 s after.
+
 ## Defects found
 
 None: this is a speed job. Found on the way, not changed: round 3's `prometheus/tests/draft_times.py` names its
