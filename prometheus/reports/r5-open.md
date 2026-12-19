@@ -192,5 +192,32 @@ three housings under `incoming/parts/`, which this checkout does not have, so it
 - An unloaded machine: about a dozen agents share it; every number has its load beside it.
 - A file on which the XCAF reader fails where the plain reader works: none in the repository (all 71 agree, in
   full), so the fallback was tested by making the XCAF route fail on purpose.
+- That the new checks fail on the base commit: not run (the coordinator's stop came first). By construction they
+  cannot pass there (`cad.read`, `engine.finish` and the app's "exact read ... finished after the answer" line do not
+  exist at 723ae0e), but that was not shown by a run.
+- The window itself (no native build or window test run in this job; nothing in `prometheus/native/` changed, and the
+  window's part mesh, `bodies/*.stl`, is checked bit for bit against the old read by `r5-open-answer-first`).
 
 ## Final runs
+
+- `python -B prometheus\tests\run.py full --port 8890` at b44cc50 (the code is the same at the tip; later commits
+  are the report): **80 of 81 in 483.9 s**, the machine shared and my interleaved timing run on 8889 going at the
+  same time. `r5-open-one-parse` passed on all 71 STEP files (83 solids) in 58.2 s; `r5-open-answer-first` in 9.7 s.
+  The one failure, `engine-official-guess` ("9 cases pass strict but caught 204.9 mm3, engine.md says 0.0"), is the
+  intermittent one round 3 listed (`next-build.md`, failure 2). Rerun alone, `run.py full --port 8891 --only
+  engine-official-guess`, twice on each tree, alternating: base 723ae0e FAIL (204.9) then PASS (0.0); this branch FAIL
+  (204.9) then PASS (0.0). Not caused by this job.
+- `python -B prometheus\tests\run.py quick --port 8889`: started before the coordinator's stop; **39 checks had
+  passed and none failed** when this report was written (the run was not waited for; the coordinator runs quick and
+  full on the merge).
+- Earlier, `run.py quick --port 8890 --only r5-open-one-parse,r5-open-answer-first`: 2 of 2 (6.0 s and 10.2 s), and
+  `--only r5-open-one-parse` again after the fallback test was added: pass, 8.1 s.
+
+## Done and not done
+
+Done: the one-parse read (`engine/cad.py` `read`, `_document`, `_names_in`), `engine.read(later=True)` and
+`engine.finish`, the app starting the finish after `open_file`'s answer is sent (`Tools.then`, `Tools.answered`,
+`finish_read`, the handler), Open CASCADE and `engine.worker` imported at start-up, the two checks, `open_times.py`,
+the measurements. Not done: the run of the new checks on the base commit; waiting for the whole final quick run.
+Safe to merge as far as checked: no tool can see a half-read part, because everything a tool or the window reads is
+complete before the answer, as before; only the stock and the cache file come after it.
