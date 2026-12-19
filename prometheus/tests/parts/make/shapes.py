@@ -6,13 +6,13 @@ from pathlib import Path
 
 from OCP.BRep import BRep_Builder
 from OCP.BRepAlgoAPI import BRepAlgoAPI_Cut, BRepAlgoAPI_Fuse
-from OCP.BRepBuilderAPI import (BRepBuilderAPI_MakeEdge, BRepBuilderAPI_MakePolygon, BRepBuilderAPI_MakeWire,
+from OCP.BRepBuilderAPI import (BRepBuilderAPI_MakeEdge, BRepBuilderAPI_MakeFace, BRepBuilderAPI_MakePolygon, BRepBuilderAPI_MakeWire,
                                 BRepBuilderAPI_Transform)
 from OCP.BRepCheck import BRepCheck_Analyzer
 from OCP.BRepFilletAPI import BRepFilletAPI_MakeFillet
 from OCP.BRepGProp import BRepGProp
 from OCP.BRepOffsetAPI import BRepOffsetAPI_ThruSections
-from OCP.BRepPrimAPI import BRepPrimAPI_MakeBox, BRepPrimAPI_MakeCone, BRepPrimAPI_MakeCylinder
+from OCP.BRepPrimAPI import BRepPrimAPI_MakeBox, BRepPrimAPI_MakeCone, BRepPrimAPI_MakeCylinder, BRepPrimAPI_MakeRevol
 from OCP.GC import GC_MakeArcOfCircle
 from OCP.GProp import GProp_GProps
 from OCP.IFSelect import IFSelect_RetDone
@@ -131,6 +131,29 @@ def drafted_block(x0, y0, x1, y1, z0, z1, r, deg, grow_up=True):
     lo = rounded_rect_wire(x0, y0, x1, y1, r, z0)
     hi = rounded_rect_wire(x0 - d, y0 - d, x1 + d, y1 + d, max(r + d, 0.0) if r > 0 else 0.0, z1)
     return loft([lo, hi])
+
+
+def revolved(profile):
+    """A solid of revolution about Z from a closed profile in the XZ plane: items are points (x, z), or
+    ('arc', centre, radius, a0, a1) for a circular arc in degrees (it starts where the last item ended)."""
+    def edge_line(p, q):
+        return BRepBuilderAPI_MakeEdge(gp_Pnt(p[0], 0, p[1]), gp_Pnt(q[0], 0, q[1])).Edge()
+
+    w, last = BRepBuilderAPI_MakeWire(), None
+    pts = []
+    for item in profile + [profile[0]]:
+        if isinstance(item, tuple) and item and item[0] == 'arc':
+            _, c, r, a0, a1 = item
+            p3 = [gp_Pnt(c[0] + r * math.cos(math.radians(a)), 0, c[1] + r * math.sin(math.radians(a)))
+                  for a in (a0, (a0 + a1) / 2, a1)]
+            w.Add(BRepBuilderAPI_MakeEdge(GC_MakeArcOfCircle(*p3).Value()).Edge())
+            last = (p3[2].X(), p3[2].Z())
+        else:
+            if last is not None and (abs(last[0] - item[0]) > 1e-9 or abs(last[1] - item[1]) > 1e-9):
+                w.Add(edge_line(last, item))
+            last = item
+    face = BRepBuilderAPI_MakeFace(w.Wire()).Face()
+    return BRepPrimAPI_MakeRevol(face, gp_Ax1(gp_Pnt(0, 0, 0), gp_Dir(0, 0, 1)), 2 * math.pi).Shape()
 
 
 def moved(shape, shift=(0, 0, 0), axis=None, degrees=0.0, about=(0, 0, 0)):

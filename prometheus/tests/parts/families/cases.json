@@ -1062,5 +1062,198 @@
   "bytes": 1618651,
   "triangles": 75948,
   "made_seconds": 6.7
+ },
+ {
+  "name": "flip-cap",
+  "step": "flip-cap.step",
+  "family": "threaded cap with living-hinge lid",
+  "expect": "pull along Z (+Z); caught: 3 thread annuli inside the body and 1 bead annulus inside the lid, none of them freed by a straight slider or lifter; spout, plug, ribs, hinge and tab pull straight",
+  "parts": [
+   {
+    "solid": 0,
+    "name": "part",
+    "pull": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   }
+  ],
+  "undercuts": [
+   {
+    "kind": "thread (closed ring model)",
+    "at": [
+     0.0,
+     12.75,
+     4.5
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "collapsible or unscrewing core, or strip-off",
+     "dir": null
+    },
+    "why": "annulus between two thread rings (or the top ring and the deck), all round the bore"
+   },
+   {
+    "kind": "thread (closed ring model)",
+    "at": [
+     0.0,
+     12.75,
+     7.5
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "collapsible or unscrewing core, or strip-off",
+     "dir": null
+    },
+    "why": "annulus between two thread rings (or the top ring and the deck), all round the bore"
+   },
+   {
+    "kind": "thread (closed ring model)",
+    "at": [
+     0.0,
+     12.75,
+     12.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "collapsible or unscrewing core, or strip-off",
+     "dir": null
+    },
+    "why": "annulus between two thread rings (or the top ring and the deck), all round the bore"
+   },
+   {
+    "kind": "lid snap bead",
+    "at": [
+     45.25,
+     0.0,
+     17.3
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "strip-off (bump-off) from the core",
+     "dir": null
+    },
+    "why": "0.5 mm bead inside the lid skirt; the annulus under it has the lid plate below"
+   }
+  ],
+  "expected_lumps": {
+   "low": 4,
+   "high": 4
+  },
+  "faces": 185,
+  "mm3": 5501.6,
+  "bytes": 564599,
+  "triangles": 5680,
+  "made_seconds": 4.9
+ },
+ {
+  "name": "pump-housing",
+  "step": "pump-housing.step",
+  "family": "gear-pump housing",
+  "expect": "pull +Z; caught: inlet port (-Y slider) and, as one region, the outlet port (+Y slider) with the relief bore (+X slider) that breaks 1 mm into it; gear chamber, shaft bores, bolt, dowel and flange holes pull straight",
+  "parts": [
+   {
+    "solid": 0,
+    "name": "part",
+    "pull": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   }
+  ],
+  "undercuts": [
+   {
+    "kind": "inlet port",
+    "at": [
+     45.0,
+     -4.0,
+     29.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      -1,
+      0
+     ]
+    },
+    "why": "12 mm bore with a 17 mm counterbore through the -Y boss into the chamber"
+   },
+   {
+    "kind": "outlet port",
+    "at": [
+     45.0,
+     74.0,
+     29.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      1,
+      0
+     ]
+    },
+    "why": "the same on the +Y face; the relief bore breaks 1 mm into it"
+   },
+   {
+    "kind": "relief-valve bore",
+    "at": [
+     62.5,
+     58.0,
+     20.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      1,
+      0,
+      0
+     ]
+    },
+    "why": "8 mm blind bore 55 mm deep from the +X face, breaking 1 mm into the outlet bore"
+   }
+  ],
+  "expected_lumps": {
+   "low": 2,
+   "high": 3
+  },
+  "faces": 61,
+  "mm3": 213751.5,
+  "bytes": 376785,
+  "triangles": 6944,
+  "made_seconds": 1.2
+ },
+ {
+  "name": "tray",
+  "step": "tray.step",
+  "family": "thin-wall tray with draft",
+  "expect": "pull +Z; nothing caught: every wall, rib and the rim lean 1 degree toward +Z",
+  "parts": [
+   {
+    "solid": 0,
+    "name": "part",
+    "pull": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   }
+  ],
+  "undercuts": [],
+  "expected_lumps": {
+   "low": 0,
+   "high": 0
+  },
+  "faces": 74,
+  "mm3": 82956.1,
+  "bytes": 284159,
+  "triangles": 2868,
+  "made_seconds": 0.9
  }
 ]
