@@ -408,6 +408,10 @@ class Partition:
                     info.update(proof='unproved', note=f'{graze} The rest of the half is unproved. {reason}')
                 else:
                     info['note'] = graze + ' The rest of the half clears in the current partition.'
+            if p['role'] == 'cavity' and getattr(mold, 'omitted_dust', 0) > 0:
+                left = (f'{mold.omitted_dust:.4f} mm3 of mesh slivers thinner than {solids.TAU:g} mm '
+                        'are left out of the mold.')
+                info['note'] = f"{info['note']} {left}" if info.get('note') else left
             pieces.append(dict(**info, solid=self.exported(p['solid'])[0], moves=moves))
         if not quick:
             failures.update(self.together(numbered, failures, far))

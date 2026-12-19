@@ -25,6 +25,7 @@ import checks_comment as comment_checks  # noqa: E402
 import checks_background as background_checks  # noqa: E402
 import checks_quick as quick_checks  # noqa: E402
 import checks_draft as draft_checks  # noqa: E402
+import checks_merge as merge_checks  # noqa: E402
 
 # (name, function, needs the app, in quick). Cheap ones first, so a broken window or app fails before the long judging.
 CHECKS = [
@@ -38,6 +39,7 @@ CHECKS = [
     ('app-angled-pull', app_checks.angled_pull, True, True),
     ('app-long-build', background_checks.long_build, True, True),
     ('app-draft', draft_checks.app_draft, True, True),
+    ('merge-piece-note', merge_checks.piece_note, True, True),
     ('doors-agree', app_checks.three_doors, True, True),
     ('doors-every-tool', app_checks.every_tool_callable, True, True),
     ('doors-refusal-has-do', app_checks.refusals_say_what_to_do, True, True),

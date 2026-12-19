@@ -582,6 +582,7 @@ def kinds_words(names):
     """['snap ledge'] * 8 + ['side hole'] -> '8 snap ledges and a side hole'; generic names are only counted."""
     counts = {}
     for n in names:
+        n = re.sub(r'\s+\d+$', '', n)                    # the quick mold's own number: 'snap ledge 4'
         key = 'undercut' if re.search(r'\d', n) else n
         counts[key] = counts.get(key, 0) + 1
     def many(word, k):
@@ -1459,7 +1460,7 @@ class Tools:
         e = b['entry']
         return dict(part=e['name'], pull=r(e['pull'], 4), pull_words=dir_words(e['pull']),
                     pieces=[dict(name=p['name'], role=p['role'], goes=' then '.join(dir_words(m['dir']) for m in p['moves']), by=p.get('by', 'pull'),
-                                 **{k: p[k] for k in ('step', 'forms') if p.get(k) is not None})
+                                 **{k: p[k] for k in ('step', 'forms', 'note', 'proof') if p.get(k) is not None})
                             for p in e['pieces']],
                     caught=[dict(name=k, mm3=vol(v['mm3'])) for k, v in b['lumps'].items()],
                     caught_mm3=vol(sum(v['mm3'] for v in b['lumps'].values())), seconds=b['seconds'],
