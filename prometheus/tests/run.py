@@ -32,6 +32,7 @@ import checks_r4_engine as r4_engine_checks  # noqa: E402
 import checks_r4_selfcheck as r4_selfcheck_checks  # noqa: E402
 import checks_r4_app2 as r4_app2_checks  # noqa: E402
 import checks_r4_setup as r4_setup_checks  # noqa: E402
+import checks_r5_open as r5_open_checks  # noqa: E402
 
 # (name, function, needs the app, in quick). Cheap ones first, so a broken window or app fails before the long judging.
 CHECKS = [
@@ -120,6 +121,9 @@ CHECKS = [
     # round 4: setup
     ('setup-release-agrees', r4_setup_checks.release_agrees, False, True),
     ('setup-feedback-non-ascii', r4_setup_checks.feedback_non_ascii, False, True),
+    # round 5: open
+    ('r5-open-one-parse', r5_open_checks.one_parse, False, True),
+    ('r5-open-answer-first', r5_open_checks.answer_first, True, True),
 ]
 
 

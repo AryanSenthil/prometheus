@@ -408,7 +408,8 @@ class Engine:
         try:
             started = time.perf_counter()
             self.module = importlib.import_module(self.name)
-            for heavy in ('numpy', 'manifold3d', QUICK, 'scipy.ndimage'):   # what builds and drafts need; loaded now so the first is quick
+            # what reads, builds and drafts need (Open CASCADE comes with .cad): loaded now so the first open is quick
+            for heavy in ('numpy', 'manifold3d', QUICK, 'scipy.ndimage', self.name + '.cad', self.name + '.worker'):
                 try:
                     importlib.import_module(heavy)
                 except ImportError:
@@ -912,6 +913,16 @@ class Tools:
         self.searches = ThreadPoolExecutor(max_workers=2, thread_name_prefix='ways')
         self.published_builds = {}
         self.spoken = {}             # decision id -> the words its direction was said in (not saved)
+        self.after = {}              # thread -> what to start once that thread's answer has been sent (see answered)
+
+    def then(self, job):
+        """Start `job` once the answer of the call this thread is serving has been sent (answered), not before."""
+        self.after.setdefault(threading.get_ident(), []).append(job)
+
+    def answered(self):
+        """Called by the HTTP handler after it has sent an answer: start what that call left for later."""
+        for job in self.after.pop(threading.get_ident(), []):
+            threading.Thread(target=job, daemon=True).start()
 
     def run(self, name, args):
         if name not in TOOL_NAMES:
@@ -1500,7 +1511,11 @@ class Tools:
         started = time.perf_counter()
         try:
             check_size(file)                      # before the engine meshes it: a tiny file can hold a huge curved face
-            solids = self.engine.get().read(str(file))
+            eng = self.engine.get()
+            # the solids, names, triangles and faces now; the stock fallback and the faces cache file once answered
+            solids = eng.read(str(file), later=True) if getattr(eng, 'finish', None) else eng.read(str(file))
+            if getattr(eng, 'finish', None):
+                self.then(lambda: self.finish_read(eng, file, solids))
         except Refusal:
             raise
         except Exception as error:
@@ -1540,6 +1555,16 @@ class Tools:
                 import shutil
                 shutil.rmtree(folder, ignore_errors=True)
             raise
+
+    @staticmethod
+    def finish_read(eng, file, solids):
+        """After open_file has answered: what the exact read left for later (engine.finish). Nothing a tool or the
+        window reads waits for it: a build without a ceiling makes its own stock if this has not yet."""
+        try:
+            seconds = eng.finish(solids)
+            print(f'exact read of {file.name} finished after the answer: stock and faces cache in {seconds:.2f} s', flush=True)
+        except Exception as error:
+            print(f'exact read of {file.name}: finishing failed after the answer: {type(error).__name__}: {bare(str(error))[:200]}', flush=True)
 
     @staticmethod
     def check_session(doc):
@@ -3027,7 +3052,12 @@ def make_handler(tools, bridge, port):
                         answer['say'] = say[:1].upper() + say[1:]
                 answer['call_s'] = round(time.perf_counter() - started, 3)
                 print(f"{name} {json.dumps(body)[:160]} -> {answer['call_s']} s: {answer['say'][:160]}", flush=True)
-                return self.send(200, answer)
+                try:
+                    return self.send(200, answer)
+                finally:
+                    after = getattr(tools, 'answered', None)
+                    if after:                            # what the call left for once it has answered (open_file's read)
+                        after()
             self.send(404, {'error': 'Not found.'})
 
     return Handler
