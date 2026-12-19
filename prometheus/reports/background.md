@@ -3,7 +3,7 @@
 Brief: `.swarm\b3\briefs\background.md` (not in the repository). Branch `build/background`, cut from `draft` (d843d57).
 Built by two builders: the first made 18a8b9d, 224eb3f and b6ce288 and was stopped before it proved anything; the
 second (job `background-finish`) checked that work, fixed what the runs showed, and proved it: b76b634, b29e558 and
-the commit that carries this report. Status: **done, with the limits under "What does not work" below**.
+the commit that carries this report. Status: **done, with the limits under "What does not work" below**. Time: about two hours.
 
 Every number here comes from a run made by the second builder on 18 December 2026, on the one computer this swarm
 uses (Windows 11, shared with seven other builders: CPU at about 60% from other jobs during the runs, so every time
@@ -84,10 +84,11 @@ builds) draft 26.9 s, this branch 25.4 s; round 2 (builds reused) 9.0 s and 8.9 
 
 **6. The self-check.** `python -B prometheus\tests\run.py quick --port 8785`: 32 of 33 passed in 225.9 s, the new
 `app-long-build` included ("set_pull said checking within the budget; nothing drawn while checking (27 looks at
-mold.json); landed 22.0 s after the pull was brought back, 12 lumps, 1 pieces", 31.3 s). The one failure,
-`engine-ways-deferred` ("box odd pull: ways() status is partial"), fails the same way on `draft` (run from the export:
-23.2 s, the same fact) and on this branch alone (25.2 s): `engine().ways()` gets the default 8 s and the machine is
-loaded; neither `ways()` nor the engine's `build()` without `ceiling` changed here. Full run: see "Numbers" below.
+mold.json); landed 22.0 s after the pull was brought back, 12 lumps, 1 pieces", 31.3 s). `run.py full --port 8785`:
+31 of 33 in 315.2 s; **the strict judge passes every case** (official 9/9 halves and 9/9 guess, hard 12/12 halves and
+12/12 guess, the four wall sliders, the cavity step) and `app-long-build` passes again (landed 25.0 s). Two
+engine-only checks fail, see "What does not work": `engine-ways-deferred` (in quick and full) and
+`engine-official-guess` (full only, the caught total). Neither goes through anything this job changed.
 
 **7. Window fixes the runs showed.** The first window shot (before the fix, same command) had the "Checking: ..." line
 squeezed between the parts list and the navigation buttons, cut to "Checking: the ..." and half under the buttons
@@ -116,6 +117,17 @@ above (window rebuilt with `prometheus\native\build.bat`).
   off). Documented in `TOOLS.md`; not run.
 - **`housing.step` lands 0.8 s after the 8 s answer**, too soon for a window to start, so its during-the-wait shot
   was taken with a 4 s answer time.
+- **Two engine-only checks fail in this worktree, and not because of this branch.** `engine-ways-deferred` ("box odd
+  pull: ways() status is partial") and, in full, `engine-official-guess` ("9 cases pass strict but caught 204.9 mm3,
+  engine.md says 0.0 mm3"). Both run the engine without `ceiling` (the cases through the engine's own command line),
+  which this branch does not change. Runs, all on port 8785 or 8784, `run.py full --only
+  engine-official-guess,engine-ways-deferred`: this worktree, warm faces cache: both fail, 3 of 3 runs (55 to 67 s for the pair);
+  this worktree with its faces cache moved aside (cold): both pass (78.7 s); the same worktree with `draft`'s
+  `prometheus/engine/__init__.py` put back for one run: both fail the same way (204.9 mm³; partial), so the engine
+  change is not the cause; the `draft` export: official-guess passes 2 of 2, ways-deferred fails 2 of 3 (the first
+  run in quick at about 60% CPU, 23.2 s, the same fact). The failing runs of ways-deferred are the fast ones (23 to 31 s; passing runs
+  42 to 45 s), which points to a timing race in the engine's guess and `ways()` on a loaded machine; the cause was not
+  found. The 9 cache files a cold run made again were byte-identical to the old ones.
 - The browser window (`prometheus/window/app.js`) was not changed: it still calls a checking part "did not build"
   (it draws nothing for it, as mold.json has no build).
 
@@ -140,5 +152,5 @@ above (window rebuilt with `prometheus\native\build.bat`).
 | caught lumps drawn and red pixels while checking | 0 and 0 in all 7 window runs with a shot during the wait (housing-big 3, its 12 s ceiling 2, drafted 1, housing at 4 s 1) | 1024x640 |
 | small parts, answers the same as draft | 40/40, 2 rounds | 4 examples |
 | small parts, all calls draft / here | 26.9 / 25.4 s (new builds), 9.0 / 8.9 s (reused) | side by side |
-| `quick` | 32/33 in 225.9 s; the failure also fails on draft | port 8785 |
-| `full` | (being run) | port 8785 |
+| `quick` | 32/33 in 225.9 s; a later run on a starved machine (48 Python processes from other jobs; `window-ids`, a file check, 1.8 s instead of 0.0) 30/33 in 370.2 s: `app-flow` ("the app did not listen within 40 s"), `app-restart-replay` (the replayed box was still checking after the 8 s answer time, so mold.json had no build for it yet: the new behaviour, on a machine too slow for the check's assumption) and `engine-ways-deferred`; those two app checks rerun alone at once: 2/2 (8.5 s, 29.7 s) | port 8785 |
+| `full` | 31/33 in 315.2 s; strict judge 9/9, 9/9, 12/12, 12/12; the 2 failures are engine-only, not this branch | port 8785 |
