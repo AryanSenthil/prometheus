@@ -1,0 +1,2061 @@
+{
+ "ribbed-box": {
+  "step": "swarm/hard-parts/hard-g/parts/ribbed-box.step",
+  "solid": 0,
+  "pull": [
+   0.0,
+   0.0,
+   1.0
+  ],
+  "lumps": [],
+  "error": null
+ },
+ "ribbed-box-odd": {
+  "step": "swarm/hard-parts/hard-g/parts/ribbed-box.step",
+  "solid": 0,
+  "pull": [
+   0.34845281980220766,
+   0.19911589702983296,
+   0.9159331263372317
+  ],
+  "lumps": [
+   [
+    25173.17,
+    [
+     73.8667,
+     56.442,
+     20.6667
+    ]
+   ],
+   [
+    3994.33,
+    [
+     27.35,
+     38.5667,
+     17.1522
+    ]
+   ],
+   [
+    3853.46,
+    [
+     27.35,
+     18.5667,
+     17.1522
+    ]
+   ]
+  ],
+  "error": null
+ },
+ "groove-cap": {
+  "step": "swarm/hard-parts/hard-g/parts/groove-cap.step",
+  "solid": 0,
+  "pull": [
+   0.0,
+   0.0,
+   1.0
+  ],
+  "lumps": [
+   [
+    265.3,
+    [
+     7.2499,
+     16.0288,
+     15.3333
+    ]
+   ]
+  ],
+  "error": null
+ },
+ "groove-cap-odd": {
+  "step": "swarm/hard-parts/hard-g/parts/groove-cap.step",
+  "solid": 0,
+  "pull": [
+   0.4205816460303303,
+   0.0,
+   0.9072546935797126
+  ],
+  "lumps": [
+   [
+    3849.17,
+    [
+     10.2381,
+     7.7006,
+     7.9507
+    ]
+   ]
+  ],
+  "error": null
+ },
+ "window-housing": {
+  "step": "swarm/hard-parts/hard-g/parts/window-housing.step",
+  "solid": 0,
+  "pull": [
+   0.0,
+   0.0,
+   1.0
+  ],
+  "lumps": [
+   [
+    1200.0,
+    [
+     35.0,
+     48.75,
+     22.6667
+    ]
+   ],
+   [
+    1091.22,
+    [
+     5.6667,
+     15.0,
+     8.3001
+    ]
+   ],
+   [
+    1091.22,
+    [
+     5.6667,
+     35.0,
+     8.3001
+    ]
+   ],
+   [
+    84.68,
+    [
+     4.0,
+     14.9966,
+     20.0247
+    ]
+   ],
+   [
+    84.68,
+    [
+     6.0,
+     35.2469,
+     20.1266
+    ]
+   ]
+  ],
+  "error": null
+ },
+ "window-housing-odd": {
+  "step": "swarm/hard-parts/hard-g/parts/window-housing.step",
+  "solid": 0,
+  "pull": [
+   -0.30151134457776363,
+   0.30151134457776363,
+   0.9045340337332909
+  ],
+  "lumps": [
+   [
+    25953.78,
+    [
+     52.5,
+     46.2583,
+     26.525
+    ]
+   ]
+  ],
+  "error": null
+ },
+ "four-hooks": {
+  "step": "swarm/hard-parts/hard-g/parts/four-hooks.step",
+  "solid": 0,
+  "pull": [
+   0.0,
+   0.0,
+   1.0
+  ],
+  "lumps": [
+   [
+    432.0,
+    [
+     33.0,
+     67.0,
+     14.0
+    ]
+   ],
+   [
+    432.0,
+    [
+     3.0,
+     37.0,
+     8.0
+    ]
+   ],
+   [
+    432.0,
+    [
+     67.0,
+     37.0,
+     8.0
+    ]
+   ],
+   [
+    432.0,
+    [
+     33.0,
+     3.0,
+     14.0
+    ]
+   ]
+  ],
+  "error": null
+ },
+ "four-hooks-odd": {
+  "step": "swarm/hard-parts/hard-g/parts/four-hooks.step",
+  "solid": 0,
+  "pull": [
+   0.1995018672215266,
+   -0.24937733402690823,
+   0.9476338693022512
+  ],
+  "lumps": [
+   [
+    11881.89,
+    [
+     65.4211,
+     37.0,
+     8.0
+    ]
+   ],
+   [
+    121.5,
+    [
+     2.6667,
+     37.8333,
+     16.9737
+    ]
+   ],
+   [
+    96.0,
+    [
+     31.9333,
+     67.6667,
+     15.0211
+    ]
+   ]
+  ],
+  "error": null
+ },
+ "angled-bosses": {
+  "step": "swarm/hard-parts/hard-g/parts/angled-bosses.step",
+  "solid": 0,
+  "pull": [
+   0.0,
+   0.0,
+   1.0
+  ],
+  "lumps": [
+   [
+    280.53,
+    [
+     37.3047,
+     36.5128,
+     7.1886
+    ]
+   ],
+   [
+    268.06,
+    [
+     52.7435,
+     27.2981,
+     7.2911
+    ]
+   ],
+   [
+    249.46,
+    [
+     20.492,
+     25.3456,
+     7.433
+    ]
+   ],
+   [
+    73.96,
+    [
+     40.4059,
+     38.4426,
+     10.0182
+    ]
+   ],
+   [
+    70.65,
+    [
+     52.3869,
+     23.7476,
+     9.7945
+    ]
+   ],
+   [
+    66.67,
+    [
+     21.8195,
+     21.7553,
+     9.8641
+    ]
+   ],
+   [
+    1.66,
+    [
+     39.1742,
+     45.3301,
+     3.1226
+    ]
+   ],
+   [
+    0.61,
+    [
+     58.28,
+     20.4156,
+     3.0757
+    ]
+   ],
+   [
+    0.08,
+    [
+     16.8623,
+     17.5542,
+     3.0291
+    ]
+   ]
+  ],
+  "error": null
+ },
+ "angled-bosses-odd": {
+  "step": "swarm/hard-parts/hard-g/parts/angled-bosses.step",
+  "solid": 0,
+  "pull": [
+   0.3001651362499015,
+   0.2501376135415846,
+   0.9205064178330312
+  ],
+  "lumps": [
+   [
+    445.34,
+    [
+     49.6537,
+     19.7826,
+     7.3866
+    ]
+   ],
+   [
+    445.25,
+    [
+     38.1321,
+     32.9987,
+     8.4195
+    ]
+   ],
+   [
+    81.75,
+    [
+     40.4364,
+     38.2902,
+     10.2803
+    ]
+   ],
+   [
+    79.9,
+    [
+     52.1374,
+     23.8723,
+     10.3497
+    ]
+   ],
+   [
+    1.46,
+    [
+     39.1742,
+     45.3301,
+     3.1226
+    ]
+   ],
+   [
+    0.55,
+    [
+     58.2306,
+     20.3745,
+     3.0693
+    ]
+   ]
+  ],
+  "error": null
+ },
+ "hooded-channel": {
+  "step": "swarm/hard-parts/hard-g/parts/hooded-channel.step",
+  "solid": 0,
+  "pull": [
+   0.0,
+   0.0,
+   1.0
+  ],
+  "lumps": [
+   [
+    5984.0,
+    [
+     8.0,
+     25.6667,
+     8.6667
+    ]
+   ]
+  ],
+  "error": null
+ },
+ "hooded-channel-odd": {
+  "step": "swarm/hard-parts/hard-g/parts/hooded-channel.step",
+  "solid": 0,
+  "pull": [
+   0.0,
+   0.0,
+   -1.0
+  ],
+  "lumps": [
+   [
+    5984.0,
+    [
+     8.0,
+     14.3333,
+     14.3333
+    ]
+   ]
+  ],
+  "error": null
+ },
+ "lip-box": {
+  "step": "swarm/hard-parts/hard-g/parts/lip-box.step",
+  "solid": 0,
+  "pull": [
+   0.0,
+   0.0,
+   1.0
+  ],
+  "lumps": [
+   [
+    8361.6,
+    [
+     24.0,
+     42.25,
+     10.9333
+    ]
+   ]
+  ],
+  "error": null
+ },
+ "lip-box-odd": {
+  "step": "swarm/hard-parts/hard-g/parts/lip-box.step",
+  "solid": 0,
+  "pull": [
+   0.0,
+   0.3011313679370974,
+   0.9535826651341417
+  ],
+  "lumps": [
+   [
+    13852.18,
+    [
+     24.5,
+     40.7132,
+     19.5445
+    ]
+   ]
+  ],
+  "error": null
+ },
+ "louvre-panel": {
+  "step": "swarm/hard-parts/hard-g/parts/louvre-panel.step",
+  "solid": 0,
+  "pull": [
+   0.0,
+   0.0,
+   1.0
+  ],
+  "lumps": [
+   [
+    495.04,
+    [
+     26.7831,
+     36.6667,
+     7.0507
+    ]
+   ],
+   [
+    495.04,
+    [
+     33.5,
+     36.6667,
+     5.2831
+    ]
+   ],
+   [
+    495.04,
+    [
+     61.2169,
+     36.6667,
+     2.9493
+    ]
+   ],
+   [
+    495.04,
+    [
+     40.5,
+     36.6667,
+     4.7169
+    ]
+   ],
+   [
+    495.04,
+    [
+     47.2169,
+     36.6667,
+     2.9493
+    ]
+   ],
+   [
+    495.04,
+    [
+     19.2169,
+     36.6667,
+     2.9493
+    ]
+   ],
+   [
+    495.04,
+    [
+     54.5,
+     36.6667,
+     4.7169
+    ]
+   ],
+   [
+    495.04,
+    [
+     82.5,
+     36.6667,
+     4.7169
+    ]
+   ],
+   [
+    495.04,
+    [
+     75.2169,
+     36.6667,
+     2.9493
+    ]
+   ],
+   [
+    495.04,
+    [
+     68.5,
+     36.6667,
+     4.7169
+    ]
+   ]
+  ],
+  "error": null
+ },
+ "louvre-panel-odd": {
+  "step": "swarm/hard-parts/hard-g/parts/louvre-panel.step",
+  "solid": 0,
+  "pull": [
+   0.7071067811865476,
+   0.0,
+   0.7071067811865476
+  ],
+  "lumps": [
+   [
+    1.32,
+    [
+     89.9395,
+     23.3333,
+     9.7274
+    ]
+   ]
+  ],
+  "error": null
+ },
+ "bayonet-ring": {
+  "step": "swarm/hard-parts/hard-g/parts/bayonet-ring.step",
+  "solid": 0,
+  "pull": [
+   0.0,
+   0.0,
+   1.0
+  ],
+  "lumps": [
+   [
+    109.34,
+    [
+     18.2936,
+     9.7783,
+     15.5276
+    ]
+   ],
+   [
+    109.34,
+    [
+     -17.615,
+     10.9536,
+     15.5276
+    ]
+   ],
+   [
+    109.34,
+    [
+     -0.6786,
+     -20.7319,
+     15.5276
+    ]
+   ]
+  ],
+  "error": null
+ },
+ "bayonet-ring-odd": {
+  "step": "swarm/hard-parts/hard-g/parts/bayonet-ring.step",
+  "solid": 0,
+  "pull": [
+   0.30151134457776363,
+   0.30151134457776363,
+   0.9045340337332909
+  ],
+  "lumps": [
+   [
+    4812.46,
+    [
+     14.8478,
+     4.5213,
+     8.8601
+    ]
+   ],
+   [
+    86.77,
+    [
+     -13.78,
+     13.7391,
+     19.0
+    ]
+   ],
+   [
+    49.53,
+    [
+     0.8688,
+     -21.0242,
+     15.1042
+    ]
+   ]
+  ],
+  "error": null
+ },
+ "crossing-holes": {
+  "step": "swarm/hard-parts/hard-g/parts/crossing-holes.step",
+  "solid": 0,
+  "pull": [
+   0.0,
+   0.0,
+   1.0
+  ],
+  "lumps": [
+   [
+    65.78,
+    [
+     58.5,
+     25.1307,
+     15.2572
+    ]
+   ],
+   [
+    65.78,
+    [
+     58.5,
+     16.6833,
+     14.1695
+    ]
+   ]
+  ],
+  "error": null
+ },
+ "crossing-holes-odd": {
+  "step": "swarm/hard-parts/hard-g/parts/crossing-holes.step",
+  "solid": 0,
+  "pull": [
+   0.24957608068848225,
+   0.0,
+   0.9683551930713111
+  ],
+  "lumps": [
+   [
+    3301.82,
+    [
+     55.8402,
+     14.3333,
+     20.7011
+    ]
+   ]
+  ],
+  "error": null
+ },
+ "thread-bore": {
+  "step": "swarm/hard-parts/hard-g/parts/thread-bore.step",
+  "solid": 0,
+  "pull": [
+   0.0,
+   0.0,
+   1.0
+  ],
+  "lumps": [
+   [
+    221.36,
+    [
+     -11.2023,
+     3.5148,
+     8.6667
+    ]
+   ],
+   [
+    221.36,
+    [
+     -11.2023,
+     3.5148,
+     23.6667
+    ]
+   ],
+   [
+    221.36,
+    [
+     -11.2023,
+     3.5148,
+     18.6667
+    ]
+   ],
+   [
+    221.36,
+    [
+     -11.2023,
+     3.5148,
+     13.6667
+    ]
+   ]
+  ],
+  "error": null
+ },
+ "thread-bore-odd": {
+  "step": "swarm/hard-parts/hard-g/parts/thread-bore.step",
+  "solid": 0,
+  "pull": [
+   0.17007442384421062,
+   0.0,
+   0.9854312205091027
+  ],
+  "lumps": [
+   [
+    2233.22,
+    [
+     8.4901,
+     -0.0922,
+     9.2401
+    ]
+   ]
+  ],
+  "error": null
+ },
+ "perfume-cap": {
+  "step": "swarm/hard-parts/hard-g/parts/perfume-cap.step",
+  "solid": 0,
+  "pull": [
+   0.5942065632733491,
+   -0.07849832810246055,
+   0.8004727182409117
+  ],
+  "lumps": [
+   [
+    2817.81,
+    [
+     1.0596,
+     -15.9511,
+     10.9747
+    ]
+   ],
+   [
+    176.86,
+    [
+     14.4531,
+     14.3389,
+     4.8356
+    ]
+   ]
+  ],
+  "error": null
+ },
+ "perfume-cap-odd": {
+  "step": "swarm/hard-parts/hard-g/parts/perfume-cap.step",
+  "solid": 0,
+  "pull": [
+   0.7988528644210138,
+   0.027015117414580788,
+   0.6009195324146303
+  ],
+  "lumps": [
+   [
+    4750.7,
+    [
+     13.3442,
+     5.2082,
+     1.4281
+    ]
+   ],
+   [
+    131.41,
+    [
+     -6.6588,
+     -6.9503,
+     18.3449
+    ]
+   ],
+   [
+    33.15,
+    [
+     29.3424,
+     4.0929,
+     13.912
+    ]
+   ]
+  ],
+  "error": null
+ },
+ "lid": {
+  "step": "examples/lid-45-degrees.step",
+  "solid": 0,
+  "pull": [
+   0,
+   0.70710678,
+   0.70710678
+  ],
+  "lumps": [],
+  "error": null
+ },
+ "spout": {
+  "step": "examples/angled-spout.step",
+  "solid": 0,
+  "pull": [
+   0,
+   0,
+   1
+  ],
+  "lumps": [
+   [
+    1511.72,
+    [
+     0.0021,
+     -54.194,
+     30.0281
+    ]
+   ]
+  ],
+  "error": null
+ },
+ "skew": {
+  "step": "examples/skew-sliders.step",
+  "solid": 0,
+  "pull": [
+   0,
+   0,
+   1
+  ],
+  "lumps": [
+   [
+    287.66,
+    [
+     -33.884,
+     -38.5385,
+     17.2393
+    ]
+   ],
+   [
+    204.9,
+    [
+     31.4366,
+     -43.7426,
+     17.0126
+    ]
+   ]
+  ],
+  "error": null
+ },
+ "ring": {
+  "step": "examples/six-hook-ring.step",
+  "solid": 0,
+  "pull": [
+   0,
+   0,
+   1
+  ],
+  "lumps": [
+   [
+    630.0,
+    [
+     -19.2434,
+     29.9972,
+     8.3333
+    ]
+   ],
+   [
+    630.0,
+    [
+     16.3566,
+     -31.6638,
+     14.1667
+    ]
+   ],
+   [
+    630.0,
+    [
+     -19.2434,
+     -29.9972,
+     14.1667
+    ]
+   ],
+   [
+    630.0,
+    [
+     16.3566,
+     31.6638,
+     8.3333
+    ]
+   ],
+   [
+    630.0,
+    [
+     -35.6,
+     1.6667,
+     8.3333
+    ]
+   ],
+   [
+    630.0,
+    [
+     35.6,
+     1.6667,
+     8.3333
+    ]
+   ]
+  ],
+  "error": null
+ },
+ "lid-turned": {
+  "step": "swarm/parts/lid-turned.step",
+  "solid": 0,
+  "pull": [
+   0.13128330795216583,
+   0.6260861516400841,
+   0.7686226775353323
+  ],
+  "lumps": [],
+  "error": null
+ },
+ "spout-turned": {
+  "step": "swarm/parts/spout-turned.step",
+  "solid": 0,
+  "pull": [
+   0.6807419575641174,
+   -0.14771752381672842,
+   0.7174746827374663
+  ],
+  "lumps": [
+   [
+    1511.72,
+    [
+     23.4387,
+     -56.8031,
+     7.9189
+    ]
+   ]
+  ],
+  "error": null
+ },
+ "skew-turned": {
+  "step": "swarm/parts/skew-turned.step",
+  "solid": 0,
+  "pull": [
+   0.037033767605620174,
+   -0.20973473729867698,
+   0.9770567230346393
+  ],
+  "lumps": [
+   [
+    287.66,
+    [
+     -27.2474,
+     -45.9391,
+     8.8156
+    ]
+   ],
+   [
+    204.9,
+    [
+     38.081,
+     -41.1085,
+     7.1443
+    ]
+   ]
+  ],
+  "error": null
+ },
+ "ring-turned": {
+  "step": "swarm/parts/ring-turned.step",
+  "solid": 0,
+  "pull": [
+   -0.5272930369690173,
+   -0.34503147813902985,
+   0.7764762277476284
+  ],
+  "lumps": [
+   [
+    630.0,
+    [
+     -5.6608,
+     29.9838,
+     20.2116
+    ]
+   ],
+   [
+    630.0,
+    [
+     -9.0356,
+     -37.0183,
+     -4.3404
+    ]
+   ],
+   [
+    630.0,
+    [
+     -32.877,
+     19.2352,
+     4.4658
+    ]
+   ],
+   [
+    630.0,
+    [
+     19.5026,
+     3.1192,
+     32.8748
+    ]
+   ],
+   [
+    630.0,
+    [
+     17.937,
+     -29.0111,
+     17.5343
+    ]
+   ],
+   [
+    630.0,
+    [
+     -34.4426,
+     -12.8951,
+     -10.8746
+    ]
+   ]
+  ],
+  "error": null
+ },
+ "pair#0": {
+  "step": "swarm/parts/pair.step",
+  "solid": 0,
+  "pull": [
+   0,
+   0.70710678,
+   0.70710678
+  ],
+  "lumps": [],
+  "error": null
+ },
+ "pair#1": {
+  "step": "swarm/parts/pair.step",
+  "solid": 1,
+  "pull": [
+   0,
+   0,
+   1
+  ],
+  "lumps": [
+   [
+    630.0,
+    [
+     276.3566,
+     -31.6638,
+     14.1667
+    ]
+   ],
+   [
+    630.0,
+    [
+     240.7566,
+     29.9972,
+     8.3333
+    ]
+   ],
+   [
+    630.0,
+    [
+     279.2434,
+     29.9972,
+     11.2961
+    ]
+   ],
+   [
+    630.0,
+    [
+     240.7566,
+     -29.9972,
+     14.1667
+    ]
+   ],
+   [
+    630.0,
+    [
+     224.4,
+     1.6667,
+     8.3333
+    ]
+   ],
+   [
+    630.0,
+    [
+     295.6,
+     1.6667,
+     8.3333
+    ]
+   ]
+  ],
+  "error": null
+ },
+ "hole-15": {
+  "step": "swarm/hard-parts/hard-f/parts/hole-15.step",
+  "solid": 0,
+  "pull": [
+   0.0,
+   0.0,
+   1.0
+  ],
+  "lumps": [
+   [
+    155.9,
+    [
+     58.5,
+     19.7218,
+     16.6817
+    ]
+   ]
+  ],
+  "error": null
+ },
+ "hole-45-turned": {
+  "step": "swarm/hard-parts/hard-f/parts/hole-45-turned.step",
+  "solid": 0,
+  "pull": [
+   -0.25820648567420396,
+   -0.5247771449750578,
+   0.8111339956305644
+  ],
+  "lumps": [
+   [
+    213.04,
+    [
+     46.736,
+     11.8348,
+     40.6884
+    ]
+   ]
+  ],
+  "error": null
+ },
+ "lip-cup": {
+  "step": "swarm/hard-parts/hard-f/parts/lip-cup.step",
+  "solid": 0,
+  "pull": [
+   0.0,
+   0.0,
+   1.0
+  ],
+  "lumps": [
+   [
+    16582.15,
+    [
+     -14.6053,
+     13.5517,
+     19.5
+    ]
+   ]
+  ],
+  "error": null
+ },
+ "groove-post": {
+  "step": "swarm/hard-parts/hard-f/parts/groove-post.step",
+  "solid": 0,
+  "pull": [
+   0.0,
+   0.0,
+   1.0
+  ],
+  "lumps": [
+   [
+    960.4,
+    [
+     1.0838,
+     -8.4219,
+     24.0
+    ]
+   ]
+  ],
+  "error": null
+ },
+ "snap-hook": {
+  "step": "swarm/hard-parts/hard-f/parts/snap-hook.step",
+  "solid": 0,
+  "pull": [
+   0.0,
+   0.0,
+   1.0
+  ],
+  "lumps": [
+   [
+    320.0,
+    [
+     3.0,
+     21.6667,
+     7.3333
+    ]
+   ]
+  ],
+  "error": null
+ },
+ "closed-pocket": {
+  "step": "swarm/hard-parts/hard-f/parts/closed-pocket.step",
+  "solid": 0,
+  "pull": [
+   0.30076793861678297,
+   0.20051195907785532,
+   0.9323806097120272
+  ],
+  "lumps": [
+   [
+    1000.0,
+    [
+     16.6667,
+     13.3333,
+     15.0
+    ]
+   ]
+  ],
+  "error": null
+ },
+ "tilt-hole-square": {
+  "step": "swarm/hard-parts/hard-f/parts/tilt-hole-square.step",
+  "solid": 0,
+  "pull": [
+   0.0,
+   0.0,
+   1.0
+  ],
+  "lumps": [
+   [
+    6.36,
+    [
+     29.3422,
+     24.8004,
+     3.3398
+    ]
+   ],
+   [
+    6.35,
+    [
+     29.2374,
+     15.1798,
+     3.3377
+    ]
+   ]
+  ],
+  "error": null
+ },
+ "tilt-hole-along": {
+  "step": "swarm/hard-parts/hard-f/parts/tilt-hole-square.step",
+  "solid": 0,
+  "pull": [
+   0.49999999999999994,
+   0.0,
+   0.8660254037844387
+  ],
+  "lumps": [],
+  "error": null
+ },
+ "t-slot": {
+  "step": "swarm/hard-parts/hard-f/parts/t-slot.step",
+  "solid": 0,
+  "pull": [
+   0.0,
+   0.0,
+   1.0
+  ],
+  "lumps": [
+   [
+    1000.0,
+    [
+     13.3333,
+     20.5,
+     9.6667
+    ]
+   ],
+   [
+    1000.0,
+    [
+     13.3333,
+     9.5,
+     11.3333
+    ]
+   ]
+  ],
+  "error": null
+ },
+ "blind-compound-turned": {
+  "step": "swarm/hard-parts/hard-f/parts/blind-compound-turned.step",
+  "solid": 0,
+  "pull": [
+   0.7421611839140448,
+   -0.36852908960097625,
+   0.5598062943636657
+  ],
+  "lumps": [
+   [
+    702.84,
+    [
+     34.7342,
+     -0.2201,
+     -20.6816
+    ]
+   ]
+  ],
+  "error": null
+ },
+ "thin-rib": {
+  "step": "swarm/hard-parts/hard-f/parts/thin-rib.step",
+  "solid": 0,
+  "pull": [
+   0.0,
+   0.0,
+   1.0
+  ],
+  "lumps": [
+   [
+    0.04,
+    [
+     19.9547,
+     20.0,
+     14.9656
+    ]
+   ]
+  ],
+  "error": null
+ },
+ "three-parts#0": {
+  "step": "swarm/hard-parts/hard-f/parts/three-parts.step",
+  "solid": 0,
+  "pull": [
+   0.0,
+   0.0,
+   1.0
+  ],
+  "lumps": [
+   [
+    320.0,
+    [
+     3.0,
+     21.6667,
+     7.3333
+    ]
+   ]
+  ],
+  "error": null
+ },
+ "three-parts#1": {
+  "step": "swarm/hard-parts/hard-f/parts/three-parts.step",
+  "solid": 1,
+  "pull": [
+   0.15320974906956414,
+   -0.43542652416475974,
+   0.887091040899319
+  ],
+  "lumps": [
+   [
+    960.4,
+    [
+     146.0765,
+     -16.6128,
+     15.5963
+    ]
+   ]
+  ],
+  "error": null
+ },
+ "three-parts#2": {
+  "step": "swarm/hard-parts/hard-f/parts/three-parts.step",
+  "solid": 2,
+  "pull": [
+   0.9494340095674033,
+   0.20706360324832182,
+   0.23600789327178334
+  ],
+  "lumps": [],
+  "error": null
+ },
+ "ribbed-box-tilted": {
+  "step": "prometheus/tests/parts/quick/tilted/ribbed-box.step",
+  "solid": 0,
+  "pull": [
+   -0.18525441976411486,
+   -0.3067285346896095,
+   0.933594347650534
+  ],
+  "lumps": [],
+  "error": null
+ },
+ "groove-cap-tilted": {
+  "step": "prometheus/tests/parts/quick/tilted/groove-cap.step",
+  "solid": 0,
+  "pull": [
+   -0.40935257249461415,
+   0.09481006803970408,
+   0.9074367869941952
+  ],
+  "lumps": [
+   [
+    265.3,
+    [
+     -17.1547,
+     -11.7158,
+     9.6482
+    ]
+   ]
+  ],
+  "error": null
+ },
+ "window-housing-tilted": {
+  "step": "prometheus/tests/parts/quick/tilted/window-housing.step",
+  "solid": 0,
+  "pull": [
+   -0.30293779671659893,
+   0.6332596554117182,
+   0.7121874052160179
+  ],
+  "lumps": [],
+  "error": "RuntimeError: ManifoldError: Not manifold"
+ },
+ "four-hooks-tilted": {
+  "step": "prometheus/tests/parts/quick/tilted/four-hooks.step",
+  "solid": 0,
+  "pull": [
+   0.23907038123344773,
+   -0.5805585468761866,
+   0.7783297029318005
+  ],
+  "lumps": [
+   [
+    432.0,
+    [
+     -4.5453,
+     19.7439,
+     34.1104
+    ]
+   ],
+   [
+    432.0,
+    [
+     53.3584,
+     47.2035,
+     29.0982
+    ]
+   ],
+   [
+    432.0,
+    [
+     33.0778,
+     6.4037,
+     12.6037
+    ]
+   ],
+   [
+    432.0,
+    [
+     13.1806,
+     56.1535,
+     48.115
+    ]
+   ]
+  ],
+  "error": null
+ },
+ "angled-bosses-tilted": {
+  "step": "prometheus/tests/parts/quick/tilted/angled-bosses.step",
+  "solid": 0,
+  "pull": [
+   -0.00934912980971557,
+   -0.37404644496614353,
+   0.9273628474227285
+  ],
+  "lumps": [
+   [
+    280.53,
+    [
+     49.971,
+     10.9162,
+     12.6584
+    ]
+   ],
+   [
+    268.06,
+    [
+     59.3162,
+     -3.3992,
+     7.0892
+    ]
+   ],
+   [
+    249.46,
+    [
+     29.8875,
+     9.0212,
+     11.9551
+    ]
+   ],
+   [
+    73.96,
+    [
+     54.0686,
+     9.9566,
+     15.4916
+    ]
+   ],
+   [
+    70.65,
+    [
+     56.7429,
+     -6.7604,
+     7.3337
+    ]
+   ],
+   [
+    66.67,
+    [
+     29.8101,
+     5.2668,
+     11.5087
+    ]
+   ],
+   [
+    1.66,
+    [
+     56.2298,
+     18.6155,
+     11.4327
+    ]
+   ],
+   [
+    0.61,
+    [
+     61.036,
+     -9.8704,
+     -0.0492
+    ]
+   ],
+   [
+    0.08,
+    [
+     23.1339,
+     5.6401,
+     5.7745
+    ]
+   ]
+  ],
+  "error": null
+ },
+ "hooded-channel-tilted": {
+  "step": "prometheus/tests/parts/quick/tilted/hooded-channel.step",
+  "solid": 0,
+  "pull": [
+   0.3745772509138555,
+   0.4667246223305609,
+   0.8011616628422842
+  ],
+  "lumps": [
+   [
+    5984.0,
+    [
+     5.1934,
+     26.8081,
+     -7.2278
+    ]
+   ]
+  ],
+  "error": null
+ },
+ "lip-box-tilted": {
+  "step": "prometheus/tests/parts/quick/tilted/lip-box.step",
+  "solid": 0,
+  "pull": [
+   0.35455389599317555,
+   -0.07843581882637968,
+   0.9317399622003426
+  ],
+  "lumps": [
+   [
+    8361.6,
+    [
+     28.7805,
+     5.6782,
+     10.8483
+    ]
+   ]
+  ],
+  "error": null
+ },
+ "louvre-panel-tilted": {
+  "step": "prometheus/tests/parts/quick/tilted/louvre-panel.step",
+  "solid": 0,
+  "pull": [
+   0.23076537123257906,
+   0.3528883964813636,
+   0.9067618888488322
+  ],
+  "lumps": [],
+  "error": "RuntimeError: ValueError: Mesh does not close at STL precision."
+ },
+ "bayonet-ring-tilted": {
+  "step": "prometheus/tests/parts/quick/tilted/bayonet-ring.step",
+  "solid": 0,
+  "pull": [
+   -0.652152075192351,
+   -0.22097106306978725,
+   0.7251685735800457
+  ],
+  "lumps": [
+   [
+    109.34,
+    [
+     -2.4879,
+     -22.6905,
+     12.2607
+    ]
+   ],
+   [
+    109.34,
+    [
+     -2.0418,
+     11.5607,
+     23.0988
+    ]
+   ],
+   [
+    109.34,
+    [
+     -25.8492,
+     0.8364,
+     -1.5793
+    ]
+   ]
+  ],
+  "error": null
+ },
+ "crossing-holes-tilted": {
+  "step": "prometheus/tests/parts/quick/tilted/crossing-holes.step",
+  "solid": 0,
+  "pull": [
+   0.1497740061961364,
+   -0.38955772458083904,
+   0.9087422771541769
+  ],
+  "lumps": [
+   [
+    65.78,
+    [
+     64.1162,
+     -5.0369,
+     1.2105
+    ]
+   ],
+   [
+    65.78,
+    [
+     60.9043,
+     -13.1312,
+     -0.0664
+    ]
+   ]
+  ],
+  "error": null
+ },
+ "thread-bore-tilted": {
+  "step": "prometheus/tests/parts/quick/tilted/thread-bore.step",
+  "solid": 0,
+  "pull": [
+   0.2781781463040769,
+   -0.05235864565387083,
+   0.9591013977385916
+  ],
+  "lumps": [
+   [
+    221.36,
+    [
+     2.0706,
+     9.3137,
+     25.2789
+    ]
+   ],
+   [
+    221.36,
+    [
+     -2.1021,
+     10.0991,
+     10.8923
+    ]
+   ],
+   [
+    221.36,
+    [
+     -0.7112,
+     9.8373,
+     15.6878
+    ]
+   ],
+   [
+    221.36,
+    [
+     0.6797,
+     9.5755,
+     20.4833
+    ]
+   ]
+  ],
+  "error": null
+ },
+ "perfume-cap-tilted": {
+  "step": "prometheus/tests/parts/quick/tilted/perfume-cap.step",
+  "solid": 0,
+  "pull": [
+   0.4662911072526357,
+   0.2954020794743326,
+   0.8338526337065508
+  ],
+  "lumps": [
+   [
+    2817.81,
+    [
+     6.8748,
+     -12.3115,
+     13.3091
+    ]
+   ],
+   [
+    176.86,
+    [
+     -10.1556,
+     1.934,
+     17.7859
+    ]
+   ]
+  ],
+  "error": null
+ },
+ "lid-tilted": {
+  "step": "prometheus/tests/parts/quick/tilted/lid-45-degrees.step",
+  "solid": 0,
+  "pull": [
+   0.6063126483853017,
+   0.6504120239713537,
+   0.457546902650893
+  ],
+  "lumps": [],
+  "error": null
+ },
+ "spout-tilted": {
+  "step": "prometheus/tests/parts/quick/tilted/angled-spout.step",
+  "solid": 0,
+  "pull": [
+   0.42582703781855746,
+   -0.6178774035485322,
+   0.6609832433933536
+  ],
+  "lumps": [
+   [
+    1511.72,
+    [
+     5.5384,
+     -60.0384,
+     -14.2615
+    ]
+   ]
+  ],
+  "error": null
+ },
+ "skew-tilted": {
+  "step": "prometheus/tests/parts/quick/tilted/skew-sliders.step",
+  "solid": 0,
+  "pull": [
+   -0.3288240997327604,
+   0.04880952231918402,
+   0.9431290166069076
+  ],
+  "lumps": [
+   [
+    287.66,
+    [
+     -31.8139,
+     -42.7789,
+     9.4008
+    ]
+   ],
+   [
+    204.9,
+    [
+     29.9846,
+     -36.9795,
+     30.4064
+    ]
+   ]
+  ],
+  "error": null
+ },
+ "ring-tilted": {
+  "step": "prometheus/tests/parts/quick/tilted/six-hook-ring.step",
+  "solid": 0,
+  "pull": [
+   0.18633978080660632,
+   -0.40331692951125575,
+   0.8958866783575692
+  ],
+  "lumps": [
+   [
+    630.0,
+    [
+     35.5024,
+     -8.6726,
+     -1.9868
+    ]
+   ],
+   [
+    630.0,
+    [
+     -30.8954,
+     3.7386,
+     20.718
+    ]
+   ],
+   [
+    630.0,
+    [
+     7.9159,
+     -34.8221,
+     -8.0212
+    ]
+   ],
+   [
+    630.0,
+    [
+     -6.9123,
+     24.8077,
+     28.4188
+    ]
+   ],
+   [
+    630.0,
+    [
+     29.2771,
+     17.453,
+     17.5806
+    ]
+   ],
+   [
+    630.0,
+    [
+     -23.9974,
+     -28.8803,
+     7.8028
+    ]
+   ]
+  ],
+  "error": null
+ },
+ "lid-turned-tilted": {
+  "step": "prometheus/tests/parts/quick/tilted/lid-turned.step",
+  "solid": 0,
+  "pull": [
+   0.022633547337958984,
+   0.9927156197352534,
+   0.11833603640687486
+  ],
+  "lumps": [],
+  "error": null
+ },
+ "spout-turned-tilted": {
+  "step": "prometheus/tests/parts/quick/tilted/spout-turned.step",
+  "solid": 0,
+  "pull": [
+   0.39202735606189965,
+   -0.5444362864922752,
+   0.7415549083173936
+  ],
+  "lumps": [
+   [
+    1511.72,
+    [
+     -5.5452,
+     -61.6804,
+     -1.8596
+    ]
+   ]
+  ],
+  "error": null
+ },
+ "skew-turned-tilted": {
+  "step": "prometheus/tests/parts/quick/tilted/skew-turned.step",
+  "solid": 0,
+  "pull": [
+   0.28607612557217127,
+   -0.04599135680707189,
+   0.9571025261050459
+  ],
+  "lumps": [],
+  "error": "RuntimeError: ValueError: Mesh does not close at STL precision."
+ },
+ "ring-turned-tilted": {
+  "step": "prometheus/tests/parts/quick/tilted/ring-turned.step",
+  "solid": 0,
+  "pull": [
+   -0.9039652384010978,
+   -0.2882631589873635,
+   0.31583413199505933
+  ],
+  "lumps": [
+   [
+    630.0,
+    [
+     -11.7545,
+     28.9071,
+     19.1257
+    ]
+   ],
+   [
+    630.0,
+    [
+     -19.083,
+     -3.1147,
+     -31.076
+    ]
+   ],
+   [
+    630.0,
+    [
+     -1.2562,
+     -3.3712,
+     38.1823
+    ]
+   ],
+   [
+    630.0,
+    [
+     -9.9713,
+     -33.9876,
+     -14.7053
+    ]
+   ],
+   [
+    630.0,
+    [
+     -27.5982,
+     23.3286,
+     -12.8433
+    ]
+   ],
+   [
+    630.0,
+    [
+     1.5787,
+     -33.2752,
+     19.0027
+    ]
+   ]
+  ],
+  "error": null
+ },
+ "pair-tilted#0": {
+  "step": "prometheus/tests/parts/quick/tilted/pair.step",
+  "solid": 0,
+  "pull": [
+   -0.13387136938064853,
+   0.14986133308926272,
+   0.9796019773095581
+  ],
+  "lumps": [],
+  "error": null
+ },
+ "pair-tilted#1": {
+  "step": "prometheus/tests/parts/quick/tilted/pair.step",
+  "solid": 1,
+  "pull": [
+   -0.22750156970623137,
+   -0.5830461250522077,
+   0.7799360562525662
+  ],
+  "lumps": [
+   [
+    630.0,
+    [
+     216.5155,
+     -41.1238,
+     43.0983
+    ]
+   ],
+   [
+    630.0,
+    [
+     264.4712,
+     -79.7254,
+     35.7089
+    ]
+   ],
+   [
+    630.0,
+    [
+     229.895,
+     -72.437,
+     31.0718
+    ]
+   ],
+   [
+    630.0,
+    [
+     268.216,
+     -25.98,
+     69.4998
+    ]
+   ],
+   [
+    630.0,
+    [
+     233.5126,
+     -21.3415,
+     62.8446
+    ]
+   ],
+   [
+    630.0,
+    [
+     285.7952,
+     -53.0507,
+     54.3906
+    ]
+   ]
+  ],
+  "error": null
+ }
+}

@@ -686,6 +686,66 @@ def _short(feature):
     return 'undercut'
 
 
+def _rounds(part):
+    """Holes, bosses and rounded ends, counted by kind, diameter and axis.
+
+    Round faces on one axis line (a hole split in halves, say) are one feature: the angles their triangles
+    cover around the axis are joined, in 5 degree steps. Nearly a whole turn is a hole or a boss; at least
+    half a turn a rounded end (of a slot) or a partial bore; less (fillets, blends) is not named. All faces
+    at once, so a part with hundreds of round faces costs a few milliseconds."""
+    picked = [i for i, face in enumerate(part.faces)
+              if face['kind'] == 'cylinder' and face['radius'] and face.get('arc', 0) >= 0.5]
+    tri_ids = np.flatnonzero(np.isin(part.owners, picked))
+    if not len(tri_ids):
+        return {}
+    picked = np.unique(part.owners[tri_ids])            # faces that have triangles
+    axes = np.array([_axis(np.asarray(part.faces[i]['axis'], dtype=float)) for i in picked])
+    points = np.array([np.asarray(part.faces[i]['point'], dtype=float) for i in picked]) - part.center
+    guide = np.eye(3)[np.argmin(np.abs(axes), axis=1)]
+    x = guide - np.einsum('ij,ij->i', guide, axes)[:, None] * axes
+    x /= np.linalg.norm(x, axis=1, keepdims=True)
+    y = np.cross(axes, x)
+    face = np.repeat(np.searchsorted(picked, part.owners[tri_ids]), 3)
+    local = part.tri[tri_ids].reshape(-1, 3) - points[face]
+    angle = np.arctan2(np.einsum('ij,ij->i', local, y[face]), np.einsum('ij,ij->i', local, x[face])) % (2 * np.pi)
+    order = np.lexsort((angle, face))
+    angle, face = angle[order], face[order]
+    first = np.searchsorted(face, np.arange(len(picked)))
+    last = np.searchsorted(face, np.arange(len(picked)), side='right') - 1
+    gap = np.r_[np.diff(angle), 0.0]
+    gap[last] = angle[first] + 2 * np.pi - angle[last]    # the gap that wraps round
+    widest = np.maximum.reduceat(gap, first)
+    at_widest = np.flatnonzero(gap == widest[face])
+    _, keep = np.unique(face[at_widest], return_index=True)
+    where = at_widest[keep]
+    start = np.where(where == last, angle[first], angle[np.minimum(where + 1, len(angle) - 1)])
+    span = 2 * np.pi - widest
+    centres = (np.arange(72) + 0.5) * np.pi / 36
+    covered = ((centres[None] - start[:, None]) % (2 * np.pi)) < span[:, None]
+    inner = np.array([bool(part.faces[i]['inner']) for i in picked])
+    across = np.array([round(2 * part.faces[i]['radius'], 1) for i in picked])
+    origin = points - np.einsum('ij,ij->i', points, axes)[:, None] * axes
+    key = np.column_stack((inner, across, np.round(axes, 2), np.round(origin, 1)))
+    _, line = np.unique(key, axis=0, return_inverse=True)
+    line = line.ravel()
+    union = np.zeros((line.max() + 1, 72), dtype=bool)
+    np.logical_or.at(union, line, covered)
+    counts = {}
+    for g in range(len(union)):
+        member = int(np.argmax(line == g))
+        arc = union[g].sum() * np.pi / 36
+        if arc >= 5.5:
+            kind = 'hole' if inner[member] else 'boss'
+        elif arc >= 3.0:
+            kind = 'rounded end' if inner[member] else 'rounded edge'
+        else:
+            continue                                    # fillets and small blends are not features worth a word
+        k = (kind, float(across[member]), tuple(float(v) for v in np.round(axes[member], 2)))
+        counts[k] = counts.get(k, 0) + 1
+    return counts
+
+
+
 def _describe(part, grid):
     """What the part is, from its faces and the measuring grid: size, how much of its box it fills, how its
     area splits between flat and round faces, its main axes, and its round holes and bosses."""
@@ -694,18 +754,10 @@ def _describe(part, grid):
     curved = sum(face['area'] for face in part.faces if face['kind'] in ('cylinder', 'cone', 'torus'))
     total = sum(a for _, a in part.axes) or 1.0
     axes = [dict(dir=[round(float(v), 4) for v in axis], share=round(float(a / total), 3)) for axis, a in part.axes[:3]]
-    rounds = {}
-    for face in part.faces:
-        if face['kind'] != 'cylinder' or face.get('arc', 0) < 3.0 or not face['radius']:
-            continue
-        axis = _axis(np.asarray(face['axis'], dtype=float))
-        key = ('hole' if face['inner'] else 'boss', round(2 * face['radius'], 1), tuple(np.round(axis, 2)))
-        origin = face['point'] - axis * (face['point'] @ axis)
-        places = rounds.setdefault(key, [])
-        if all(np.linalg.norm(origin - p) > 0.05 for p in places):
-            places.append(origin)
-    found = [dict(kind=k[0], across_mm=k[1], axis=[float(v) for v in k[2]], count=len(v)) for k, v in rounds.items()]
-    found.sort(key=lambda r: (r['kind'], -r['across_mm']))
+    counts = _rounds(part)
+    order = {'hole': 0, 'boss': 1, 'rounded end': 2, 'rounded edge': 3}
+    found = [dict(kind=k[0], across_mm=k[1], axis=[float(v) for v in k[2]], count=n) for k, n in counts.items()]
+    found.sort(key=lambda r: (order[r['kind']], -r['across_mm']))
     solid = grid.solid_cells() * grid.pitch ** 3
     box = float(np.prod(part.high - part.low))
     return dict(size_mm=[round(float(v), 2) for v in part.high - part.low],
