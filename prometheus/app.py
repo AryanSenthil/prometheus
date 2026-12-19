@@ -35,6 +35,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 BUDGET = 8.0                       # seconds a build tool waits for the exact build before it answers (the answer time)
 CEILING = 120.0                    # seconds the exact build may go on in the background after that, before it is stopped
+WAYS_CEILING = 60.0                # seconds the app's own background search for ways out may take, before it is stopped
 PROGRESS_EVERY = 1.5               # seconds between window updates of a build still checking
 QUICK = 'prometheus.engine.quick'  # the quick mold: a draft pull, caught lumps and proposals in about a second, nothing proved
 DRAFT_WAIT = 2.0                   # seconds open_file waits for the drafts of the file before it answers
@@ -1252,14 +1253,14 @@ class Tools:
         eng = self.engine.get()
         retained = b.pop('retained', None)
         if retained is not None:
-            answer = eng.ways(retained, budget=BUDGET)
+            answer = eng.ways(retained, budget=WAYS_CEILING)     # in the background: not cut at a tool's answer time
             if answer['status'] != 'unavailable':
                 return answer
         if not current():
             return None
         # The worker may have evicted this build. Prove once with ways enabled.
         # Only attach offers if the full rebuild reproduced the same moving and stationary steel.
-        full = eng.build(b['tri'], b['entry']['pull'], **b['args'], ways=True)
+        full = eng.build(b['tri'], b['entry']['pull'], **dict(b['args'], budget=WAYS_CEILING), ways=True)
         with tempfile.TemporaryDirectory(dir=s.folder) as temp:
             fresh = eng.save(full, temp, safe_name(name))
             old = s.cache[b['key']]

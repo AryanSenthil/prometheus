@@ -338,3 +338,47 @@ def look_and_view(ctx):
         app.cleanup()
     return (f'look while drawing: "{short(early.get("say"), 70)}"; after deleting {len(pics)} PNGs it lists none that are gone; '
             'view refused 4 non-finite section numbers before asking the window')
+
+
+# ------------------------------------------------------------------ 5. the app's own search for ways out
+
+def ways_ceiling(ctx):
+    """The app's background search for ways out gets its own ceiling (WAYS_CEILING, 60 s or more), not the 8 s
+    answer time of a build tool, both for the search of a retained build and for the rebuild with ways when the
+    retained one is gone; wait_ways still answers within BUDGET. Old code (ways.md): eng.ways(retained,
+    budget=BUDGET), so on a slow machine the search stopped at 8 s and its partial result was kept as final.
+    In this process, with a stand-in engine that notes the budgets it is given.
+    Catches: the background search cut at the interactive budget again."""
+    from checks_harden import app_module
+    mod = app_module()
+    seen = {}
+
+    class Stop(Exception):
+        pass
+
+    class Eng:
+        def ways(self, retained, budget=8.0):
+            seen['ways'] = budget
+            return dict(status='unavailable', ways={})
+
+        def build(self, tri, pull, budget=8.0, **rest):
+            seen['build'] = budget
+            raise Stop()
+
+    class Holder:
+        def get(self):
+            return Eng()
+    tools = mod.Tools(Holder(), scratch('r5-app-ways-home-'), mod.Bridge())
+    b = dict(retained=object(), tri=None, entry=dict(pull=[0, 0, 1]), args=dict(decisions=[], guess=False, budget=mod.BUDGET))
+    tools.published_builds = {'part': b}
+    try:
+        tools.search_ways(None, 'part', b)
+    except Stop:
+        pass
+    ceiling = getattr(mod, 'WAYS_CEILING', None)
+    need(seen.get('ways') is not None and seen['ways'] > mod.BUDGET, f'the search of a retained build was given {seen.get("ways")} s, '
+                                                                    f'the {mod.BUDGET:g} s answer time')
+    need(ceiling is not None and ceiling >= 60 and seen['ways'] == ceiling, f'the search was given {seen.get("ways")} s, not WAYS_CEILING ({ceiling})')
+    need(seen.get('build') == ceiling, f'the rebuild with ways was given {seen.get("build")} s, not WAYS_CEILING ({ceiling})')
+    need(ceiling <= mod.CEILING, f'WAYS_CEILING {ceiling} s is over the build ceiling {mod.CEILING:g} s')
+    return f'the search and the rebuild with ways are given {ceiling:g} s (WAYS_CEILING), not the {mod.BUDGET:g} s answer time'
