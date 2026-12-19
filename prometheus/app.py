@@ -77,7 +77,11 @@ def plural(n, word, many=None):
 
 
 def unit(v):
-    n = math.sqrt(sum(float(c) * float(c) for c in v))
+    v = [float(c) for c in v]
+    if not all(math.isfinite(c) for c in v):      # JSON as Python reads it takes NaN, Infinity and 1e999
+        raise Refusal('A direction is three ordinary numbers; NaN and infinity are not directions.',
+                      'Give a direction that points somewhere, such as [0, 0, 1].')
+    n = math.hypot(*v)                          # any length: [1e308, 1e308, 0] does not overflow to no length
     if n < 1e-12:
         raise Refusal('That direction has no length.', 'Give a direction that points somewhere.')
     return [float(c) / n for c in v]

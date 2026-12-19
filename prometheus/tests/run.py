@@ -72,6 +72,7 @@ CHECKS = [
     ('quick-pictures', quick_checks.pictures, False, True),
     # round 4: app1
     ('app1-non-ascii', app1_checks.non_ascii, True, True),
+    ('app1-odd-directions', app1_checks.odd_directions, True, True),
 ]
 
 

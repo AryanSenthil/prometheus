@@ -94,3 +94,51 @@ def non_ascii_steps(ctx):
     finally:
         app.cleanup()
     return 'app started with a --home outside cp1252; a file, a part name, a why and a refusal outside cp1252 all answered'
+
+
+# ------------------------------------------------------------------ directions that are not numbers
+
+def post(app, name, body):
+    """POST a raw body (bytes) to a tool, as any client may send it. Returns the answer."""
+    status, _, data = app.raw('POST', '/tool/' + name, {'Content-Type': 'application/json'}, body)
+    need(status == 200, f'{name} with {short(body.decode(), 60)}: HTTP {status}')
+    return json.loads(data)
+
+
+def saved_decisions(app):
+    rows = app.tool('decisions')
+    saved = Path(rows['session'])
+    doc = strict_json(saved.read_bytes()) if saved.is_file() else {'decisions': []}
+    return rows['decisions'], doc['decisions']
+
+
+def odd_directions(ctx):
+    """A pull of NaN or infinity is refused, never recorded; a long direction is one direction. Python's JSON reader
+    takes NaN, Infinity and 1e999 (a plain JSON number that overflows to infinity), and the old unit() turned them into
+    [nan, nan, nan]: set_pull recorded "pull -X" in the decision list, the engine failed on it, and session.json and
+    mold.json then held NaN, which is not JSON for the window or a browser. [1e308, 1e308, 0] overflowed to 'no
+    length', though a direction may be any length (TOOLS.md, DIRECTION_TEXT).
+    Catches: a non-finite direction recorded, a refusal without error and do, NaN in session.json or mold.json, a
+    long direction refused or turned into another one."""
+    app = ctx['app']
+    opened = app.tool('open_file', {'path': str(BOX)})
+    need('error' not in opened, f'open_file refused the box: {short(opened.get("say"))}')
+    bad = [b'[NaN, 0, 1]', b'[Infinity, 0, 0]', b'[0, -Infinity, 0]', b'[1e999, 0, 0]', b'"1e999, 0, 0"', b'"NaN"',
+           b'[0, 0, 0]', b'[true, 0, 1]', b'[1, 2]', b'"up"', b'{}', b'[null, 0, 1]']
+    for direction in bad:
+        for tool in ('set_pull', 'try'):
+            body = b'{"direction": ' + direction + b'}' if tool == 'set_pull' else b'{"pull": ' + direction + b'}'
+            answer = post(app, tool, body)
+            need('error' in answer and answer.get('do') and answer.get('say'),
+                 f'{tool} with {direction.decode()} was not refused with error and do: {short(answer.get("say"))}')
+    shown, saved = saved_decisions(app)
+    need(shown == [] and saved == [], f'a refused direction was recorded: {short(shown)}')
+    status, _, body = app.raw('GET', '/result/mold.json')
+    strict_json(body)
+    long = app.tool('set_pull', {'direction': [1e308, 1e308, 0], 'why': 'self-check: a long direction'})
+    need('error' not in long and long.get('decision'), f'set_pull [1e308, 1e308, 0] was refused: {short(long.get("say"))}')
+    need('+X 45\u00b0 toward +Y' in long['say'], f'[1e308, 1e308, 0] is not said as +X 45 deg toward +Y: {short(long["say"])}'.encode('ascii', 'replace').decode())
+    shown, saved = saved_decisions(app)
+    need(len(saved) == 1 and abs(sum(c * c for c in saved[0]['dir']) - 1) < 1e-6, f'the long direction was not saved as a unit direction: {short(saved)}')
+    strict_json(app.raw('GET', '/result/mold.json')[2])
+    return f'{len(bad)} directions that are not numbers refused by set_pull and try, nothing recorded, files strict JSON; [1e308, 1e308, 0] recorded as +X 45 deg toward +Y'
