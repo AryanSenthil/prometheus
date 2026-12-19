@@ -197,8 +197,12 @@ def cold(ctx):
             'print(t1 - t0, t2 - t1, len(r["lumps"]), r["pull"])' % str(HOUSING))
     runs = []
     for _ in range(3):                  # best of three fresh processes: one cold run is noisy on a busy machine
-        done = subprocess.run([sys.executable, '-B', '-c', code], capture_output=True, text=True, cwd=str(ROOT),
-                              timeout=120)
+        try:
+            done = subprocess.run([sys.executable, '-B', '-c', code], capture_output=True, text=True,
+                                  cwd=str(ROOT), timeout=120)
+        except subprocess.TimeoutExpired:
+            raise Fail('a fresh process importing the module and drafting the housing did not finish in 120 s '
+                       '(it takes about 1.5 s alone: is the machine out of memory or busy?)')
         need(done.returncode == 0, f'the cold run failed: {done.stderr[-300:]}')
         imp, draft, lumps, _ = done.stdout.split(maxsplit=3)
         runs.append((float(draft), float(imp), int(lumps)))

@@ -112,7 +112,9 @@ triangles, facing out), so each STL is closed and encloses exactly the lump's `m
 has its reverse; volume within 0.00 %). Housing: 11 files, 29,208 triangles, 1.4 MB in all, the largest 252 KB,
 written in 0.06 s. Big housing: 11 files, 13,428 triangles, 656 KB, 0.05 s. When the cells are not in this
 process (a result that went through JSON or another process), it writes each lump's box instead and sets
-`mesh_kind: "box"`; otherwise `mesh_kind: "voxels"`.
+`mesh_kind: "box"`; otherwise `mesh_kind: "voxels"`. Checked once on the housing's result after a JSON round
+trip: 11 boxes of 12 triangles, each closed and enclosing its box's volume (which is larger than the lump's: 1,169
+against 429 mm3 for lump 2, a hole joined to a ledge).
 
 ### `pictures.draw`
 
