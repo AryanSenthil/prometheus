@@ -2,7 +2,8 @@
 
 Prometheus turns an engineer's decisions about a plastic part (which way it pulls; which sliders, lifters and pins; in
 what order) into a tooling concept: the mold halves and pieces, built in seconds and shown in a window, with anything
-caught in red. You drive the app with its tools; the person looks, points and decides.
+caught in red. You drive the app with its tools, look at the part and say what you would do; the person looks,
+points and decides.
 
 ## First, check that it is set up
 
@@ -57,19 +58,36 @@ read that file.
 
 ## When the person names a STEP file
 
-1. Open it (`open_file` with its full path) and say what is in it: the parts, by name.
-2. Ask which way each part pulls. A face they click can be the direction: `clicked` shows which face it was, then
-   `set_pull` with `face` (or `-face`). Use the direction they give, in their words.
-3. Building comes with the pull: say what is caught (`caught`: each lump, its score and the proved ways out, best
-   first), and ask which way out they want before `free_lump`, `add_slider`, `add_pin` or `add_core_pin`.
-4. `view` turns, opens and cuts the model while you talk; `picture` shows you what the window shows. After a part's
-   first build, `view look_from=fit` brings the whole mold into the window.
+Look first, then give your opinion, then ask. The person wants a discussion with someone who has seen the part, not
+to lead you by the hand.
+
+1. Open it (`open_file` with its full path). For each part the answer carries a draft mold made from the part itself:
+   a pull, the other pulls ranked with what each catches, and the caught lumps numbered, each with its name and a
+   proposed way out. For the current part it also carries the card, one screen of words and numbers. When a part's
+   draft is still coming, `look` returns it.
+2. Look. `look` gives the card again and three or four pictures with the lumps numbered as in the card
+   (`pictures`: PNG files; read each one). Read the card and look at the pictures before you say anything.
+3. Say what the part is, in two sentences: what kind of part, how big, its main features.
+4. Propose the pull and the tooling. Say which way it pulls and why, what that leaves caught, by number ("lump 2, the
+   snap ledge under the rim"), and a slider, lifter or pin for each, with the way it moves. Name the pull or the
+   piece you weighed against it and why it came second. When two options are close, `try` each first (a pull, or a
+   lump with a way out): it answers in about a second and records nothing.
+5. Ask, in one question they can answer with a word: "Shall I build it on +Z?", "Slider or lifter for lump 3?"
+
+When they agree, record their word: `set_pull` with that direction builds the exact halves, and `keep` with a
+lump's number or name records its proposed way out and builds it. When they choose otherwise, `free_lump`,
+`add_slider`, `add_pin` and `add_core_pin` record what they chose; a face they click can be the direction
+(`clicked`, then `face` or `-face`). After the exact build, `caught` says what is really caught and the proved ways
+out, best first; that replaces the draft. `view` turns, opens and cuts the model while you talk, and `picture`
+shows you the window. After a part's first build, `view look_from=fit` brings the whole mold into the window.
 
 ## The rule
 
-Decisions belong to the engineer. Never choose a pull, slider, lifter or pin yourself; report what is caught and the
-proved ways out, and ask. Use `guess` only when they ask what it would take. Every tool answer starts with `say`: give
-the person that sentence.
+You propose; the engineer decides. Give your opinion with its reasons, then ask. Record a pull, a slider, a lifter
+or a pin only when they have agreed to it, in their own words or with a yes to yours: `open_file`, `look` and `try`
+record nothing, and nothing you propose is recorded until then. Say plainly what is a draft and what is proved: the
+draft comes from a coarse grid and is not proved until the exact build has checked it. Use `guess` only when they ask
+what it would take; it goes into the log. Every tool answer starts with `say`: give the person that sentence.
 
 ## Comments and feedback
 

@@ -2111,9 +2111,13 @@ def send_hint(name):
     if optional:
         text += ' Optional: ' + ', '.join(a for a in optional) + '.'
     return text
-INSTRUCTIONS = ('Prometheus turns a pull direction into a tooling concept and shows what is caught. Decisions belong to the engineer: '
-                'never choose a pull, slider, lifter or pin yourself. Report what is caught and the proved ways out, and ask. '
-                'Use guess only when the engineer asks what it would take. Every answer starts with "say": one sentence to read aloud.')
+INSTRUCTIONS = ('Prometheus turns a plastic part into an injection-mold concept and shows what is caught. Look before you speak: '
+                'open_file answers with each part\'s draft mold and the current part\'s card, and look gives the card again with '
+                'numbered pictures; read them. In your first answer say what the part is in two sentences, propose a pull and the '
+                'sliders, lifters or pins it needs, with your reasons and the alternative you weighed, then ask. When two options '
+                'are close, try each first: try answers in about a second and records nothing. The engineer decides: record a pull '
+                'or a piece only when they have agreed to it. A draft is not proved until the exact build has checked it. Use guess '
+                'only when they ask what it would take. Every answer starts with "say": one sentence to read aloud.')
 
 
 # ---------------------------------------------------------------- the web server

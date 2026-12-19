@@ -73,3 +73,136 @@ Two runs did not count, and both are in this table of costs so nothing is hidden
    false matches in my rules: "ring" and "turned" came from the part's own name `ring-turned`, and "window" came from
    "click a face in the window". The rules now ignore the part's own name and accept only "side window". The table
    above is the re-judging of the same saved answers.
+
+## The three texts, old beside new
+
+Written to be read once by an agent and to sound plain if read out; I read them through as written, nothing more. Not
+read aloud with a voice, and not yet read by an agent with `look` and `try` present: that is the "after", at the
+merge.
+
+### `INSTRUCTIONS` in `prometheus/app.py` (what an MCP client is told on connect): 60 words, now 139
+
+Old:
+
+> Prometheus turns a pull direction into a tooling concept and shows what is caught. Decisions belong to the engineer: never choose a pull, slider, lifter or pin yourself. Report what is caught and the proved ways out, and ask. Use guess only when the engineer asks what it would take. Every answer starts with "say": one sentence to read aloud.
+
+New:
+
+> Prometheus turns a plastic part into an injection-mold concept and shows what is caught. Look before you speak: open_file answers with each part's draft mold and the current part's card, and look gives the card again with numbered pictures; read them. In your first answer say what the part is in two sentences, propose a pull and the sliders, lifters or pins it needs, with your reasons and the alternative you weighed, then ask. When two options are close, try each first: try answers in about a second and records nothing. The engineer decides: record a pull or a piece only when they have agreed to it. A draft is not proved until the exact build has checked it. Use guess only when they ask what it would take. Every answer starts with "say": one sentence to read aloud.
+
+### Root `CLAUDE.md` (the tester's Claude), "When the person names a STEP file" and "The rule": 177 words, now 485
+
+The setup, window, tools and comments sections are unchanged; the intro's last sentence now reads "You drive the app
+with its tools, look at the part and say what you would do; the person looks, points and decides."
+
+Old:
+
+> ## When the person names a STEP file
+>
+> 1. Open it (`open_file` with its full path) and say what is in it: the parts, by name.
+> 2. Ask which way each part pulls. A face they click can be the direction: `clicked` shows which face it was, then
+>    `set_pull` with `face` (or `-face`). Use the direction they give, in their words.
+> 3. Building comes with the pull: say what is caught (`caught`: each lump, its score and the proved ways out, best
+>    first), and ask which way out they want before `free_lump`, `add_slider`, `add_pin` or `add_core_pin`.
+> 4. `view` turns, opens and cuts the model while you talk; `picture` shows you what the window shows. After a part's
+>    first build, `view look_from=fit` brings the whole mold into the window.
+>
+> ## The rule
+>
+> Decisions belong to the engineer. Never choose a pull, slider, lifter or pin yourself; report what is caught and the
+> proved ways out, and ask. Use `guess` only when they ask what it would take. Every tool answer starts with `say`: give
+> the person that sentence.
+
+New:
+
+> ## When the person names a STEP file
+>
+> Look first, then give your opinion, then ask. The person wants a discussion with someone who has seen the part, not
+> to lead you by the hand.
+>
+> 1. Open it (`open_file` with its full path). For each part the answer carries a draft mold made from the part itself:
+>    a pull, the other pulls ranked with what each catches, and the caught lumps numbered, each with its name and a
+>    proposed way out. For the current part it also carries the card, one screen of words and numbers. When a part's
+>    draft is still coming, `look` returns it.
+> 2. Look. `look` gives the card again and three or four pictures with the lumps numbered as in the card
+>    (`pictures`: PNG files; read each one). Read the card and look at the pictures before you say anything.
+> 3. Say what the part is, in two sentences: what kind of part, how big, its main features.
+> 4. Propose the pull and the tooling. Say which way it pulls and why, what that leaves caught, by number ("lump 2, the
+>    snap ledge under the rim"), and a slider, lifter or pin for each, with the way it moves. Name the pull or the
+>    piece you weighed against it and why it came second. When two options are close, `try` each first (a pull, or a
+>    lump with a way out): it answers in about a second and records nothing.
+> 5. Ask, in one question they can answer with a word: "Shall I build it on +Z?", "Slider or lifter for lump 3?"
+>
+> When they agree, record their word: `set_pull` with that direction builds the exact halves, and `keep` with a
+> lump's number or name records its proposed way out and builds it. When they choose otherwise, `free_lump`,
+> `add_slider`, `add_pin` and `add_core_pin` record what they chose; a face they click can be the direction
+> (`clicked`, then `face` or `-face`). After the exact build, `caught` says what is really caught and the proved ways
+> out, best first; that replaces the draft. `view` turns, opens and cuts the model while you talk, and `picture`
+> shows you the window. After a part's first build, `view look_from=fit` brings the whole mold into the window.
+>
+> ## The rule
+>
+> You propose; the engineer decides. Give your opinion with its reasons, then ask. Record a pull, a slider, a lifter
+> or a pin only when they have agreed to it, in their own words or with a yes to yours: `open_file`, `look` and `try`
+> record nothing, and nothing you propose is recorded until then. Say plainly what is a draft and what is proved: the
+> draft comes from a coarse grid and is not proved until the exact build has checked it. Use `guess` only when they ask
+> what it would take; it goes into the log. Every tool answer starts with `say`: give the person that sentence.
+
+### `prometheus/TOOLS.md`: a new "Look first" section at the top
+
+There was none: the file began with how to start the app and the tool table. The new section names `open_file`'s
+`draft` and `card`, `look` and `try` with the arguments contract section 4 gives them, says what to put in the first
+answer, and that only the engineer's word records anything. The tool entries for `look` and `try` are `quick-app`'s.
+
+## `prometheus/tests/first_answer.py`
+
+    python -B prometheus/tests/first_answer.py --port 8797 PART.step [PART.step ...]               the Claude agent (Haiku)
+    python -B prometheus/tests/first_answer.py --port 8797 --agent codex PART.step [...]           the Codex agent
+    python -B prometheus/tests/first_answer.py --port 8797 --dry PART.step                         no model: app, door, log
+    python -B prometheus/tests/first_answer.py --check-text answer.txt --name housing              no model, no app
+
+Per part: starts its own app on `--port` with its session home under `prometheus/sessions/first-answer/<time>/<part>/`
+(git-ignored), writes the door, runs one agent from the repository root, reads the decision list from the app over
+HTTP, stops the app by its process id, and writes `answer.txt`, `events.jsonl` (the agent's own event stream),
+`door-calls.jsonl` and `verdict.json` beside the session. Prints each answer, each check with the words it matched,
+and "N of M first answers pass all five checks". Exit 0 when all pass, 1 when any fails, 2 when it cannot set up.
+
+**The five checks.** `part`: a kind of part (housing, ring, lid, cap...) and a size in mm or a shape word, not
+counting the file name or the part's own name. `pull`: one sentence with a direction (`+Z`, `X axis`, a vector), a
+pull word and a proposing word, with a reason word in it or in the next sentence; a bare question ("Which way should
+it pull, +Z or -Z?") does not count. `tooling`: an undercut word (undercut, caught, snap, hook, side hole, lump,
+balloon 3...) and a way-out word (slider, lifter, pin...). `asks`: a sentence ending in "?". `log`: the app's
+decision list has no rows after the run. **These are keyword rules, not understanding**: they catch an agent that
+waits, not one with a wrong opinion. Tried on the three real "before" answers (all fail part, pull and tooling) and
+on two answers I wrote, one that waits and one that proposes (the first fails the same three, the second passes
+all four text checks); nothing more.
+
+**Port 8765 is never used.** The script refuses `--port 8765`, and refuses a port that already answers. The door it
+writes deletes any `--port` the agent adds and sets `PROMETHEUS_PORT` to the test's: checked under Codex's sandbox
+with `--port 8765` appended, the answer came from the test's app. The Claude agent can run only the door (`--tools
+Bash,Read,Glob,Grep`, `--allowedTools` the door's command line, `--permission-mode dontAsk`), has no MCP servers
+(`--strict-mcp-config`; its first event lists `"mcp_servers":[]`), no user settings (`--setting-sources
+project,local`), no skills or slash commands (`--disable-slash-commands`; first event `"slash_commands":[]`), and a
+cost cap (`--max-budget-usd 0.50`). The Claude session variables that would make it not fresh are removed:
+`CLAUDE_CODE_SIMPLE` (this session has it, and it skips `CLAUDE.md`), `CLAUDECODE`, the session id, effort and the
+like. **The Codex agent is held less tightly**: it can run any command its read-only sandbox allows and reach any
+port on `127.0.0.1`; the set-up note tells it port 8765 is another app's, and the script flags any command that names
+8765 (none did in the three runs: each made one call, `open_file` through the door).
+
+**Limits.** `Read` is allowed for the Claude agent without a folder limit, so it can read the pictures `look` writes;
+it could also read other files. Auto-memory is switched off for the Claude agent (`CLAUDE_CODE_DISABLE_AUTO_MEMORY`,
+`autoMemoryEnabled: false`) but that was not seen working, because no Claude run got past the sign-in. The Codex
+prompt was inspected with `codex debug prompt-input` and the same switches, not inside the `exec` run itself.
+
+## Not checked
+
+- **Haiku.** Every Claude run on this machine stops at the sign-in (`no_credential`, cost $0). Needs `claude auth
+  login` once, in a terminal, by the owner. Then the same command without `--agent codex`.
+- **The "after".** `look`, `try` and the draft in `open_file` are on `build/quick-app` and `build/quick-engine`, not
+  here. After the merge: `python -B prometheus/tests/first_answer.py --port 8797 incoming/parts/housing.step
+  swarm/parts/ring-turned.step incoming/tilted/lid-45-degrees.step` (and with `--agent codex`). What I expect on the
+  housing, if the card is as contract section 1 says: "a [boxy] housing about N mm across with side holes and snap
+  ledges", a proposed pull with "it catches the fewest / N lumps", the lumps by number with a slider or lifter each,
+  and a question. That is an expectation, not a result.
+- Whether the new texts make a Haiku or a GPT agent propose with today's tools alone. Not run: it would cost runs, and
+  the texts name `look` and `try`, which only exist after the merge.

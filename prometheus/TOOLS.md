@@ -1,5 +1,24 @@
 # Prometheus tools (round 2)
 
+## Look first
+
+Before you say anything about a part, look at it, form an opinion, say it with reasons, and ask.
+- `open_file` answers, per part, with a `draft`: the quick mold, made from the part itself in about 2 s. It holds the
+  `pull`, the `pulls` ranked best first with what each catches, and the `lumps` caught at that pull, numbered `n` from
+  1, each with its `name`, `feature`, `mm3` and a proposed `action` (`kind` slider or lifter, `dir`). For the current
+  part it also carries the `card`: what the part is, its features, the ranked pulls and each lump by number, in one
+  screen of words and millimetres. A part whose draft is still coming says so; `look` returns it.
+- `look` (`part`?, the current one by default) gives the `card`, the `draft` and `pictures`: three or four PNG files
+  with the lumps numbered as in the card, and a `legend`. Read the pictures; the person sees the same numbers.
+- `try` answers a what-if from the quick mold in about a second and records nothing: a `pull`, or an `action` (`kind`,
+  `lump` by its number or name, `dir`). Use it when two options are close, before you propose one.
+
+Then, in one answer: what the part is, in two sentences; the pull you propose and the tooling for each lump, with
+your reasons and the alternative you weighed; one question. Only the engineer's word records anything: `set_pull`
+with the pull they agreed to, `keep` with a draft lump's number or name (it records that lump's `action`), or the
+piece tools. The draft is never in the decision list, and a draft lump is never called proved; after the exact build,
+`caught` says what is caught and the proved ways out.
+
 Start: `python -B prometheus/app.py --port 8765 [--home <folder>]`, or let a door start it: `python -B prometheus/mcp.py` (MCP for Claude Code, entry in `mcp.example.json`) or `python -B prometheus/tool.py <tool> '<json>'`. The window is `http://127.0.0.1:8765/`.
 
 Every answer is JSON that starts with `say`; its first sentence is plain, to read aloud (no brackets, no Python messages). A refusal also has `error` and `do` (what would fix it, in words: for wrong or missing arguments, what to send). A piece or step the engine refuses answers `recorded: false` with a `do`; it names no piece that was never made and no decision id. Every build answer carries `order` (groups `{step, pieces}` in leaving order; pieces with the same step move together) and `order_words` ("Opens: slider-1, then cavity (step 1), then slider-2 and slider-3 together (step 2), then core."). A tool never decides: pulls and pieces come only from the engineer's words.

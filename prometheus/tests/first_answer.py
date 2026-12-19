@@ -174,6 +174,7 @@ def run_claude(args, step, port, folder):
                '--output-format', 'stream-json', '--verbose', '--no-session-persistence',
                '--tools', 'Bash,Read,Glob,Grep', '--allowedTools', *allowed, '--permission-mode', 'dontAsk',
                '--strict-mcp-config', '--setting-sources', 'project,local', '--settings', '{"autoMemoryEnabled": false}',
+               '--disable-slash-commands',
                '--max-budget-usd', str(args.budget_usd)]
     events, raw = run(command, folder / 'events.jsonl', port, args.timeout)
     texts, calls, final, cost, error, turns = [], [], '', None, None, None
@@ -222,7 +223,8 @@ def run_codex(args, step, port, folder):
 
 def version(program):
     try:
-        return subprocess.run([program, '--version'], capture_output=True, text=True, timeout=30).stdout.strip().split()[-1]
+        said = subprocess.run([program, '--version'], capture_output=True, text=True, timeout=30).stdout
+        return re.search(r'\d+\.\d+\.\d+', said).group(0)
     except Exception:
         return '?'
 
