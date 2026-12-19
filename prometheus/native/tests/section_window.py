@@ -149,21 +149,34 @@ def edge_point(step):
     """The middle of an edge of the first solid between two plane faces (a point on two faces at once)."""
     from OCP.BRepAdaptor import BRepAdaptor_Curve, BRepAdaptor_Surface
     from OCP.TopAbs import TopAbs_EDGE, TopAbs_FACE
-    from OCP.TopExp import TopExp
-    from OCP.TopTools import TopTools_IndexedDataMapOfShapeListOfShape
+    from OCP.TopExp import TopExp_Explorer
     from OCP.TopoDS import TopoDS
     sys.path.insert(0, str(REPO))
     from prometheus.engine import cad
     shape = cad.solids_in(str(step))[0]
-    m = TopTools_IndexedDataMapOfShapeListOfShape()
-    TopExp.MapShapesAndAncestors_s(shape, TopAbs_EDGE, TopAbs_FACE, m)
+    # each edge with the plane faces it bounds (this OCP has no TopTools_IndexedDataMapOfShapeListOfShape: the round 4
+    # version of this failed on that import, so case faces never ran)
+    edges = []                                  # [edge, number of plane faces it bounds, of all faces]
+    fx = TopExp_Explorer(shape, TopAbs_FACE)
+    while fx.More():
+        f = TopoDS.Face(fx.Current())
+        fx.Next()
+        plane = 'Plane' in str(BRepAdaptor_Surface(f).GetType())
+        ex = TopExp_Explorer(f, TopAbs_EDGE)
+        while ex.More():
+            e = TopoDS.Edge(ex.Current())
+            ex.Next()
+            row = next((r for r in edges if r[0].IsSame(e)), None)
+            if row is None:
+                row = [e, 0, 0]
+                edges.append(row)
+            row[1] += plane
+            row[2] += 1
     best = None
-    for i in range(1, m.Extent() + 1):
-        fl = m.FindFromIndex(i)
-        fs = [TopoDS.Face(f) for f in fl]
-        if len(fs) != 2 or not all('Plane' in str(BRepAdaptor_Surface(f).GetType()) for f in fs):
+    for e, planes, faces in edges:
+        if faces != 2 or planes != 2:
             continue
-        c = BRepAdaptor_Curve(TopoDS.Edge(m.FindKey(i)))
+        c = BRepAdaptor_Curve(e)
         L = c.LastParameter() - c.FirstParameter()
         if best is None or L > best[0]:
             p = c.Value((c.FirstParameter() + c.LastParameter()) / 2)
@@ -782,7 +795,7 @@ def case_big(args, out):
     steps = [dict(waitFor='insert', exact=True, settle=0), dict(label='laid', cut=dict(normal='z')), dict(record='laid')]
     stand = StandIn(args.port, out / 'section-big')
     try:
-        code, R, rep, notes = run_window(args, out, 'big', stand, steps, extra=['--spin', '300', '--settle', '8'], quit_test=False)
+        code, R, rep, notes = run_window(args, out, 'big', stand, steps, extra=['--spin', '300', '--settle', '8', '--quit'], quit_test=False)   # --quit: leave after the spin
     finally:
         stand.stop()
     F = Facts()
