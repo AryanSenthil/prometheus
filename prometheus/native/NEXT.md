@@ -148,8 +148,8 @@ adds a colour.
 - **With All parts on, only the current part shows its caught steel.** The browser keeps the other parts' stripes.
 - **Tags sit at the middle of a piece**, not at the point the eye can see, so on the end cap a few tags are left out
   that the browser shows.
-- **A window shrunk below about 900x520 while running can leave the 3D view black** until restart (seen once by the
-  panels job, not followed up). Starting at a small size is fine.
+- ~~A window shrunk while running can leave the 3D view black~~: found and fixed on `build/resize` (tester comment
+  C-005), see `prometheus\reports\resize.md`. Any resize could do it, not only small sizes.
 - **Tooltips of the section bar** are plain ImGui boxes; the panels' tips are the dark ones from the browser.
 - **The exe reads the session's STEP path from disk** and can race the server rewriting it. The clean fix is for
   `app.py` to put the STEP path and each part's solid number into `mold.json`.

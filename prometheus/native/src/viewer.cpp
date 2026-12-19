@@ -7,13 +7,41 @@
 #include <V3d_DirectionalLight.hxx>
 #include <Bnd_Box.hxx>
 #include <Graphic3d_Camera.hxx>
+#include <Message.hxx>
+#include <Message_Messenger.hxx>
+#include <Message_Printer.hxx>
 #include <Prs3d_Drawer.hxx>
 #include <WNT_HIDSpaceMouse.hxx>
 #include <imgui.h>
 
+#include <GL/gl.h>
+#include <atomic>
+
 #include "mesh_prs.h"
 
 static const double HOME_YAW = -0.82, HOME_PITCH = 0.52;     // the browser window's home view
+
+// OpenCASCADE's own warnings and errors from the graphics card (a frame buffer it could not make, a copy that
+// failed) go to its default messenger, which in a window app prints nowhere: they go to the log here, the first
+// 60 of them, so a tester's log says why a view went wrong. A failed copy of the drawn view to the window leaves
+// the view black (OpenCASCADE clears the window to black before it copies): that raises g_viewLost, and
+// Viewer::render draws the frame again in full.
+namespace {
+std::atomic<int> g_glMessages{0};
+std::atomic<bool> g_viewLost{false};
+class GlLog : public Message_Printer {
+protected:
+    void send(const TCollection_AsciiString& text, const Message_Gravity g) const override {
+        if (g < Message_Warning) return;
+        if (g >= Message_Alarm && (text.Search("blitting has failed") >= 0 || text.Search("initialization has failed") >= 0))
+            g_viewLost = true;
+        if (g_glMessages++ >= 60) return;
+        std::string t = text.ToCString();
+        for (auto& c : t) if (c == '\n' || c == '\r') c = ' ';
+        logLine("opencascade: " + t.substr(0, 400));
+    }
+};
+}
 
 bool Controller::UpdateMouseClick(const NCollection_Vec2<int>& point, Aspect_VKeyMouse button, Aspect_VKeyFlags modifiers,
                                   bool isDoubleClick) {
@@ -66,6 +94,11 @@ void Controller::handleViewRedraw(const occ::handle<AIS_InteractiveContext>& ctx
 bool Viewer::init(HWND hwnd, std::string& problem) {
     UINT dpi = GetDpiForWindow(hwnd);
     dpiScale = dpi ? dpi / 96.0 : 1.0;
+    {
+        occ::handle<Message_Printer> log = new GlLog();
+        log->SetTraceLevel(Message_Warning);
+        Message::DefaultMessenger()->AddPrinter(log);
+    }
     occ::handle<Aspect_DisplayConnection> disp = new Aspect_DisplayConnection();
     driver = new OpenGl_GraphicDriver(disp, false);
     driver->ChangeOptions().buffersNoSwap = true;        // the window swaps, after the panels are drawn on top
@@ -138,9 +171,22 @@ bool Viewer::init(HWND hwnd, std::string& problem) {
     return true;
 }
 
-void Viewer::resized() {
-    if (!view.IsNull()) view->MustBeResized();
+// A new size. The view must also be marked for a full redraw: a resize alone leaves OpenCASCADE free to draw the
+// next frame as an "immediate" redraw, which copies its anti-aliased picture, still at the old size, to the window
+// at the new size. That copy fails (GL_INVALID_OPERATION: a multisampled copy must keep its size), the window
+// stays black where the view is, and OpenCASCADE then turns anti-aliasing off for the rest of the run. A full
+// redraw makes its buffers again at the new size first. Minimized (0 x 0) there is nothing to size.
+// --test viewer.resize_as_before=1 leaves the full redraw out, as before this fix, to try the repair in render().
+void Viewer::resized(bool minimized) {
+    if (!view.IsNull() && !minimized) {
+        view->MustBeResized();
+        if (!app_.opt.test.count("viewer.resize_as_before")) view->Invalidate();
+    }
     app_.dirty = true;
+}
+
+json Viewer::glJson() const {
+    return json{{"opencascade_messages", glMessages}, {"black_frames_redrawn", glRedrawn}, {"gl_errors_pending_before_view", glPending}};
 }
 
 bool Viewer::spaceMouse(unsigned long vendor, unsigned long product, const unsigned char* data, unsigned size) {
@@ -244,8 +290,26 @@ void Viewer::setYawPitch(double yaw, double pitch) {
 }
 
 void Viewer::render() {
+    // a GL error left by other drawing (the panels, a module) would be read by OpenCASCADE after its copy to the
+    // window and taken for that copy failing: it would leave the view black and turn anti-aliasing off. Cleared
+    // here, and counted.
+    for (int i = 0; i < 8; ++i) {
+        GLenum e = glGetError();
+        if (e == GL_NO_ERROR) break;
+        if (glPending++ < 5) logLine("a GL error was pending before the view drew: " + std::to_string((unsigned)e));
+    }
+    if (g_viewLost.exchange(false)) view->Invalidate();
     view->InvalidateImmediate();                           // redraw even when nothing moved: the panels go on top
     ctl.FlushViewEvents(ctx, view, true);
+    glMessages = g_glMessages;
+    if (g_viewLost.exchange(false)) {
+        // OpenCASCADE could not put the view on the window this frame (it is black there): draw it again in full
+        // now, which makes its buffers again at the window's size, so this frame and any picture of it show the model
+        ++glRedrawn;
+        logLine("the view was left black by a failed copy; drawn again in full");
+        view->Invalidate();
+        view->Redraw();
+    }
 }
 
 void Viewer::yawPitch(double& yaw, double& pitch) const {

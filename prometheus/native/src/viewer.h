@@ -48,7 +48,7 @@ public:
 
     bool applySpace();                     // move the camera by the 3D mouse; true while it is moving
     void render();                         // OpenCASCADE draws the frame (no swap)
-    void resized();
+    void resized(bool minimized = false);
 
     // the camera, in the browser window's terms: look from a direction, home, fit
     void lookFrom(const V3& from, double yawIfVertical = 1e9);
@@ -70,6 +70,10 @@ public:
     double dpiScale = 1.0;
     bool dragging = false;
     int spaceEvents = 0;                   // 3D mouse reports taken (real or made up)
+    // the graphics card, for the report: OpenCASCADE's own error messages, frames it left black that were drawn
+    // again in full, and GL errors that other drawing left pending before the view drew
+    int glMessages = 0, glRedrawn = 0, glPending = 0;
+    json glJson() const;
 
     // the space the panels leave free (State::covered), in window pixels
     struct Free { int W = 1, H = 1; double dx = 0, dy = 0, w = 1, h = 1, mmPerPx = 1; };

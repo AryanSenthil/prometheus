@@ -15,6 +15,7 @@
 extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
 
 static App* g_app = nullptr;
+static const UINT_PTR SIZING_TIMER = 0x5052;              // frames while Windows' own sizing or moving loop runs
 
 // Words for someone who started the window wrongly: to the console or pipe that started it, to --report, and in a
 // message box only when there is nowhere else (a double click in Explorer).
@@ -94,7 +95,20 @@ static LRESULT CALLBACK wndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
     case WM_APP_JOB: app->onJobs(); return 0;
     case WM_APP_RESULT: app->onResult(); return 0;
     case WM_APP_STATUS: app->onStatus(); return 0;
-    case WM_SIZE: app->viewer->resized(); return 0;
+    case WM_SIZE:
+        app->viewer->resized(wp == SIZE_MINIMIZED);
+        // a hand on the border or the title bar: Windows runs its own message loop until the mouse is let go, so
+        // the main loop below draws nothing meanwhile. Draw each new size here, and keep frames (pictures, glides)
+        // coming on a timer, so the window is never left blank or stretched and a picture is answered.
+        if (app->sizing && wp != SIZE_MINIMIZED) app->frame();
+        return 0;
+    case WM_ENTERSIZEMOVE: app->sizing = true; SetTimer(hwnd, SIZING_TIMER, 15, nullptr); return 0;
+    case WM_EXITSIZEMOVE: app->sizing = false; KillTimer(hwnd, SIZING_TIMER); app->dirty = true; return 0;
+    case WM_TIMER:
+        if (wp != SIZING_TIMER) break;
+        app->tick();
+        if (app->dirty && !IsIconic(hwnd)) app->frame();
+        return 0;
     case WM_ERASEBKGND: return 1;
     case WM_PAINT: { PAINTSTRUCT ps; BeginPaint(hwnd, &ps); EndPaint(hwnd, &ps); app->dirty = true; return 0; }
     case WM_DPICHANGED: {
