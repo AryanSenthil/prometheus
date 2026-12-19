@@ -77,10 +77,16 @@ def plural(n, word, many=None):
 
 
 def unit(v):
-    n = math.sqrt(sum(float(c) * float(c) for c in v))
+    v = [float(c) for c in v]
+    if not all(math.isfinite(c) for c in v):       # NaN or infinite: never recorded, never written into the JSON files
+        raise Refusal('A direction given as numbers is three numbers: [x, y, z].', 'Give a direction that points somewhere.')
+    big = max((abs(c) for c in v), default=0.0)
+    if big > 0:                                     # scaled first, so huge or tiny numbers keep their way
+        v = [c / big for c in v]
+    n = math.sqrt(sum(c * c for c in v))
     if n < 1e-12:
         raise Refusal('That direction has no length.', 'Give a direction that points somewhere.')
-    return [float(c) / n for c in v]
+    return [c / n for c in v]
 
 
 def dot(a, b):
