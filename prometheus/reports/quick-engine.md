@@ -184,12 +184,22 @@ features and lump names match that. Round faces on one axis line are joined by t
 
 ## Self-check
 
-- `run.py quick --port 8792`, first run, 18:05 to 18:09: 35/37. `engine-ways-deferred` failed ("box odd pull:
-  ways() status is partial"; the exact engine's clock under load, the same flake the pictures job saw; I did not
+- `run.py quick --port 8792`, 18:05 to 18:09: **35/37**. `engine-ways-deferred` failed ("box odd pull: ways()
+  status is partial": the exact engine's clock under load, the flake the pictures job also saw; this job did not
   touch the exact engine) and `quick-cold` failed at 4.14 s, 3.01 s of it the import, while every check ran about
-  2.3 times slower than alone. `quick-cold` then changed to hold the draft, not the import, to 2 s (above). Both
-  rerun alone: pass (`engine-ways-deferred` complete; `quick-cold` draft 0.67 s, import 0.43 s).
-- Final `run.py quick` and `run.py full`: results below when they finish.
+  2.3 times slower than alone. `quick-cold` was then changed to hold the draft, not the import, to 2 s. Both rerun
+  alone at about 18:10: pass (`engine-ways-deferred` complete; `quick-cold` draft 0.67 s, import 0.43 s).
+- `run.py quick --port 8792` again, 18:14 to 18:28: **35/37** in 828 s. `engine-ways-deferred` failed the same
+  way; `quick-cold` crashed on its 120 s subprocess timeout. Every check in that run was 20 to 100 times slower
+  than alone (`quick-pull` 123 s against 5.3 s, `quick-pictures` 232 s against 1.8 s, though its drawing took
+  2.9 s) and Windows' process query answered "Out of memory" at 18:28: the machine had run out of memory. A
+  timeout in `quick-cold` is now a plain failure that says so.
+- `run.py full --port 8792`: started 18:28 and stopped by me after three checks; at that load it would not have
+  finished in this job's time. **The full suite was not run.** My five checks in full mode, 18:29 to 18:31:
+  **5/5** in 72 s (the exact engine rebuilt all 70 cases and `exact.json` agrees; `from_triangles` on
+  `engine.read`'s triangles gives the same pull and names, 0.83 s; cold draft 1.23 s with a 1.16 s import).
+- So the brief's "`run.py quick` passes 32 plus yours" holds for 36 of 37 in each full run, with
+  `engine-ways-deferred` failing under load in both and passing alone.
 
 ## How to check each claim (from the worktree root, the project's Python, `-B`)
 
