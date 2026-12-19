@@ -1,0 +1,47 @@
+[
+  {
+    "name": "window-housing-tilted",
+    "step": "window-housing.step",
+    "parts": [
+      {
+        "solid": 0,
+        "name": "part",
+        "pull": [
+          -0.30293779671659893,
+          0.6332596554117182,
+          0.7121874052160179
+        ]
+      }
+    ]
+  },
+  {
+    "name": "louvre-panel-tilted",
+    "step": "louvre-panel.step",
+    "parts": [
+      {
+        "solid": 0,
+        "name": "part",
+        "pull": [
+          0.23076537123257906,
+          0.3528883964813636,
+          0.9067618888488322
+        ]
+      }
+    ]
+  },
+  {
+    "name": "skew-turned-tilted",
+    "step": "skew-turned.step",
+    "parts": [
+      {
+        "solid": 0,
+        "name": "skew",
+        "pull": [
+          0.28607612557217127,
+          -0.04599135680707189,
+          0.9571025261050459
+        ]
+      }
+    ]
+  }
+]

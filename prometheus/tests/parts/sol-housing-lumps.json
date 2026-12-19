@@ -1,0 +1,136 @@
+{
+ "pull": [
+  0.0,
+  0.0,
+  1.0
+ ],
+ "seconds": {
+  "read": 0.3934661999810487,
+  "rank": 0.054408299969509244,
+  "lumps": 0.3347405000240542,
+  "total": 0.7826149999746121
+ },
+ "legend": [
+  {
+   "n": "01",
+   "feature": "side window, 40 by 12 mm, in the -X wall",
+   "kind": "slider",
+   "dir": [
+    -1.0,
+    -0.0,
+    0.0
+   ],
+   "mm3": 1006
+  },
+  {
+   "n": "02",
+   "feature": "side hole, 6 mm across, in the +Y wall; joined to snap ledge, 13 mm wide, at the +Y wall",
+   "kind": "slider",
+   "dir": [
+    0.0,
+    -0.89,
+    0.45
+   ],
+   "mm3": 429
+  },
+  {
+   "n": "03",
+   "feature": "side hole, 6 mm across, in the +Y wall; joined to snap ledge, 11 mm wide, at the +Y wall",
+   "kind": "slider",
+   "dir": [
+    0.0,
+    -0.71,
+    0.71
+   ],
+   "mm3": 417
+  },
+  {
+   "n": "04",
+   "feature": "snap ledge, 10 mm wide, at the -Y wall",
+   "kind": "slider",
+   "dir": [
+    0.0,
+    0.89,
+    0.45
+   ],
+   "mm3": 365
+  },
+  {
+   "n": "05",
+   "feature": "snap ledge, 10 mm wide, at the -Y wall",
+   "kind": "slider",
+   "dir": [
+    0.0,
+    0.89,
+    0.45
+   ],
+   "mm3": 353
+  },
+  {
+   "n": "06",
+   "feature": "snap ledge, 10 mm wide, at the +Y wall",
+   "kind": "slider",
+   "dir": [
+    0.0,
+    -0.89,
+    0.45
+   ],
+   "mm3": 347
+  },
+  {
+   "n": "07",
+   "feature": "snap ledge, 9.5 mm wide, at the +Y wall",
+   "kind": "lifter",
+   "dir": [
+    0.0,
+    -1.0,
+    -0.0
+   ],
+   "mm3": 345
+  },
+  {
+   "n": "08",
+   "feature": "snap ledge, 10 mm wide, at the -Y wall",
+   "kind": "slider",
+   "dir": [
+    -0.0,
+    0.89,
+    0.45
+   ],
+   "mm3": 342
+  },
+  {
+   "n": "09",
+   "feature": "snap ledge, 9.5 mm wide, at the -Y wall",
+   "kind": "lifter",
+   "dir": [
+    -0.0,
+    1.0,
+    0.0
+   ],
+   "mm3": 340
+  },
+  {
+   "n": "10",
+   "feature": "USB-like side slot, 16 by 4.8 mm, in the +X wall",
+   "kind": "slider",
+   "dir": [
+    1.0,
+    0.0,
+    -0.0
+   ],
+   "mm3": 157
+  },
+  {
+   "n": "11",
+   "feature": "side hole, 6 mm across, in the +Y wall",
+   "kind": "slider",
+   "dir": [
+    -0.0,
+    1.0,
+    -0.0
+   ],
+   "mm3": 55
+  }
+ ]
+}
