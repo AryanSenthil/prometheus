@@ -281,10 +281,20 @@ std::unique_ptr<Result> fetchResult(httplib::Client& c, const std::string& versi
             p.shape = step->solids[p.solid];
             p.faces = step->faces[p.solid];
         }
-        if (mp) {
-            p.score = mp->contains("score") ? (*mp)["score"] : json();
+        // a part still checking (or stopped at the ceiling) has no built entry; the pieces of its last proved
+        // checkpoint come in its checking block, without any caught steel: they are drawn as pieces, nothing as caught
+        const json* proved = nullptr;
+        if (!mp && fp && !p.checking.empty()) {
+            const json& ck = (*fp)["checking"];
+            if (ck.contains("proved") && ck["proved"].is_object() && ck["proved"].contains("pieces") && ck["proved"]["pieces"].is_array())
+                proved = &ck["proved"]["pieces"];
+        }
+        if (mp || proved) {
+            if (mp) p.score = mp->contains("score") ? (*mp)["score"] : json();
             std::map<std::string, int> seen;
-            if (mp->contains("pieces")) for (auto& q : (*mp)["pieces"]) {
+            const json& pieceList = mp ? (mp->contains("pieces") ? (*mp)["pieces"] : json::array()) : *proved;
+            for (auto& q : pieceList) {
+                if (!q.is_object()) continue;
                 Piece piece;
                 std::string role = q.value("role", std::string("slider"));
                 if (role != "cavity" && role != "core" && role != "slider" && role != "lifter" && role != "ejector") role = "slider";
@@ -307,7 +317,7 @@ std::unique_ptr<Result> fetchResult(httplib::Client& c, const std::string& versi
             }
             int i = 0;
             // red means caught: steel of a build still being checked is never drawn as caught
-            if (p.checking.empty() && mp->contains("caught")) for (auto& q : (*mp)["caught"]) {
+            if (mp && p.checking.empty() && mp->contains("caught")) for (auto& q : (*mp)["caught"]) {
                 Lump l;
                 l.name = q.value("name", "caught-" + std::to_string(++i));
                 l.note = q.value("note", std::string());

@@ -1739,7 +1739,11 @@ private:
     // ---------------------------------------------------------------- before a result, or when the tool server is away
     // While a part's exact build is still going on (or ended without a proved result) the tool server says so in
     // mold.json; the line says it in place of the caption, and nothing of that build is drawn as caught.
+    // A build stopped at the ceiling with proved pieces drawn: the tool server's words alone, which say it stopped
+    // and the stage it reached ("the exact build stopped at the 12 s ceiling before it finished: the halves are...").
     static std::string checkingLine(const Part& p) {
+        if (p.checkingStage == "stopped" && !p.pieces.empty() && !p.checking.empty())
+            return (char)toupper((unsigned char)p.checking[0]) + p.checking.substr(1);
         return (p.checkingStage == "stopped" ? "No proved build: " : "Checking: ") + p.checking;
     }
     bool words_ = false;                                     // the words line (off: the owner had the caption removed)
