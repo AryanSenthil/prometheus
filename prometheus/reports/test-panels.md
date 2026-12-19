@@ -35,7 +35,7 @@ fixed (reproductions below), several cases written but not run. The final whole 
    **tested** (`panels_window.py --only press`), **defect, fixed** (below).
 2. Long non-ASCII part names cut with an ellipsis (`fit()`, panels.cpp line 473): **defect found, not fixed** (below).
 3. A lump note cut at 44 bytes in the issue row (`shortReason`, panels.cpp line 111) can split a UTF-8 character:
-   found by reading; `--only names` passed (2 runs) because its cut fell on a whole character; engine notes are ASCII
+   found by reading; `--only names` passed (1 run) because its cut fell on a whole character; engine notes are ASCII
    (grep of `engine/worker.py`), so not reachable today. Not fixed.
 4. mold.json with wrong types in fields the panels read each frame (`ways[]` not objects, `frees_mm3` or `whole`
    null, `because[]` not objects): `wayText`, `wayChip`, `factText` call `json::value()`, which throws, and nothing
@@ -88,9 +88,12 @@ on it (a crash on an agent's `state` call). Take cecf365 only together with a fi
    (0xC0000005), "crashed: code c0000005" in the log. After: 6/6, twice.
 2. **A long non-ASCII name cut with an ellipsis is broken UTF-8** (not fixed). panels.cpp line 473, `fit()`:
    `do t.pop_back(); while (back is a continuation byte)` stops with the character's lead byte still there, so the
-   result ends in a lone lead byte before the "…": drawn as replacement glyphs instead of the ellipsis, and a report
-   holding it cannot be written (nlohmann `dump` throws). Reproduction: `panels_window.py --port 8823 --only
-   many-640x400` on 4ef9e10: the report file is empty. Fix (one loop): pop continuation bytes, then the lead byte.
+   result ends in a lone lead byte before the "…". From reading (not seen in a picture): ImGui's decoder then draws
+   replacement glyphs instead of the ellipsis, and nlohmann's `dump` throws on such a string. Seen once:
+   `panels_window.py --port 8823 --only many-640x400`, on the build of cecf365 (the `fit()` code is the same at
+   4ef9e10), left an **empty report file**; that `dump` threw on the new `panels.parts` field is the likely cause, not
+   proved (the exit code of that run was not recorded). Fix (one loop): pop continuation bytes, then the lead byte;
+   then rerun `--only many-640x400,many-900x1600,many-3840x1000`.
 
 ## For the owner
 
