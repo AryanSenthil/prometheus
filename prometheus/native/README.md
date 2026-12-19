@@ -255,3 +255,20 @@ the part drawn just in front of it with a small GLSL program, diagonal stripes f
   failure caught). The report also gets `caught.stripes` (per lump of the current part: triangles, shown, look) and
   `caught.stripe_program_ok`. The report gets `caught.colours` (the touching check per part), `caught.words_check`,
   `caught.tags` (each tag and why one was left out), `caught.card`, `caught.tags_spin` (with `--spin`).
+
+## Resizing (job resize)
+
+Tester comment C-005: the view went black after a resize or full screen. The cause and the fix are in
+`prometheus\reports\resize.md`; in short, a resize now also marks the OpenCASCADE view for a full redraw
+(`Viewer::resized`), frames are drawn while Windows' own sizing or moving loop runs (`WM_SIZE` and a timer in
+`main.cpp`), and a picture asked while the window is minimized is refused at once with the reason.
+
+- OpenCASCADE's own graphics warnings and errors now go to `build\prometheus-native.log` as `opencascade: ...` (the
+  first 60). A failed copy of the view to the window is drawn again in full in the same frame ("the view was left
+  black by a failed copy; drawn again in full"); a GL error other drawing left pending is cleared before the view
+  draws ("a GL error was pending ..."). The report's `gl` has the three counts.
+- `--test viewer.resize_as_before=1`: resize as before the fix (no full redraw), to try that repair.
+- `python -B prometheus\native\resize_check.py --port N`: starts a test tool server and this window, opens a part,
+  then resizes as a hand would (sizes, a storm of 30, the sizing loop with a picture while the border is held,
+  maximize, restore, minimize) and measures every picture's dark share. Exit 0 when none is dark and every picture
+  came back in time. `--exe`, `--part`, `--steps`, `--start`, `--window-test KEY=VALUE`; see its first lines.
