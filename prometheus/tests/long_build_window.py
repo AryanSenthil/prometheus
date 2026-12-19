@@ -265,6 +265,9 @@ def main(argv):
                     summary['proved_at_s'] = round(now, 1)
                     summary['proved_in_mold'] = [q.get('name') for q in ((row.get('checking') or {}).get('proved') or {}).get('pieces') or []]
                     w1 = window(port, out, 'during', opts['size'])
+                    body, _ = run.call('caught', {})      # the tools still say checking while proved pieces are published
+                    run.fact(body.get('build_status') == 'checking' and not body.get('lumps') and 'still being checked' in body.get('say', ''),
+                             f'caught with a proved checkpoint published still says checking and nothing caught: {body.get("say", "")[:140]}')
                 if entry is not None or not row.get('checking') or (row.get('checking') or {}).get('stage') == 'stopped':
                     landed = now
                     break
