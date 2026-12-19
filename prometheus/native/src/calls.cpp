@@ -27,14 +27,22 @@ json App::stateJson() {
             }
             pieces.push_back(o);
         }
-        json caught = json::array();
+        json caught = json::array(), draft = json::array();
         for (auto& c : q.caught) {
+            if (c.draft) {                         // the quick draft's lumps: not caught steel the engine proved
+                draft.push_back(json{{"n", c.number}, {"name", c.label}, {"mm3", std::round(c.mm3 * 10) / 10},
+                                     {"proposed", c.action.empty() ? json() : json(c.action)}});
+                continue;
+            }
             json o{{"name", c.name}, {"mm3", std::round(c.mm3 * 10) / 10}, {"ways", c.ways.size()}};
             if (!c.score.is_null()) o["score"] = c.score.is_object() ? c.score.value("value", json()) : json();
             caught.push_back(o);
         }
         parts.push_back(json{{"name", q.name}, {"built", q.built}, {"pull", q.hasPull ? round3(q.pull, 6) : json()},
                              {"shown", true}, {"pieces", pieces}, {"caught", caught}});
+        if (!q.draftStatus.empty())
+            parts.back()["draft"] = {{"status", q.draftStatus}, {"shown", q.draft}, {"approximate", true}, {"proved", false}, {"lumps", draft}};
+        if (!q.checking.empty()) parts.back()["checking"] = q.checking;
     }
     json hidden = json::array();
     for (auto& h : S.hidden) hidden.push_back(h);

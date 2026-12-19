@@ -21,6 +21,7 @@
 #include "viewer.h"
 #include "panels_draw.h"
 #include "panels_comment.h"
+#include "caught_geom.h"
 
 #include <imgui.h>
 #include <shellapi.h>
@@ -93,6 +94,7 @@ int issueNo(const Part& p, const Lump& c) {
     return 0;
 }
 std::string shortReason(const Lump& c, bool ways) {
+    if (c.draft) return caught::draftLabel(c, ways);    // the quick draft's name for it (the list says "draft" once)
     std::string n = c.note;
     if (!ways && axisy(n)) return "held by the part";
     if (containsCI(n, "closed in")) return "closed in on every side";
@@ -928,7 +930,7 @@ private:
         if (nc && np) dl->AddLine(ImVec2(X(c0 - GAP / 2 - 2 + 0.5f), Y(14)), ImVec2(X(c0 - GAP / 2 - 2 + 0.5f), Y(32)), LINE_STRONG, px(1));
         for (int k = 0; k < nc; ++k) {
             Lump& c = p.caught[k];
-            bool none = c.ways.empty(), wee = tiny(p, c), sel = S.highlighted == c.name, off = app.scene->hidden(p, c.name);
+            bool none = c.noWay(), wee = tiny(p, c), sel = S.highlighted == c.name, off = app.scene->hidden(p, c.name);
             bool lit = S.panels.hover == c.name;
             ImU32 col = none ? NONE : RED;
             float al = off ? .35f : 1.f;
@@ -975,12 +977,14 @@ private:
         std::vector<Line> L;
         if (mk >= 1000) {
             Lump& c = p.caught[mk - 1000];
+            if (c.draft) L.push_back({{"Draft " + std::to_string(c.number), RED, 1}, {"  about " + mm3(c.mm3) + ", draft, not proved", DIM, 0}});
+            else
             L.push_back({{"Issue " + std::to_string(issueNo(p, c)), RED, 1}, {"  caught steel, " + mm3(c.mm3), DIM, 0}});
             if (hasScore(p, c)) {
                 if (pending(c)) L.push_back({{"demolding score: scoring\xE2\x80\xA6", DIM, 0}});
                 else L.push_back({{"demolding score ", TEXT, 0}, {std::to_string(scoreValue(c)), TEXT, 1}, {"  " + std::string(band(scoreBand(c)).word), DIM, 0}});
             }
-            if (S.ways) {
+            if (S.ways && !c.draft) {
                 if (c.ways.empty()) L.push_back({{"no way out", NONE, 1}});
                 else {
                     std::string t;
@@ -988,7 +992,10 @@ private:
                     L.push_back({{"way out: " + t, hex(0x137a39), 0}});
                 }
             }
-            if (!c.note.empty() && (S.ways || !axisy(c.note))) L.push_back({{c.note, DIM, 0}});
+            if (c.draft) {
+                L.push_back({{caught::draftLabel(c, S.ways), DIM, 0}});
+                if (!c.action.empty()) L.push_back({{"proposed " + c.action + (S.ways ? " " + dirText(c.actionDir) : std::string()), hex(0xb7791f), 0}});
+            } else if (!c.note.empty() && (S.ways || !axisy(c.note))) L.push_back({{c.note, DIM, 0}});
         } else {
             Piece& q = p.pieces[mk];
             std::string kind = q.name.rfind("pin-", 0) == 0 ? "core pin" : (q.forms.is_array() && !q.forms.empty()) ? "chosen " + q.role : q.role;
@@ -1109,7 +1116,7 @@ private:
             float nx = lx + px(2 + 16 + 4), right = lx + lw - px(6);
             if (!p.caught.empty()) {
                 bool none = false;
-                for (auto& c : p.caught) none = none || c.ways.empty();
+                for (auto& c : p.caught) none = none || c.noWay();
                 std::string t = std::to_string(p.caught.size());
                 float bw = std::max(px(16), tsize(2, 10, t).x + px(8));
                 ImVec2 a(right - bw, mid - px(8));
@@ -1117,7 +1124,7 @@ private:
                 textMid(dl, 2, 10, a.x + (bw - tsize(2, 10, t).x) / 2, mid, WHITE, t);
                 if (r.hovered && ImGui::GetMousePos().x >= a.x) {
                     Lowest lo = lowest(p);
-                    tip(lumps(p.caught.size()) + " caught" + (lo.ok ? ", lowest demolding score " + std::to_string(lo.value) + ", " + band(lo.band).word : ""));
+                    tip(lumps(p.caught.size()) + (p.draft ? " caught in the quick draft, not proved" : " caught") + (lo.ok ? ", lowest demolding score " + std::to_string(lo.value) + ", " + band(lo.band).word : ""));
                 } else if (r.hovered) tip(p.name + (!p.checking.empty() ? " (" + checkingLine(p) + ")" : p.built ? "" : p.hasPull ? " (did not build)" : " (no pull yet)"));
                 right = a.x - px(4);
             } else if (r.hovered) tip(p.name + (!p.checking.empty() ? " (" + checkingLine(p) + ")" : p.built ? "" : p.hasPull ? " (did not build)" : " (no pull yet)"));
@@ -1144,13 +1151,14 @@ private:
                     std::string label;
                     if (isLump) {
                         Lump& c = p.caught[bodies[k].second - 1000];
-                        bool none = c.ways.empty();
+                        bool none = c.noWay();
                         std::string t = std::to_string(issueNo(p, c));
                         if (none) dl->AddRectFilled(ca, ImVec2(ca.x + px(16), ca.y + px(16)), fade(NONE, al), px(4));
                         else dl->AddCircleFilled(ImVec2(ca.x + px(8), ca.y + px(8)), px(8), fade(RED, al));
                         textMid(dl, 2, 10, ca.x + px(8) - tsize(2, 10, t).x / 2, kmid, fade(WHITE, al), t);
-                        label = "Issue " + t + " \xC2\xB7 " + mm3(c.mm3);
-                        if (kr.hovered) tip(c.name + ", caught, " + mm3(c.mm3));
+                        label = (c.draft ? "Draft " : "Issue ") + t + " \xC2\xB7 " + mm3(c.mm3);
+                        if (kr.hovered) tip(c.draft ? "Draft " + t + ": " + caught::draftLabel(c, S.ways) + ", about " + mm3(c.mm3) + "; draft, not proved"
+                                                    : c.name + ", caught, " + mm3(c.mm3));
                     } else {
                         Piece& q = p.pieces[bodies[k].second];
                         dl->AddRectFilled(ca, ImVec2(ca.x + px(16), ca.y + px(16)), fade(colourOf(q.colour), al), px(5));
@@ -1339,7 +1347,7 @@ private:
         State& S = app.state;
         Part* pp = S.part();
         S.panels.listX0 = S.panels.listY0 = S.panels.listX1 = S.panels.listY1 = 0;
-        if (!pp || pp->caught.empty() || !S.issues) return;
+        if (!pp || pp->caught.empty() || !S.issues) { if (!app.spinning) app.report["panels"]["issues"] = nullptr; return; }
         Part& p = *pp;
         // style.css: 292 px wide at top 100; @media (max-width: 899px) 240 px at top 96; (max-width: 640px) 210 px.
         // Never over the parts bar: in a window narrower still, the list gives up width first.
@@ -1352,9 +1360,9 @@ private:
         double vol = 0;
         int stuck = 0;
         std::set<std::string> reasons;
-        for (auto& c : p.caught) { vol += c.mm3; if (c.ways.empty()) ++stuck; reasons.insert(shortReason(c, S.ways)); }
+        for (auto& c : p.caught) { vol += c.mm3; if (c.noWay()) ++stuck; reasons.insert(shortReason(c, S.ways)); }
         bool scored = scoredPart(p);
-        std::string same = reasons.size() == 1 && n > 1 ? *reasons.begin() : std::string();
+        std::string same = reasons.size() == 1 && n > 1 && !p.draft ? *reasons.begin() : std::string();
         // rows first, to know the height
         float inner = w - px(8);
         std::vector<float> rowH;
@@ -1372,13 +1380,14 @@ private:
         std::string title = n == 1 ? "1 caught" : std::to_string(n) + " caught";
         textMid(dl, 1, 12, x0 + px(10), mid, TEXT, title);
         float tx = x0 + px(10) + tsize(1, 12, title).x;
-        std::string vs = " \xC2\xB7 " + mm3(vol);
+        std::string vs = p.draft ? std::string() : " \xC2\xB7 " + mm3(vol);       // a draft's total is only a rough one
         textMid(dl, 0, 12, tx, mid, DIM, vs);
         tx += tsize(0, 12, vs).x + px(8);
         float bx = x0 + w - px(4) - px(22);
         // the number first: the lowest demolding score on this part
         Line ik;
-        if (scored) {
+        if (p.draft) ik.push_back({"draft, not proved", TEXT, 1});          // said once, for every row below
+        else if (scored) {
             Lowest lo = lowest(p);
             if (lo.ok) {
                 ik.push_back({n == 1 ? "score " : "lowest ", DIM, 0});
@@ -1389,10 +1398,19 @@ private:
                     ik.push_back({" \xC2\xB7 " + std::to_string(k) + " scoring", FAINT, 0});
                 }
             } else ik.push_back({"scoring\xE2\x80\xA6", FAINT, 0});
-        } else if (S.ways) {
+        } else if (S.ways && !p.draft) {            // a draft's lumps have no proved ways to count
             std::string t = stuck == 0 ? (n == 1 ? "a way out to decide" : "each has a way out") : stuck == (int)n ? "no way out"
                             : std::to_string(n - stuck) + " with a way out, " + std::to_string(stuck) + " without";
             ik.push_back({t, stuck ? NONE : DIM, stuck ? 1 : 0});
+        }
+        if (!app.spinning) {                                 // what the list says, for checks (--report)
+            std::string says;
+            for (auto& b : ik) says += b.text;
+            json rows = json::array();
+            for (auto& c : p.caught)
+                rows.push_back({{"n", issueNo(p, c)}, {"words", shortReason(c, S.ways)}, {"draft", c.draft},
+                                {"move", c.draft && !c.action.empty() ? json("proposed " + c.action) : json()}});
+            app.report["panels"]["issues"] = {{"part", p.name}, {"title", title + vs}, {"says", says}, {"folded", issuesShut_}, {"rows", rows}};
         }
         float ikW = 0;
         for (auto& b : ik) ikW += tsize(b.weight, b.weight ? 12.f : 11.f, b.text).x;
@@ -1488,7 +1506,7 @@ private:
     void drawRow(App& app, ImDrawList* dl, Part& p, Lump& c, int k, float x, float y, float w, float h, bool sameReason) {
         State& S = app.state;
         bool scoredRow = hasScore(p, c), isOpen = open_.count(p.name + "/" + c.name) > 0;
-        bool none = c.ways.empty(), wee = tiny(p, c);
+        bool none = c.noWay(), wee = tiny(p, c);
         bool lit = S.panels.hover == c.name || S.highlighted == c.name;
         Hit r = hit("##irow", x, y, w, scoredRow ? px(27) : h, k);
         if (r.hovered && !app.scene->hidden(p, c.name)) hov_ = c.name;
@@ -1595,6 +1613,11 @@ private:
                 for (auto& rc : rects) if (rc.y == 0) rowW = std::max(rowW, rc.x + rc.z);
                 drawChips(app, dl, p, c, x + w - px(6) - rowW, y + px(4), rects, k);
             }
+            if (c.draft) {                                         // the proposed move, in the colour of a proposal
+                std::string mv = c.action.empty() ? std::string("no move proposed") : "proposed " + c.action + (S.ways ? " " + dirText(c.actionDir) : std::string());
+                mv = fit(0, 11, mv, x + w - px(6) - rx);
+                textMid(dl, 0, 11, x + w - px(6) - tsize(0, 11, mv).x, mid, c.action.empty() ? DIM : hex(0xb7791f), mv);
+            }
             if (!sameReason) textMid(dl, 0, 11, x + px(6 + 26), y + h - px(9), DIM, fit(0, 11, shortReason(c, S.ways), w - px(40)));
             if (r.clicked && !app.scene->hidden(p, c.name)) pick(app, c.name);
         }
@@ -1671,8 +1694,9 @@ private:
         ImU32 col = DIM;
         bool checking = false;
         if (!S.shown || !S.connected) t = S.status;
-        else if (S.part() && !S.part()->checking.empty()) { t = checkingLine(*S.part()); col = TEXT; checking = true; }
+        else if (S.part() && !S.part()->checking.empty()) { t = checkingLine(*S.part()); col = TEXT; checking = true; }   // the exact build is still going on
         else if (words_ && !S.text.empty()) { t = S.text; col = TEXT; }
+        if (!app.spinning) app.report["panels"]["status_line"] = t;
         if (t.empty()) return;
         float x0 = (partsRight_ > 0 ? partsRight_ : 0) + px(10), h = px(26);
         float maxW = std::max(px(120), (W_ - px(240)) / 2 - x0);

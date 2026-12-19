@@ -100,6 +100,37 @@ test flags are in `README.md` beside this file.
 - **Your two real cases open and play:** the box with its chosen sliders and steps, and the end cap with pin, core,
   ten lifters and four steps (pictures `pictures\join-6` and `join-7`).
 
+## The colour rules
+
+The window's colours, as `roleHex` (`src/scene.cpp`) and the panels (`src/modules/panels_draw.h`) have them. No job
+adds a colour.
+
+- **Pieces:** cavity blue `#3d7be0`, core teal `#14a394`, sliders on a purple-to-pink run, lifters indigo, ejectors
+  slate. Touching pieces never share a colour. No piece is red. The part is `#e2d9c8`.
+- **Red is caught, and only caught.** `#e5483f`: caught steel (faint red glass, the faces of the part that hold it
+  striped, numbered balloons, lines along the pull). The darker `#7c1d18`: caught steel the exact engine found no way
+  out for. The steel of an exact build that is still being checked is never drawn: the status line above the
+  timeline says "Checking: ..." instead (job `background`). The one other red on screen is the quick draft's,
+  always marked as a draft (below).
+- **Green `#1a9e4b`** is a way out the exact engine proved. **Amber `#b7791f`** is what the engine or the draft
+  proposes and nobody proved ("proposed by the engine", a draft's proposed move).
+- **The draft look** (added 18 December, evening, job `quick-window`). A part's quick draft (the `draft` block on its
+  entry in `mold.json`, `CONTRACT.md` section 2) is drawn only while its `status` is `"draft"` and no exact caught
+  steel is drawn for the part: before the first exact build, and under the checking line while one runs. `"checked"`
+  (the exact result is drawn instead) and `"stale"` (the engineer chose another pull) draw nothing of it. A draft
+  lump is drawn in the caught red, never the darker red (a draft proves no ways, which is not the same as finding
+  none), and the **stripes are on the draft lump's own mesh**, not on the part's faces: a draft lump is only roughly
+  where the steel is, so no face of the part is claimed to hold it. A striped box is therefore a draft; faint glass
+  with striped part faces is the exact engine's. Its balloon carries the draft's number `n` (the same number as the
+  card and the pictures). Its proposed move is one thin dashed amber arrow from the lump along `dir`, labelled
+  "slider?" or "lifter?" ("proposed slider +X" with Ways on); it is never the green of a proved way and never goes
+  into the lump's ways. The issue list heads "N caught" and says "draft, not proved" once; each row has the number,
+  the rough size, "proposed slider" in amber and the lump's name (with Ways off, the pieces of a name that give an
+  axis are left out). The hover card says "Draft n about ... mm³, draft, not proved", the proposed move and the
+  share the draft says it frees.
+- How it was tried, and what was not: `prometheus\reports\quick-window.md`. The test is
+  `prometheus\native\tests\draft_window.py --port <yours>` (a hand-made draft served by a stand-in, four cases).
+
 ## What does not work, or is rough
 
 - **The window has no "open file".** A file is opened by an agent (or the tool server). Dropping a STEP file on the

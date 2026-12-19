@@ -624,6 +624,30 @@ int issueNo(const Part& p, const Lump& c) {
     for (size_t i = 0; i < p.caught.size(); ++i) if (&p.caught[i] == &c) return (int)i + 1;
     return 0;
 }
+std::string draftLabel(const Lump& c, bool ways) {
+    auto low = [](std::string s) { for (auto& ch : s) ch = (char)tolower((unsigned char)ch); return s; };
+    const std::string& n = c.label;
+    bool generic = n.empty() || n.rfind("lump", 0) == 0 || n.rfind("draft", 0) == 0 || n.rfind("caught", 0) == 0;
+    std::string t = c.feature.empty() ? (generic ? std::string() : n)
+                    : (generic || low(c.feature).find(low(n)) != std::string::npos) ? c.feature : n + ": " + c.feature;
+    if (!ways && axisy(t)) {
+        std::vector<std::pair<std::string, std::string>> bits;      // (what came before it, the piece)
+        std::string cur, before;
+        for (size_t i = 0; i < t.size(); ++i) {
+            if (t[i] == ',' || t[i] == ';') {
+                bits.push_back({before, cur});
+                before = std::string(1, t[i]) + " ";
+                cur.clear();
+                while (i + 1 < t.size() && t[i + 1] == ' ') ++i;
+            } else cur += t[i];
+        }
+        bits.push_back({before, cur});
+        std::string out;
+        for (auto& [sep, piece] : bits) if (!piece.empty() && !axisy(piece)) out += (out.empty() ? std::string() : sep) + piece;
+        t = out;
+    }
+    return t.empty() ? std::string("a lump the quick draft found") : t;
+}
 bool tiny(const Part& p, const Lump& c) {
     double tot = 0;
     for (auto& x : p.caught) tot += x.mm3;

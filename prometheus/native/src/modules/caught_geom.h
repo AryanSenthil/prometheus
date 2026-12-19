@@ -54,6 +54,9 @@ std::string pullWords(const V3& pull);                        // "pull straight 
 std::string wayText(const Part& p, const json& way);          // "slider +X 20°" (only with Ways on)
 bool axisy(const std::string& t);                             // names an axis ("+X", "−Y 20°")
 int issueNo(const Part& p, const Lump& c);
+// a draft lump's words: the draft's own name for it, or its feature when that says more; with Ways off the pieces
+// that name an axis ("at the -Y wall") are left out, not the whole line
+std::string draftLabel(const Lump& c, bool ways);
 bool tiny(const Part& p, const Lump& c);
 std::string bandKey(const std::string& b);
 std::string bandWord(const std::string& b);

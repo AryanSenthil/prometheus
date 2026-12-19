@@ -50,7 +50,10 @@ bool App::init(HWND h, std::string& problemWords) {
 }
 
 void App::shutdown() {
-    if (bridge) bridge->stop();
+    // The bridge's threads are detached by stop() and may still be in a call to the tool server; one that returned
+    // as the window closed used to read the freed Bridge (a crash on leaving, bridge.cpp pollLoop, seen once in 21
+    // test runs against a server that answers every second). The object is kept for them: the process is ending.
+    if (bridge) { bridge->stop(); (void)bridge.release(); }
     if (helper) helper->stop();
     if (overlay) overlay->shutdown();
 }

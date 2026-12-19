@@ -1,0 +1,263 @@
+{
+ "status": "draft",
+ "pull": [
+  0.0,
+  0.0,
+  1.0
+ ],
+ "pulls": [
+  {
+   "dir": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "caught_mm3": 4154.7,
+   "lumps": 11,
+   "note": "Coarse estimate of steel blocked along this pull."
+  },
+  {
+   "dir": [
+    1.0,
+    0.0,
+    -0.0
+   ],
+   "caught_mm3": 41883.0,
+   "lumps": 31,
+   "note": "Coarse estimate of steel blocked along this pull."
+  },
+  {
+   "dir": [
+    -0.0,
+    1.0,
+    0.0
+   ],
+   "caught_mm3": 421580.0,
+   "lumps": 1,
+   "note": "Coarse estimate of steel blocked along this pull."
+  }
+ ],
+ "lumps": [
+  {
+   "n": 1,
+   "name": "side window",
+   "feature": "side window, 40 by 12 mm, in the -X wall",
+   "at": [
+    1.169,
+    49.932,
+    15.799
+   ],
+   "mm3": 1005.5,
+   "action": {
+    "kind": "slider",
+    "dir": [
+     -1.0,
+     -0.0,
+     0.0
+    ],
+    "frees": 1.0
+   }
+  },
+  {
+   "n": 2,
+   "name": "side hole",
+   "feature": "side hole, 6 mm across, in the +Y wall; joined to snap ledge, 13 mm wide, at the +Y wall",
+   "at": [
+    35.893,
+    97.592,
+    16.48
+   ],
+   "mm3": 428.9,
+   "action": {
+    "kind": "slider",
+    "dir": [
+     0.0,
+     -0.891,
+     0.454
+    ],
+    "frees": 0.912
+   }
+  },
+  {
+   "n": 3,
+   "name": "side hole",
+   "feature": "side hole, 6 mm across, in the +Y wall; joined to snap ledge, 11 mm wide, at the +Y wall",
+   "at": [
+    67.212,
+    97.592,
+    16.48
+   ],
+   "mm3": 416.6,
+   "action": {
+    "kind": "slider",
+    "dir": [
+     0.0,
+     -0.7071,
+     0.7071
+    ],
+    "frees": 0.975
+   }
+  },
+  {
+   "n": 4,
+   "name": "snap ledge",
+   "feature": "snap ledge, 10 mm wide, at the -Y wall",
+   "at": [
+    35.212,
+    2.954,
+    15.799
+   ],
+   "mm3": 364.5,
+   "action": {
+    "kind": "slider",
+    "dir": [
+     0.0,
+     0.891,
+     0.454
+    ],
+    "frees": 0.935
+   }
+  },
+  {
+   "n": 5,
+   "name": "snap ledge",
+   "feature": "snap ledge, 10 mm wide, at the -Y wall",
+   "at": [
+    67.893,
+    2.954,
+    16.48
+   ],
+   "mm3": 353.5,
+   "action": {
+    "kind": "slider",
+    "dir": [
+     0.0,
+     0.891,
+     0.454
+    ],
+    "frees": 0.936
+   }
+  },
+  {
+   "n": 6,
+   "name": "snap ledge",
+   "feature": "snap ledge, 10 mm wide, at the +Y wall",
+   "at": [
+    133.935,
+    96.911,
+    16.48
+   ],
+   "mm3": 346.5,
+   "action": {
+    "kind": "slider",
+    "dir": [
+     0.0,
+     -0.891,
+     0.454
+    ],
+    "frees": 0.938
+   }
+  },
+  {
+   "n": 7,
+   "name": "snap ledge",
+   "feature": "snap ledge, 9.5 mm wide, at the +Y wall",
+   "at": [
+    101.254,
+    96.911,
+    15.799
+   ],
+   "mm3": 344.7,
+   "action": {
+    "kind": "lifter",
+    "dir": [
+     0.0,
+     -1.0,
+     -0.0
+    ],
+    "frees": 1.0
+   }
+  },
+  {
+   "n": 8,
+   "name": "snap ledge",
+   "feature": "snap ledge, 10 mm wide, at the -Y wall",
+   "at": [
+    133.935,
+    2.954,
+    16.48
+   ],
+   "mm3": 342.4,
+   "action": {
+    "kind": "slider",
+    "dir": [
+     -0.0,
+     0.891,
+     0.454
+    ],
+    "frees": 0.936
+   }
+  },
+  {
+   "n": 9,
+   "name": "snap ledge",
+   "feature": "snap ledge, 9.5 mm wide, at the -Y wall",
+   "at": [
+    101.254,
+    2.954,
+    15.799
+   ],
+   "mm3": 340.2,
+   "action": {
+    "kind": "lifter",
+    "dir": [
+     -0.0,
+     1.0,
+     0.0
+    ],
+    "frees": 1.0
+   }
+  },
+  {
+   "n": 10,
+   "name": "USB-like side slot",
+   "feature": "USB-like side slot, 16 by 4.8 mm, in the +X wall",
+   "at": [
+    159.127,
+    49.932,
+    10.352
+   ],
+   "mm3": 156.9,
+   "action": {
+    "kind": "slider",
+    "dir": [
+     1.0,
+     0.0,
+     -0.0
+    ],
+    "frees": 0.986
+   }
+  },
+  {
+   "n": 11,
+   "name": "side hole",
+   "feature": "side hole, 6 mm across, in the +Y wall",
+   "at": [
+    90.361,
+    98.954,
+    19.884
+   ],
+   "mm3": 54.9,
+   "action": {
+    "kind": "slider",
+    "dir": [
+     -0.0,
+     1.0,
+     -0.0
+    ],
+    "frees": 1.0
+   }
+  }
+ ],
+ "made_by": "quickmold.quick on the synthetic housing, frozen; names are the features' first words"
+}
