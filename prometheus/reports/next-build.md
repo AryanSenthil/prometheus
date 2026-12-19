@@ -215,3 +215,53 @@ one person's action: `claude auth login` in a terminal, then the same command wi
 
 - The first-answer test with a model (above). The tester's real parts (not on this machine). Any other computer, or an
   unloaded one. `build/freeform`, `build/features`, `build/graze-claude` (not merged).
+
+## Polish (job `polish`)
+
+The four breaks named above, fixed in f5746ff on `build/next`, nothing else. Ports 8806 to 8808; every number from a
+run made in this job on this (loaded) computer, one run each unless said.
+
+1. **`app-long-build`** (failure 1). Before: the unchanged tree (a48c086, exported to a scratch folder) with
+   `run.py quick --port 8807 --only app-long-build,app-angled-pull`: 1/2, `app-long-build` failed with "caught during
+   the wait: The ways out are not all known yet": the pull brought back answered at the 8 s budget and the build
+   landed straight after. Fix: `harness.App` takes `extra` app options; `long_build` stops the shared app, starts its
+   own on the same port with `--budget 2`, runs the same steps with every assertion (`BUDGET_S` is now 2.0, so
+   `set_pull` must answer within 3.5 s), and stops it; `run.py` starts the shared app again for the next check. After:
+   pass in quick and full, "landed 8.3 s after the pull was brought back, 11 lumps, 2 pieces", 15.1 to 15.9 s.
+2. **`long_build_window.py`** (failure 1, second half). Before: 8 of 10 (the integrator's run above). Fix, in the
+   script only: a lump counts as caught only if it is exact (`result.lumps` minus the draft lumps the report lists
+   under `caught.drafts`). With draft lumps drawn, the window's report must say `exact_lumps` 0 and the list
+   "draft, not proved". A red pixel cannot tell a striped draft lump from caught steel, so the red count must be 0
+   when no draft is drawn and otherwise rests on that report (the docstring says so). After:
+   `python -B prometheus\tests\long_build_window.py --port 8807 --part examples\housing-big.step --budget 2 --out <scratch>`:
+   10 of 10. `set_pull` 2.10 s, checking; during the wait 0 exact lumps, 11 draft lumps striped, 19,086 red pixels
+   (the draft's); landed 9.3 s after the pull, 2 pieces, 11 lumps, 4,485.3 mm3, no stock note. Under the old counting
+   the same run fails the same two facts (`result.lumps` 11, 19,086 red pixels).
+3. **`current_part()`** (failure 4). It is the checks' helper in `prometheus/tests/checks_app.py` (the crash was
+   `checks_app.py:21`), not app.py: app.py's own lookups of a built entry go through `need_build`, which already refuses
+   a checking part with "Call wait_build ...". Fix: a missing entry is a check failure that names the checking status
+   and says to call `wait_build`, never a `StopIteration`. Proof: `app-long-build` now calls `current_part` during the
+   wait and needs "still checking" and "wait_build" in its refusal; it passed in quick and full. Not reproduced: the
+   load-dependent crash itself (`app-angled-pull` passed before, 1.27 s, and after, median 0.53 s over 4 pulls in full).
+4. **Lump names** (failure 7). Fix at the source: `engine/quick/mold.py` names a lump `snap ledge`, not
+   `snap ledge 4`; `n` carries the number, as contract section 2 shows; the card and the draft block already number by
+   `n`. `lumpmesh.py`'s volume error now names the lump by number. `quick-meshes-card` asserted that no two lumps share
+   a name, which the contract does not want (the window and app.py's `draft_numbers`, which refuses a shared name and
+   asks for the number, were written for repeated names): it now asserts no name ends in a number and `n` runs 1 to N
+   in list order. After: the housing's lumps are (1, side window), (2, side hole), (3, side hole), (4 to 9, snap
+   ledge), (10, USB-like side slot), (11, side hole). The window's list rows during the long build above read "1 side
+   window, 40 by 12 mm", "2 snap ledge, 10 mm wide" (the integrator saw "side window 1: side window, 40 by 12 mm"). No
+   C++ changed, so the window was not rebuilt: `python -B prometheus\native\tests\draft_window.py --port 8808 --out
+   <scratch>`: 4 of 4 cases (draft 15/15, checking 17/17, checked 9/9, stale 8/8); it serves its own frozen draft, so
+   it shows the window unharmed, and the long-build run above shows the new names in it.
+
+| tree | command | result | seconds | failures |
+|---|---|---|---|---|
+| a48c086 (before, exported) | `run.py quick --port 8807 --only app-long-build,app-angled-pull` | 1/2 | 42.0 | `app-long-build` |
+| f5746ff | `run.py quick --port 8806 --only app-angled-pull,app-long-build,app-draft,merge-piece-note,quick-meshes-card` | 5/5 | 46.5 | none |
+| f5746ff | `run.py quick --port 8806` | **40/40** | 205.8 | none |
+| f5746ff | `run.py full --port 8806` | **40/40** | 285.3 | none. Strict judge: official halves 9/9 (15,348.6 = engine.md), official guess 9/9 (0.0 = engine.md), hard halves 12/12 (23,227.5), hard guess 12/12 (1,000.0); `quick-caught` 68 of 70, 69, 140 of 153; `engine-ways-deferred` complete in 1.6 s and 6.0 s |
+
+Before and after, whole suites: full 39/40 (the integrator's final run at b36d72b, only `app-long-build` failing) to
+40/40; the long-build window 8 of 10 to 10 of 10; the draft window 4 of 4 to 4 of 4. Not done here: failures 2, 3, 6
+and 8 above (not mine; 2, 3 and 6 passed in these runs), and the first-answer test (still needs `claude auth login`).
