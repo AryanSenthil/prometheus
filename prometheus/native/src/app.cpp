@@ -162,8 +162,7 @@ void App::tick() {
     // reason: say why at once instead
     if (!pictureJobs.empty() && IsIconic(hwnd)) {
         for (long long n : pictureJobs)
-            bridge->refuse(n, "the window is minimized, so there is nothing on screen to take. Restore it (click Prometheus in "
-                              "the taskbar), then ask again.");
+            bridge->refuse(n, "it is minimized, so there is nothing on screen to take; restore it from the taskbar first.");
         report["pictures_refused_minimized"] = (int)report.value("pictures_refused_minimized", 0) + (int)pictureJobs.size();
         logLine("picture refused: the window is minimized");
         pictureJobs.clear();

@@ -176,10 +176,11 @@ bool Viewer::init(HWND hwnd, std::string& problem) {
 // at the new size. That copy fails (GL_INVALID_OPERATION: a multisampled copy must keep its size), the window
 // stays black where the view is, and OpenCASCADE then turns anti-aliasing off for the rest of the run. A full
 // redraw makes its buffers again at the new size first. Minimized (0 x 0) there is nothing to size.
+// --test viewer.resize_as_before=1 leaves the full redraw out, as before this fix, to try the repair in render().
 void Viewer::resized(bool minimized) {
     if (!view.IsNull() && !minimized) {
         view->MustBeResized();
-        view->Invalidate();
+        if (!app_.opt.test.count("viewer.resize_as_before")) view->Invalidate();
     }
     app_.dirty = true;
 }
