@@ -116,6 +116,17 @@ static LRESULT CALLBACK wndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
         SetWindowPos(hwnd, nullptr, r->left, r->top, r->right - r->left, r->bottom - r->top, SWP_NOZORDER | SWP_NOACTIVATE);
         return 0;
     }
+    case WM_KILLFOCUS:
+    case WM_CANCELMODE:
+        // the keyboard taken mid-drag (Alt+Tab, a window that pops up): the button is then let go over another
+        // window, so no button-up comes here and the view would go on turning as the mouse moves with no button held
+        if (app->viewer->dragging) {
+            app->viewer->ctl.ResetViewInput();
+            app->viewer->dragging = false;
+            if (GetCapture() == hwnd) ReleaseCapture();
+            app->dirty = true;
+        }
+        break;
     case WM_CLOSE: DestroyWindow(hwnd); return 0;
     case WM_DESTROY: PostQuitMessage(0); return 0;
     case WM_INPUT: app->viewer->message(hwnd, msg, wp, lp); return DefWindowProcW(hwnd, msg, wp, lp);
