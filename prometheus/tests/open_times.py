@@ -5,7 +5,7 @@
 Per file and run, three opens, each timed over HTTP:
   cold        a fresh app process (new --home), its engine imported (the app's log says so) before the call, and
               this STEP file's faces cache (prometheus/engine/cache/faces-v4-<sha256>.npz) deleted first;
-  cache-warm  another fresh app process, the faces cache the cold open wrote still there;
+  cache-warm  another fresh app process, the faces cache file the cold open's app wrote (waited for) still there;
   warm        the same process again, the same file opened a second time (the engine's memory cache).
 Prints one JSON line per open with the machine's CPU load (Win32_Processor LoadPercentage, sampled just before)
 and the answer's own "read in" and draft_s. Never touches port 8765."""
@@ -61,7 +61,8 @@ def opened(app, path, kind, run):
 
 def one(port, path, run):
     rows = []
-    for stale in CACHE.glob('faces-v4-' + hashlib.sha256(path.read_bytes()).hexdigest() + '*'):
+    store = CACHE / ('faces-v4-' + hashlib.sha256(path.read_bytes()).hexdigest() + '.npz')
+    for stale in CACHE.glob(store.stem + '*'):
         stale.unlink()
     for kind in ('cold', 'cache-warm'):
         app = harness.App(port)
@@ -71,6 +72,11 @@ def one(port, path, run):
             rows.append(opened(app, path, kind, run))
             line = next((l for l in (app.home / 'app.log').read_text(errors='replace').splitlines() if 'imported in' in l), '')
             rows[-1]['engine_import_s'] = float(line.split('imported in ')[1].split(' s')[0]) if line else None
+            if kind == 'cold':           # a running app writes the faces cache file (after its answer, since round 5)
+                until = time.time() + 60
+                while not store.exists() and time.time() < until:
+                    time.sleep(0.1)
+                rows[-1]['cache_written'] = store.exists()
             if kind == 'cache-warm':
                 rows.append(opened(app, path, 'warm', run))
         finally:

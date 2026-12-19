@@ -111,8 +111,24 @@ faces cache file and the stock fallback. The check asserts that order from the a
 
 ## Defects found
 
+None: this is a speed job. Found on the way, not changed: round 3's `prometheus/tests/draft_times.py` names its
+three housings under `incoming/parts/`, which this checkout does not have, so it cannot run as committed; the new
+`prometheus/tests/open_times.py` names the parts where they are now.
+
 ## For the owner
 
+- **Open CASCADE now loads when the app starts** (with the engine, on its background thread), so the first open of
+  a new file does not pay for it. The cost is at start-up and in memory even if every file opened is already in the
+  faces cache. The engine's import time before and after is under "Measured". If you prefer the old way (Open
+  CASCADE only when a new file is read), it is one line in `Engine._load`.
+- **What the first answer still waits for**: the one STEP parse, the 0.02 mm triangles and faces, then the draft
+  (up to 2 s). Going faster than that means a draft from other triangles than the exact engine's (the quick mold's
+  own reader, which reads 2 of the 5 files measured), so a draft that can differ from today's. Not done; your call.
+
 ## Could not be tested
+
+- An unloaded machine: about a dozen agents share it; every number has its load beside it.
+- A file on which the XCAF reader fails where the plain reader works: none in the repository (all 71 agree, in
+  full), so the fallback was tested by making the XCAF route fail on purpose.
 
 ## Final runs
