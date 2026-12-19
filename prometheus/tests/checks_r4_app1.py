@@ -1,0 +1,96 @@
+"""Round 4, tester app1: the tool server's own tools (open_file, switch_part, set_pull, keep, undo, decisions), the
+session folder (session.json, the decision log, mold.json), replay after a restart, and the HTTP door itself.
+
+Every check talks to an app over HTTP on the self-check's spare port with a fresh --home, as the others do. A check
+that needs an app started its own way (another --home, --budget, --ceiling) stops the shared one first and runs its
+own on the same port; run.py starts the shared one again for the next check that needs it. Nothing here asserts a
+time except as a generous ceiling. Details are kept to plain ASCII so run.py can print them anywhere."""
+import json
+import shutil
+import socket
+import time
+from pathlib import Path
+
+from harness import BOX, App, Fail, need, scratch, short
+
+ODD = '\u90e8\u54c1 \u03a9'            # CJK and Greek: outside the cp1252 code page that a redirected stdout uses on Windows
+
+
+def strict_json(data):
+    """JSON as a browser or the window's parser reads it: NaN and Infinity are not JSON."""
+    def refuse(token):
+        raise ValueError(f'{token} is not JSON')
+    return json.loads(data, parse_constant=refuse)
+
+
+def free_port(port, within=20.0):
+    """Wait until nothing answers on the port: the venv's python.exe is a launcher, and the interpreter it started
+    lets go of the port a moment after the launcher is stopped."""
+    until = time.time() + within
+    while time.time() < until:
+        probe = socket.socket()
+        probe.settimeout(0.3)
+        busy = probe.connect_ex(('127.0.0.1', port)) == 0
+        probe.close()
+        if not busy:
+            return
+        time.sleep(0.2)
+    raise Fail(f'port {port} still answers {within:g} s after the app on it was stopped')
+
+
+def own_app(ctx, extra=(), home=None):
+    """Stop the shared app and start one of this check's own on the same port (run.py restarts the shared one later)."""
+    shared = ctx['app']
+    shared.cleanup()
+    free_port(shared.port)
+    app = App(shared.port, extra=extra)
+    if home is not None:
+        app.home = home
+        app.start(fresh=False)
+    else:
+        app.start()
+    return app
+
+
+# ------------------------------------------------------------------ names and folders outside the cp1252 code page
+
+def non_ascii(ctx):
+    """The app answers whatever letters a folder, a file or a part name holds. When the window starts the app, its
+    output goes to a log file, which Python writes in the computer's code page (cp1252 here); a log line with a letter
+    outside it used to raise inside the request, so the caller got no answer at all, and a sessions folder with such a
+    letter (a Polish, Turkish, Greek, Russian or Chinese account name) stopped the app at its start.
+    Catches: the app not starting with such a --home, open_file of such a file (in a folder with spaces) answering
+    nothing, a part named so, a refusal echoing such a name."""
+    try:
+        return non_ascii_steps(ctx)
+    except Fail as fail:                    # the fact in plain ASCII, so any console can print it
+        raise Fail(str(fail).encode('ascii', 'backslashreplace').decode())
+
+
+def non_ascii_steps(ctx):
+    home = scratch('app1 home ' + ODD + ' ')
+    app = own_app(ctx, home=home)
+    try:
+        folder = scratch('app1 folder ' + ODD + ' ')
+        part = folder / (ODD + ' box.step')
+        shutil.copy(BOX, part)
+        try:
+            opened = app.tool('open_file', {'path': str(part)}, timeout=120)
+        except OSError as error:            # RemoteDisconnected, a reset: the app closed the connection without an answer
+            need(False, f'open_file on a file named with non-cp1252 letters got no answer ({type(error).__name__})')
+        need('error' not in opened and opened['say'].startswith('Opened ' + part.name),
+             f'open_file on a file named with non-cp1252 letters: {short(opened.get("say"))}')
+        need(Path(opened['session']).is_file() and str(home) in opened['session'], 'the session is not in the --home given')
+        named = app.tool('open_file', {'path': str(BOX), 'names': ['Geh\u00e4use ' + ODD]})
+        need('error' not in named, 'open_file with a part name outside cp1252 was refused')
+        pulled = app.tool('set_pull', {'direction': [0, 0, 1], 'why': 'self-check ' + ODD})
+        need('error' not in pulled and ODD in pulled['say'], 'set_pull on a part named outside cp1252 did not answer with its name')
+        rows = app.tool('decisions')
+        need([r['why'] for r in rows['decisions']] == ['self-check ' + ODD], 'the why outside cp1252 was not kept as given')
+        missing = app.tool('switch_part', {'part': ODD})
+        need('error' in missing and ODD in missing['say'], 'switch_part to a missing name outside cp1252 was not refused with the name')
+        saved = json.loads(Path(rows['session']).read_text(encoding='utf-8'))
+        need(saved['parts'][0]['name'] == 'Geh\u00e4use ' + ODD, 'session.json does not keep the part name as given')
+    finally:
+        app.cleanup()
+    return 'app started with a --home outside cp1252; a file, a part name, a why and a refusal outside cp1252 all answered'

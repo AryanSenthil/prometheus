@@ -3029,6 +3029,10 @@ def make_handler(tools, bridge, port):
 
 def main(argv):
     global BUDGET, CEILING
+    if sys.stdout is not None and hasattr(sys.stdout, 'reconfigure'):
+        # started by the window, the log is a file in the computer's code page (cp1252): a letter it lacks (a part or
+        # folder name in Polish, Greek, Chinese...) is written escaped, never raised, so a log line cannot stop a reply
+        sys.stdout.reconfigure(errors='backslashreplace')
     from prometheus import ports
     # with no --port: this copy's own port (.prometheus-port, written by setup), else 8765 (the owner's own copy)
     options = dict(port=str(ports.recorded(HERE.parent) or 8765), home=str(HERE / 'sessions'), engine='prometheus.engine',
