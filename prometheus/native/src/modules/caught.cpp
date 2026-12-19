@@ -192,6 +192,12 @@ public:
             return true;
         }
         Lump& c = p->caught[li];
+        if (c.draft) {
+            error = "Draft " + std::to_string(c.number) + " is from the quick draft" +
+                    (c.action.empty() ? std::string(": it has no proved way out.") : ": it proposes a " + c.action + ", which is not a proved way out.") +
+                    "\nAsk the engineer for the pull; once the exact engine has built it, its caught steel has proved ways to show.";
+            return true;
+        }
         int n = value.is_object() && value.contains("way") && value["way"].is_number() ? value["way"].get<int>() : 1;
         if (n < 1 || n > (int)c.ways.size()) {
             size_t k = c.ways.size();
@@ -357,6 +363,11 @@ public:
         if (!S.section.on) drawIssueLines(app, *p, dl);
         if (!S.section.on) drawDraftMoves(app, *p, dl);
         pinSpots(app, *p);
+        if (!app.spinning) {                                  // the balloons drawn this frame, with their numbers (--report)
+            json pins = json::array();
+            for (auto& h : pins_) pins.push_back({{"lump", h.lump}, {"no", h.no}, {"at", {std::lround(h.x), std::lround(h.y)}}});
+            app.report["caught"]["pins"] = pins;
+        }
         if (logPins_ && !pins_.empty()) {                     // where the pins are, once per result (for click checks)
             logPins_ = false;
             std::string t = "caught pins:";
@@ -1099,13 +1110,11 @@ private:
             anchor = lumpAt(c);
             if (c.draft) {
                 lines.push_back({{"Draft " + std::to_string(c.number), hexA("#e5483f", 1), true}, {" about " + mm3Text(c.mm3) + ", draft, not proved", dim}});
-                lines.push_back({{draftLabel(c, S.ways), text}});
                 if (!c.action.empty()) {
                     V3 pl = p.hasPull ? p.pull : p.draftPull;
-                    std::string t = "proposed " + c.action + ", " + (S.ways ? dirText(c.actionDir) : dirWords(c.actionDir, pl, p.hasPull || p.hasDraftPull));
-                    if (c.frees >= 0) t += c.frees >= 0.995 ? std::string(", frees it") : ", frees about " + std::to_string((int)std::lround(c.frees * 100)) + "%";
-                    lines.push_back({{t, hexA("#b7791f", 1)}});
-                }
+                    lines.push_back({{"proposed " + c.action + ", " + (S.ways ? dirText(c.actionDir) : dirWords(c.actionDir, pl, p.hasPull || p.hasDraftPull)), hexA("#b7791f", 1)}});
+                    if (c.frees >= 0) lines.push_back({{c.frees >= 0.995 ? std::string("which frees all of it, by the draft") : "which frees about " + std::to_string((int)std::lround(c.frees * 100)) + "% of it, by the draft", dim}});
+                } else lines.push_back({{"no move proposed", dim}});
             } else
             lines.push_back({{"Issue " + std::to_string(issueNo(p, c)), hexA("#e5483f", 1), true}, {" caught steel, " + mm3Text(c.mm3), dim}});
             if (!c.score.is_null()) {
@@ -1132,7 +1141,8 @@ private:
                                                    : "part " + nm + " in the way after " + fmt(x.min) + (x.max - x.min > 0.5 ? "\xE2\x80\x93" + fmt(x.max) : std::string()) + " mm";
                     lines.push_back({{t, dim}});
                 }
-            if (!c.draft && !c.note.empty() && (S.ways || !axisy(c.note))) noteText = c.note;
+            if (c.draft) noteText = draftLabel(c, S.ways);           // its name, wrapped like an issue's note
+            else if (!c.note.empty() && (S.ways || !axisy(c.note))) noteText = c.note;
         } else {
             for (size_t i = 0; i < p.pieces.size(); ++i) {
                 Piece& q = p.pieces[i];

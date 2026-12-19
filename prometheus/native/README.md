@@ -255,3 +255,20 @@ the part drawn just in front of it with a small GLSL program, diagonal stripes f
   failure caught). The report also gets `caught.stripes` (per lump of the current part: triangles, shown, look) and
   `caught.stripe_program_ok`. The report gets `caught.colours` (the touching check per part), `caught.words_check`,
   `caught.tags` (each tag and why one was left out), `caught.card`, `caught.tags_spin` (with `--spin`).
+
+## The quick draft (job quick-window)
+
+How the draft looks is in `NEXT.md` (the colour rules). In the code: `result.cpp` `readDraft` reads a part's `draft`
+block (on its `file_parts` entry, else its `parts` entry); draft lumps go into `Part::caught` with `Lump::draft` set
+and the name `draft <n>`, so `issueNo` gives the balloon `n`; their own name is `Lump::label`. A lump that came with
+no mesh gets a cube of its volume at its point (`Lump::boxed`). `caught.cpp` stripes a draft lump's own mesh and
+draws its proposed move (`drawDraftMoves`); `panels.cpp` words the issue list. The `state` call lists draft lumps
+under the part's `draft` (with `status` and `shown`), not under `caught`; a click on a draft lump sends `draft`, `n`
+and `draft_name` with the click.
+
+`--report` gains `caught.drafts` (every part's draft block as read: status, drawn or not, each lump's `n`, name,
+mesh, triangles and stripe triangles), `caught.draft_moves` (each arrow, drawn or why not), `caught.pins` (the
+balloons drawn, with their numbers), `panels.issues` (the list's title, what it says once, each row) and
+`panels.status_line`. The window's own test: `python -B prometheus\native\tests\draft_window.py --port N` writes a
+session folder by hand (the synthetic housing and the frozen draft `tests\housing-draft.json`), serves it with a
+stand-in for the tool server, and runs four cases (draft, checking, checked, stale) headless.
