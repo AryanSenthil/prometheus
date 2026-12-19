@@ -159,7 +159,10 @@ public:
         }
         app.report["caught"]["drafts"] = drafts;
         auto& sh = S.caught.showing;
-        if (sh.on && !findLump(app, sh.lump)) sh = CaughtState::Showing{};
+        if (sh.on) {                       // the way being played must still exist in the new result, or it stops
+            Lump* L = findLump(app, sh.lump);
+            if (!L || sh.way > (int)L->ways.size()) sh = CaughtState::Showing{};
+        }
         warmStripes(app);
         logPins_ = true;
         if (!testsDone_) { testsDone_ = true; applyTests(app); }
