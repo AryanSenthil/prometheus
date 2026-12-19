@@ -24,8 +24,8 @@ THINGS TO SAY OR TRY
   7. Click a face, then say "cut on that face" or "put a slider on that face, straight out".
   8. Say "open my part" with the path of one of your own STEP files, and give it a pull. This one matters most.
 
-HOW TO COMMENT: say "add a comment" to Claude and say what you did, what happened and what you wanted, or press the
-Comment button in the window (or the key C). Each comment is saved in the folder "feedback" here, with a picture. When you are
+HOW TO COMMENT: say "add a comment" to Claude and say what you did, what happened and what you wanted.
+Each comment is saved in the folder "feedback" here, with a picture. When you are
 done, say "send my comments" or double-click "Send feedback.bat": it makes one zip and shows it. Send that zip back
 by e-mail or chat. Nothing is sent by itself, and your parts stay on your computer.
 

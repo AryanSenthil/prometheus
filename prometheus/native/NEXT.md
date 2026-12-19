@@ -19,7 +19,7 @@ Claude Code is at the top of `README.md`.
   download; `-Zip <file>` takes a zip handed over by itself; `-FromSource` installs the tools and builds, after a
   yes. `./run start` starts the window and `./run <tool> name=value` calls any tool from PowerShell or Git Bash.
   `CLAUDE.md` tells a tester's Claude all of it.
-- **Comments.** A Comment pill in the window (key C) and a `comment` tool save a note and a picture of the window
+- **Comments.** The `comment` tool (through Claude Code) saves a note and a picture of the window
   into `feedback\`; `./run feedback` or `Send feedback.bat` zips them for the tester to send. Nothing is sent by the
   app. Returned comments get their numbers in `TESTING.md`.
 
@@ -34,7 +34,6 @@ Not checked, and worth a comment from the first tester:
 
 - A second PC of any kind: Windows 10, another graphics card, a PC without the Microsoft C++ runtime.
 - A real Claude Code session on a tester's PC. An agent on the build computer followed `CLAUDE.md` literally.
-- A real keyboard in the Comment card, and the link that opens the feedback folder.
 - The build-from-source route end to end. Its plan, its Python step and its build step ran; installing the compiler
   and fetching the libraries were only read, because the build computer already has them.
 - What Windows says when the zip, handed over by itself, is unzipped and started (the app is not signed).

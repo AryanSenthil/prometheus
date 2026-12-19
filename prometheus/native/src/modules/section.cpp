@@ -165,7 +165,7 @@ public:
                 // While the test runs, mouse input it did not post is not the test's: a move from someone else's
                 // cursor while this window holds the mouse would turn the camera or break a click, and a "mouse left"
                 // would make the panels forget where the test's cursor is. So only marked messages get through.
-                if (m != WM_MOUSEWHEEL && m != WM_MOUSEHWHEEL && m != WM_MOUSELEAVE && (w & TEST_MARK)) w &= ~TEST_MARK;
+                if (m != WM_MOUSEHWHEEL && m != WM_MOUSELEAVE && (w & TEST_MARK)) w &= ~TEST_MARK;    // a wheel step's too
                 else { ++s->testDropped_; return 0; }
             }
             // choosing a face: a crosshair over the model, as the browser's canvas shows (not over a panel)
@@ -1644,6 +1644,19 @@ public:
             if (p.size() == 2) { x = p[0].get<double>(); y = p[1].get<double>(); return true; }
         }
         if (p.is_object() && isVec(p.value("world", json()))) { ImVec2 q = toScreen(C, jv(p["world"])); x = q.x; y = q.y; return true; }
+        // {"report": ["panels", "corner", "ends", "+X"]}: a point the window's report holds now (another module's place)
+        if (p.is_object() && p.contains("report") && p["report"].is_array()) {
+            const json* j = &app.report;
+            for (auto& k : p["report"]) {
+                if (!k.is_string() || !j->is_object() || !j->contains(k.get<std::string>())) { j = nullptr; break; }
+                j = &(*j)[k.get<std::string>()];
+            }
+            if (j && j->is_array() && j->size() >= 2 && (*j)[0].is_number() && (*j)[1].is_number()) {
+                x = (*j)[0].get<double>();
+                y = (*j)[1].get<double>();
+                return true;
+            }
+        }
         if (p.is_object() && p.contains("body")) {
             BodyRef b = findBody(app, p["body"].get<std::string>());
             auto g = b.ok() ? geoOf(app, b) : nullptr;
@@ -1698,6 +1711,9 @@ public:
         st["exact"] = rp && !rp->shape.IsNull();            // the part's own STEP faces are in (not only its triangles)
         gp_Dir up = app.viewer->view->Camera()->Up();
         st["view"]["up"] = round3({up.X(), up.Y(), up.Z()}, 5);
+        // the panels' own report of the faint globe and the corner axes, as last drawn (globe_window.py reads them)
+        if (app.report.contains("panels") && app.report["panels"].is_object())
+            for (const char* k : {"globe", "corner"}) if (app.report["panels"].contains(k)) st["panels"][k] = app.report["panels"][k];
         CURSORINFO ci{sizeof ci};               // which pointer Windows shows now (the crosshair while choosing)
         if (GetCursorInfo(&ci)) st["cursor"] = ci.hCursor == LoadCursorW(nullptr, IDC_CROSS) ? "crosshair" : ci.hCursor == LoadCursorW(nullptr, IDC_ARROW) ? "arrow" : "other";
         if (!dragCosts_.empty()) {
@@ -1776,6 +1792,7 @@ public:
                 SetWindowPos(app.hwnd, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
             }
             testOut_["done"] = true;
+            testOut_["report"] = app.report;         // the window's report as it is at the end (--report is written earlier)
             writeTest(app);
             if (test_.value("quit", false)) PostMessageW(app.hwnd, WM_CLOSE, 0, 0);
             return;
@@ -1849,16 +1866,35 @@ public:
             } else if (st.contains("drag")) {
                 const json& d = st["drag"];
                 if (!resolvePoint(app, d["from"], x, y, why)) throw std::runtime_error(why);
-                double tx = x + d["by"][0].get<double>() * s, ty = y + d["by"][1].get<double>() * s;
+                double tx, ty;
+                if (d.contains("to")) { if (!resolvePoint(app, d["to"], tx, ty, why)) throw std::runtime_error(why); }    // to a point
+                else { tx = x + d["by"][0].get<double>() * s; ty = y + d["by"][1].get<double>() * s; }
                 int n = d.value("steps", 20);
-                WPARAM mk = MK_LBUTTON;
+                // "button": "middle" or "right" (default left); "shift": true holds Shift; "back": true goes out to the
+                // end and back again before the release, so the press and the release are at the same place
+                std::string b = d.value("button", std::string("left"));
+                UINT down = b == "middle" ? WM_MBUTTONDOWN : b == "right" ? WM_RBUTTONDOWN : WM_LBUTTONDOWN;
+                UINT up = b == "middle" ? WM_MBUTTONUP : b == "right" ? WM_RBUTTONUP : WM_LBUTTONUP;
+                WPARAM mk = (b == "middle" ? MK_MBUTTON : b == "right" ? MK_RBUTTON : MK_LBUTTON) | (d.value("shift", false) ? MK_SHIFT : 0);
+                bool back = d.value("back", false);
                 size_t start = testMsgs_.size();
                 post(WM_MOUSEMOVE, 0, x, y);
-                post(WM_LBUTTONDOWN, mk, x, y);
+                post(down, mk, x, y);
                 for (int i = 1; i <= n; ++i) post(WM_MOUSEMOVE, mk, x + (tx - x) * i / n, y + (ty - y) * i / n);
-                post(WM_LBUTTONUP, 0, tx, ty);
+                if (back) for (int i = n - 1; i >= 0; --i) post(WM_MOUSEMOVE, mk, x + (tx - x) * i / n, y + (ty - y) * i / n);
+                double ux = back ? x : tx, uy = back ? y : ty;
+                post(up, mk & ~(WPARAM)(MK_LBUTTON | MK_MBUTTON | MK_RBUTTON), ux, uy);
                 addStrays(st, start);
-                testOut_[label] = json{{"from", {x, y}}, {"to", {tx, ty}}, {"px", std::hypot(tx - x, ty - y)}};
+                testOut_[label] = json{{"from", {x, y}}, {"to", {tx, ty}}, {"up", {ux, uy}}, {"px", std::hypot(tx - x, ty - y)}, {"button", b}};
+            } else if (st.contains("wheel")) {      // {"wheel": P, "notches": n}: the cursor to P, then n wheel notches
+                if (!resolvePoint(app, st["wheel"], x, y, why)) throw std::runtime_error(why);
+                post(WM_MOUSEMOVE, 0, x, y);
+                POINT sp{(LONG)std::lround(x), (LONG)std::lround(y)};
+                ClientToScreen(app.hwnd, &sp);         // a wheel message carries screen pixels
+                int notches = st.value("notches", 1);
+                for (int i = 0; i < std::abs(notches); ++i)
+                    post(WM_MOUSEWHEEL, MAKEWPARAM(0, (WORD)(short)(notches > 0 ? WHEEL_DELTA : -WHEEL_DELTA)), sp.x, sp.y);
+                testOut_[label] = json{{"at", {x, y}}, {"notches", notches}};
             } else if (st.contains("record")) {
                 testOut_[st["record"].get<std::string>()] = record(app);
                 writeTest(app);                         // kept on disk as it goes, in case the window is closed first

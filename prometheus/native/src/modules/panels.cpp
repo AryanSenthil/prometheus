@@ -9,9 +9,6 @@
 // starts on the model keeps turning when it crosses a panel (main.cpp, Viewer::dragging).
 //
 // It sets State::covered each frame from where the panels are, as the browser's measure() does.
-//
-// The Comment button (C, top right beside the home button) is new here, not ported: a card to write a tester's
-// comment, sent to the tool server's `comment` tool, which saves it with a picture of the window in feedback\.
 #include "common.h"
 #include "app.h"
 #include "helper.h"
@@ -20,11 +17,10 @@
 #include "timeline.h"
 #include "viewer.h"
 #include "panels_draw.h"
-#include "panels_comment.h"
+#include "panels_title.h"
 #include "caught_geom.h"
 
 #include <imgui.h>
-#include <shellapi.h>
 #include <GL/gl.h>
 
 #include <BRepBndLib.hxx>
@@ -261,17 +257,26 @@ public:
         // a new result never moves the timeline (the core keeps State::opening); forget what no longer exists
         if (!S.panels.hover.empty() && !app.scene->byName(S.panels.hover).ok()) S.panels.hover.clear();
         partR_.clear();
+        partC_.clear();
         for (auto& p : S.parts) {
             double r = 0;
+            V3 mid{0, 0, 0};
             if (!p.shape.IsNull()) {
                 Bnd_Box b;
                 BRepBndLib::Add(p.shape, b);
-                if (!b.IsVoid()) { double x0, y0, z0, x1, y1, z1; b.Get(x0, y0, z0, x1, y1, z1); r = std::sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0) + (z1 - z0) * (z1 - z0)) / 2; }
+                if (!b.IsVoid()) {
+                    double x0, y0, z0, x1, y1, z1;
+                    b.Get(x0, y0, z0, x1, y1, z1);
+                    r = std::sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0) + (z1 - z0) * (z1 - z0)) / 2;
+                    mid = {(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2};
+                }
             } else if (p.body) {
                 V3 d = sub3(p.body->hi, p.body->lo);
                 r = std::sqrt(dot3(d, d)) / 2;
+                mid = add3(p.body->lo, sub3(p.body->hi, p.body->lo), 0.5);
             }
             partR_.push_back(r);
+            partC_.push_back(mid);
         }
         // the title: the STEP file's name, then the build's name. The window knows the file once it has read the
         // session; when it has not (joined to a server with another --home), the server's mold.json names it
@@ -300,7 +305,6 @@ public:
                             {"scale", s_}};
         st["panels"]["drawn"] = app.report.contains("panels") ? app.report["panels"] : json();   // what --report has (checks)
         st["playing"] = S.panels.playing;
-        st["comment"] = json{{"open", commentOpen_}, {"saving", pending_ != nullptr}, {"last", lastSaved_ ? json(lastSaved_) : json()}};
     }
 
     bool input(App& app, const InputEvent& e) override {
@@ -312,7 +316,6 @@ public:
         case 'W': setSwitch(app, S.ways, !S.ways); return true;
         case 'A': setSwitch(app, S.allParts, !S.allParts); return true;
         case 'B': toggleBar(app); return true;
-        case 'C': openComment(app, true); return true;
         case VK_SPACE: togglePlay(app); return true;
         case VK_ESCAPE:
             // first close what is open, then show all
@@ -328,6 +331,9 @@ public:
         State& S = app.state;
         Part* p = S.part();
         double now = nowSeconds();
+        // a drag on the corner axes turns the view here, before the view draws, so the model, the axes and the globe
+        // drawn in one frame agree
+        if (grab_.pending) { grab_.pending = false; app.viewer->dragTurn(grab_.yaw, grab_.pitch, grab_.dx, grab_.dy); }
         // the playhead under the cursor while it is dragged: read the cursor now, so the model and the playhead
         // drawn in this frame agree
         if (scrub_ && p && nSeg(*p)) {
@@ -394,14 +400,12 @@ public:
         drawGlobe(app);
         drawBar(app);
         drawParts(app);
-        placeCommentPill();
         drawPills(app);
         drawShown(app);
         drawCorner(app);
         drawIssues(app);
         drawNav(app);
         drawStatus(app);
-        drawCommentPill(app);
 
         // the body under the cursor: a panel's first, else the model's
         State::Covered c{};
@@ -427,7 +431,6 @@ public:
 
         drawCard();
         if (nameAsked_) updateTitle(app);
-        drawComment(app);
         drawTip(app);
         ImGui::GetForegroundDrawList()->AddCallback(srgbBack, nullptr);
 
@@ -551,8 +554,6 @@ private:
                 S.allParts = j.value("all_parts", S.allParts);
                 barOpen_ = barChoice_ = j.value("bar_open", barOpen_);
                 words_ = j.value("words", words_);
-                commentName_ = j.value("name", std::string());
-                snprintf(nameBuf_, sizeof nameBuf_, "%s", commentName_.c_str());
             } catch (...) { logLine("panels: the settings file could not be read; using the defaults"); }
         }
         allPartsFlag_ = app.opt.allParts;
@@ -562,7 +563,7 @@ private:
     json settingsJson(App& app) const {
         const State& S = app.state;
         return json{{"labels", S.labels}, {"issues", S.issues}, {"ways", S.ways}, {"all_parts", allPartsFlag_ ? savedAll_() : S.allParts},
-                    {"bar_open", barChoice_}, {"words", words_}, {"name", commentName_}};
+                    {"bar_open", barChoice_}, {"words", words_}};
     }
     bool savedAll_() const { return saved_.is_object() ? saved_.value("all_parts", false) : false; }
     void saveIfChanged(App& app) {
@@ -633,22 +634,28 @@ private:
 
     // ---------------------------------------------------------------- the faint globe round the part
     std::vector<double> partR_;
+    std::vector<V3> partC_;                                  // the middle of each part's box
     double turnedAt_ = -10;
     V3 lastFrom_{0, 0, 0};
+    // the report (prometheus\native\tests\globe_window.py): where the globe was drawn this frame, round what, and the
+    // camera it was drawn with, so a test can project the part's middle itself and compare
+    void globeReport(App& app, json j) { if (!app.spinning) app.report["panels"]["globe"] = std::move(j); }
     void drawGlobe(App& app) {
         State& S = app.state;
         Part* p = S.part();
-        if (!p || S.cur >= (int)partR_.size() || partR_[S.cur] <= 0) return;
+        if (!p || S.cur >= (int)partR_.size() || partR_[S.cur] <= 0) { globeReport(app, json{{"shown", false}, {"why", "no part"}}); return; }
         auto cam = app.viewer->view->Camera();
         double R = partR_[S.cur] * 1.06;
         double mmPerPx = cam->ViewDimensions().Y() / std::max(1.f, H_);
         double rpx = R / mmPerPx;
-        if (rpx < 12 * s_) return;
+        if (rpx < 12 * s_) { globeReport(app, json{{"shown", false}, {"why", "too small"}, {"r_px", rpx}}); return; }
         double since = now_ - turnedAt_;
         double k = 1 - smooth(0.15, 0.7, since);
         if (since < 0.75) again(app);
         float front = (float)(0.10 + 0.20 * k), back = (float)(0.045 + 0.08 * k);
-        gp_Pnt c = app.viewer->pivot();
+        // round the current part's own middle (not the mold's, not the middle of the view): it follows the part
+        // through a pan, a zoom and a turn, so it shows where the part is
+        const V3& C = partC_[S.cur];
         gp_Dir d = cam->Direction();
         V3 eye{-d.X(), -d.Y(), -d.Z()};
         auto toPx = [&](const V3& q) {
@@ -657,7 +664,6 @@ private:
         };
         ImDrawList* dl = ImGui::GetBackgroundDrawList();
         ImU32 ink = hex(0x3a4a5c);
-        V3 C{c.X(), c.Y(), c.Z()};
         ImVec2 c0 = toPx(C);
         dl->AddCircle(c0, (float)rpx, fade(ink, front), 96, 1.0f * s_);
         for (int a = 0; a < 3; ++a) {
@@ -680,6 +686,13 @@ private:
             }
         }
         dl->AddCircleFilled(c0, 2 * s_, fade(ink, front + 0.05f));
+        gp_Pnt ce = cam->Eye(), cc = cam->Center();
+        gp_Dir cu = cam->Up();
+        globeReport(app, json{{"shown", true}, {"centre", {c0.x, c0.y}}, {"r_px", rpx}, {"on", {C[0], C[1], C[2]}}, {"r_mm", R},
+                              {"part", p->name}, {"part_middle", {partC_[S.cur][0], partC_[S.cur][1], partC_[S.cur][2]}},
+                              {"alpha", {front, back}},
+                              {"camera", {{"eye", {ce.X(), ce.Y(), ce.Z()}}, {"at", {cc.X(), cc.Y(), cc.Z()}}, {"up", {cu.X(), cu.Y(), cu.Z()}},
+                                          {"dir", {d.X(), d.Y(), d.Z()}}, {"mm_high", cam->ViewDimensions().Y()}, {"size", {W_, H_}}}}});
     }
 
     // ---------------------------------------------------------------- the bottom bar: transport, timeline, switcher
@@ -1239,7 +1252,7 @@ private:
                 total += widths[i] + (i ? px(6) : 0);
             }
         };
-        float cornerLeft = commentX_ - px(8);
+        float cornerLeft = W_ - px(8 + 84 + 26) - px(8);          // the home button's left (drawCorner)
         bool icons = narrow(640);
         measure(icons);
         if (!icons && x0 + total > cornerLeft) { icons = true; measure(true); }
@@ -1327,12 +1340,30 @@ private:
             }
         std::sort(ends.begin(), ends.end(), [](const End& a, const End& b) { return a.z < b.z; });
         Hit ar = hit("##axes", cx0, cy0, n, n);
+        // a left drag that starts here turns the view, as Fusion's view cube does, with the window's one turn
+        // (Viewer::dragTurn, as a drag on the model); a press and release that moved no further than the view's own
+        // click threshold is still a click. The press is ImGui's, so nothing of the drag reaches the 3D view.
+        ImGuiIO& io = ImGui::GetIO();
+        if (ar.activated) {
+            grab_ = Grab{};
+            grab_.on = true;
+            grab_.x = io.MouseClickedPos[0].x;
+            grab_.y = io.MouseClickedPos[0].y;
+            app.viewer->yawPitch(grab_.yaw, grab_.pitch);
+        }
+        if (grab_.on && (ar.active || ar.released) && ImGui::IsMousePosValid()) {
+            float dx = io.MousePos.x - grab_.x, dy = io.MousePos.y - grab_.y;
+            if (!grab_.moved && std::max(std::fabs(dx), std::fabs(dy)) > app.viewer->ctl.clickThreshold()) { grab_.moved = true; ++turns_; }
+            if (grab_.moved) { grab_.dx = dx; grab_.dy = dy; grab_.pending = true; again(app); }    // turned in draw3d
+        }
+        bool turning = grab_.on && grab_.moved;
+        if (!ar.active) grab_.on = false;
         ImVec2 m = ImGui::GetMousePos();
         int hot = -1;
-        for (int i = (int)ends.size() - 1; i >= 0 && ar.hovered; --i)
+        for (int i = (int)ends.size() - 1; i >= 0 && ar.hovered && !turning; --i)
             if (std::hypot(ends[i].x - m.x, ends[i].y - m.y) < px(9)) { hot = i; break; }
         if (ar.hovered && hot < 0) ImGui::SetMouseCursor(ImGuiMouseCursor_Arrow);
-        if (ar.hovered) tip("Click an axis to look along it");
+        if (ar.hovered) tip("Click an axis to look along it; drag to turn");
         const ImU32 cols[3] = {hex(0xe5534b), hex(0x3fa34d), hex(0x2f6bff)};
         for (int i = 0; i < (int)ends.size(); ++i) {
             auto& e = ends[i];
@@ -1350,9 +1381,19 @@ private:
                 dl->AddCircle(ImVec2(e.x, e.y), px(i == hot ? 5.5f : 4.5f), fade(cols[e.k], al), 0, px(1.4f));
             }
         }
-        if (ar.clicked && hot >= 0) { app.viewer->lookFrom(ends[hot].a); again(app); }
+        if (ar.clicked && hot >= 0 && !turning) { app.viewer->lookFrom(ends[hot].a); ++looks_; again(app); }
+        // the report (globe_window.py): where the corner and each axis end are this frame, and what it did so far
+        if (!app.spinning) {
+            json at = json::object();
+            for (auto& e : ends) at[std::string(e.sg > 0 ? "+" : "-") + "XYZ"[e.k]] = {e.x, e.y};
+            app.report["panels"]["corner"] = json{{"middle", {cx0 + c, cy0 + c}}, {"rect", {cx0, cy0, cx0 + n, cy0 + n}}, {"ends", at},
+                                                  {"looks", looks_}, {"turns", turns_}, {"scale", s_}, {"dpi_scale", app.viewer->dpiScale}};
+        }
         ImGui::End();
     }
+    int looks_ = 0, turns_ = 0;                              // clicks on an axis end that looked along it; drags that turned
+    // a drag on the corner: where it was pressed, the yaw and pitch then, and the turn wanted for the next frame
+    struct Grab { bool on = false, moved = false, pending = false; float x = 0, y = 0, dx = 0, dy = 0; double yaw = 0, pitch = 0; } grab_;
 
     // ---------------------------------------------------------------- the issue list with the demolding score
     bool issuesShut_ = false;
@@ -1748,303 +1789,6 @@ private:
         shadow(dl, ImVec2(x, y), ImVec2(x + w, y + h), px(8));
         dl->AddRectFilled(ImVec2(x, y), ImVec2(x + w, y + h), TIP, px(8));
         textTop(dl, 0, 11.5f, x + px(9), y + px(5), TIP_TEXT, tipText_, maxW);
-    }
-
-    // ---------------------------------------------------------------- the Comment button and its card (new here)
-    // A pill beside the home button (C) opens a card: a box for the comment, a name line (remembered), Save and
-    // Cancel. Save sends the words to the tool server's `comment` tool, which asks this window for its state and a
-    // picture (the card is left out of that frame) and saves both in the feedback folder. While the card is open the
-    // keyboard is the card's: no key reaches the app's own (S, L, I, W, A, B, H, F, Space, arrows...).
-    bool commentOpen_ = false, commentFocus_ = false, commentDropChars_ = false;
-    float commentX_ = 0, commentW_ = 0;
-    bool commentIcons_ = false;
-    static const int MOST_CHARS = 4000;        // the tool's limit, in characters of any script
-    char textBuf_[MOST_CHARS * 4 + 1] = {0};   // room for 4,000 characters even at four bytes each (UTF-8)
-    bool atMost_ = false;                      // the box is full: the card says so
-    // keeps the box to 4,000 characters (not bytes): anything typed or pasted past that is taken off, and said
-    static int limitChars(ImGuiInputTextCallbackData* d) {
-        auto* self = (Panels*)d->UserData;
-        int chars = 0, cut = -1;
-        for (int i = 0; i < d->BufTextLen; ++i)
-            if (((unsigned char)d->Buf[i] & 0xC0) != 0x80 && ++chars > MOST_CHARS) { cut = i; break; }
-        if (cut >= 0) { d->DeleteChars(cut, d->BufTextLen - cut); self->atMost_ = true; }
-        else self->atMost_ = chars >= MOST_CHARS;
-        return 0;
-    }
-    char nameBuf_[81] = {0};
-    std::string commentName_;                  // the name line as last saved (remembered in prometheus-panels.json)
-    std::shared_ptr<CommentReply> pending_;
-    std::string commentNote_;                  // the card's line under the box: saved, refused, or the server away
-    bool commentOk_ = false, testing_ = false, cardShownEvent_ = false;
-    int lastSaved_ = 0;
-    std::string feedbackFolder_;
-
-    void placeCommentPill() {
-        float hx = W_ - px(8 + 84 + 26);                     // the home button's left (drawCorner)
-        commentIcons_ = narrow(640);
-        commentW_ = commentIcons_ ? px(8 + 14 + 8) : px(9 + 14 + 5) + tsize(0, 12, "Comment").x + px(11);
-        commentX_ = hx - px(6) - commentW_;
-    }
-    json commentLook(App& app) {                             // what the card must never change: for the checks
-        State& S = app.state;
-        return json{{"switches", {{"labels", S.labels}, {"issues", S.issues}, {"ways", S.ways}, {"all_parts", S.allParts}}},
-                    {"cut", S.section.on}, {"opening", S.opening}, {"view", app.viewer->viewJson()}, {"highlighted", S.highlighted},
-                    {"hidden", (int)S.hidden.size()}, {"title", windowTitle(app)}, {"bar", barOpen_}, {"playing", S.panels.playing}, {"part", S.part() ? S.part()->name : ""}};
-    }
-    static std::string windowTitle(App& app) {
-        wchar_t t[256] = {0};
-        GetWindowTextW(app.hwnd, t, 256);
-        return utf8(t);
-    }
-    void commentEvent(App& app, const std::string& what, json more = json::object()) {
-        more["what"] = what;
-        more["look"] = commentLook(app);
-        more["text"] = std::string(textBuf_);
-        more["rects"] = app.report["comment"]["rects"];
-        more["window"] = {W_, H_, partsRight_};
-        more["note"] = commentNote_;
-        more["at_most"] = atMost_;
-        app.report["comment"]["events"].push_back(more);
-        // --test panels.comment_out=FILE: the card's events as they happen (the section test's own record has no
-        // switches, and --report is written before a scripted test ends)
-        auto t = app.opt.test.find("panels.comment_out");
-        if (t != app.opt.test.end()) { std::ofstream f(wide(t->second), std::ios::binary); f << app.report["comment"].dump(1); }
-    }
-    void openComment(App& app, bool byKey) {
-        if (commentOpen_) return;
-        commentOpen_ = commentFocus_ = true;
-        commentDropChars_ = byKey;                            // the C that opened it must not land in the box
-        cardShownEvent_ = testing_;
-        // --test panels.comment_prefill=FILE: the box starts with that UTF-8 text (to try the 4,000 character limit in
-        // scripts other than Latin, which the scripted typing cannot send)
-        if (auto t = app.opt.test.find("panels.comment_prefill"); t != app.opt.test.end() && !textBuf_[0]) {
-            std::ifstream f(wide(t->second), std::ios::binary);
-            std::string text((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
-            snprintf(textBuf_, sizeof textBuf_, "%s", text.c_str());
-        }
-        if (commentOk_) { commentNote_.clear(); commentOk_ = false; }    // after a save: a fresh card, Save and Cancel
-        commentEvent(app, "open");
-        again(app);
-    }
-    void closeComment(App& app) {
-        commentOpen_ = false;
-        commentEvent(app, "closed");
-        again(app);
-    }
-    std::string feedbackFolder(App& app) {
-        if (feedbackFolder_.empty()) {
-            std::string root = app.helper ? app.helper->root() : std::string();
-            if (root.empty()) root = findRoot(exeFolder());
-            feedbackFolder_ = root.empty() ? std::string() : root + "\\feedback";
-        }
-        return feedbackFolder_;
-    }
-    void saveComment(App& app) {
-        if (pending_) return;
-        std::string t = textBuf_;
-        size_t a = t.find_first_not_of(" \t\r\n"), b = t.find_last_not_of(" \t\r\n");
-        if (a == std::string::npos) { commentNote_ = "Write something first: what you did and what you saw."; commentOk_ = false; return; }
-        t = t.substr(a, b - a + 1);
-        std::string who = nameBuf_;
-        while (!who.empty() && std::isspace((unsigned char)who.back())) who.pop_back();
-        while (!who.empty() && std::isspace((unsigned char)who.front())) who.erase(0, 1);
-        if (who != commentName_) { commentName_ = who; saveIfChanged(app); }
-        commentNote_ = "Saving\xE2\x80\xA6";
-        commentOk_ = false;
-        commentEvent(app, "save");
-        pending_ = sendComment(app.opt.port, t, who, app.hwnd);
-        again(app);
-    }
-    void commentReplied(App& app) {
-        bool reached;
-        json answer;
-        {
-            std::lock_guard<std::mutex> l(pending_->m);
-            if (!pending_->done) { return; }
-            reached = pending_->reached;
-            answer = pending_->answer;
-        }
-        pending_.reset();
-        if (!reached) {
-            commentOk_ = false;
-            commentNote_ = "The tool server is not answering, so this was not saved. Your words are still here: try Save again once the app is back.";
-            commentEvent(app, "unreached");
-        } else if (answer.contains("error")) {
-            commentOk_ = false;
-            commentNote_ = answer.value("say", std::string("The comment was not saved."));
-            commentEvent(app, "refused", json{{"say", commentNote_}});
-        } else {
-            commentOk_ = true;
-            lastSaved_ = answer.value("number", 0);
-            commentNote_ = "Saved as comment " + std::to_string(lastSaved_) + " in the feedback folder" +
-                           (answer.contains("picture") && answer["picture"].is_string() ? ", with a picture." : ", without a picture.");
-            textBuf_[0] = 0;
-            atMost_ = false;
-            commentFocus_ = true;
-            commentEvent(app, "saved", json{{"say", answer.value("say", std::string())}, {"file", answer.value("file", std::string())},
-                                            {"picture", answer.contains("picture") ? answer["picture"] : json()}});
-        }
-        again(app);
-    }
-
-    void drawCommentPill(App& app) {
-        testing_ = app.opt.test.count("panels.comment_out") > 0;     // the card's places, for scripted tests only
-        float x0 = commentX_, y0 = px(10), h = px(28), w = commentW_;
-        if (!begin("##comment-pill", x0, y0, w, h)) { ImGui::End(); return; }
-        ImDrawList* dl = ImGui::GetWindowDrawList();
-        Hit r = hit("##comment", x0, y0, w, h);
-        card(dl, ImVec2(x0, y0), ImVec2(x0 + w, y0 + h), h / 2, r.hovered ? rgba(255, 255, 255, .97f) : PANEL);
-        ImU32 col = commentOpen_ ? ACCENT : (r.hovered ? TEXT : DIM);
-        float ix = x0 + px(commentIcons_ ? 8.f : 9.f);
-        icon(dl, "i-comment", ix, y0 + h / 2 - px(7), px(14), col);
-        if (!commentIcons_) textMid(dl, 0, 12, ix + px(14 + 5), y0 + h / 2, col, "Comment");
-        if (r.hovered) tip("Comment: write what you found. It is saved in the feedback folder with a picture of the window; nothing is sent  ( C )");
-        if (r.clicked) { if (commentOpen_) closeComment(app); else openComment(app, false); }
-        if (testing_) app.report["comment"]["rects"]["pill"] = {x0 + w / 2, y0 + h / 2};
-        ImGui::End();
-    }
-
-    void drawComment(App& app) {
-        if (pending_) commentReplied(app);
-        if (!commentOpen_) return;
-        ImGuiIO& io = ImGui::GetIO();
-        io.WantCaptureKeyboard = true;                        // the keys are the card's while it is open (main.cpp asks this)
-        // the picture the comment tool asks for is taken from this frame: the card is drawn see-through, still there for
-        // ImGui (so the box keeps the keyboard) but not in the pixels
-        float ca = app.pictureJobs.empty() ? 1.f : 0.f;
-        // where it goes: under the Comment pill, right-aligned with it, clear of the parts bar when there is room; in
-        // a small window the box shrinks, then the line under the title goes, then the card moves up, so Save and
-        // Cancel always stay on screen (down to 640 x 400)
-        float x1 = std::min(commentX_ + commentW_, W_ - px(8)), pad = px(14);
-        float w = std::min(px(340), x1 - px(8));
-        if (partsRight_ > 0 && x1 - w < partsRight_ + px(8) && x1 - (partsRight_ + px(8)) >= px(260)) w = x1 - (partsRight_ + px(8));
-        float x0 = x1 - w, tw = w - 2 * pad;
-        std::string note = commentNote_;
-        if (atMost_ && !commentOk_ && note.rfind("Saving", 0) != 0)
-            note = "That is the most one comment holds: 4,000 characters. Save this one, then write the rest in a new comment.";
-        std::string sub = "What did you do, and what did you see? It is saved on this computer, with a picture of the window. Nothing is sent.";
-        float subH = tsize(0, 11.5f, sub, tw).y, nameH = px(30);
-        float noteH = note.empty() ? 0 : tsize(0, 11.5f, note, tw).y + px(commentOk_ ? 22.f : 6.f);
-        float top = px(10 + 28 + 6), bottom = H_ - px(6);
-        auto heightWith = [&](float box, bool withSub) {
-            return pad + px(18) + px(4) + (withSub ? subH + px(10) : 0.f) + box + px(10) + px(16) + nameH + px(10) + noteH + px(30) + pad;
-        };
-        bool withSub = true;
-        float boxH = px(100);
-        if (heightWith(boxH, true) > bottom - top) boxH = std::max(px(44), px(100) - (heightWith(px(100), true) - (bottom - top)));
-        if (heightWith(boxH, true) > bottom - top) withSub = false;
-        if (!withSub) boxH = std::clamp(px(100) - (heightWith(px(100), false) - (bottom - top)), px(36), px(100));
-        float h = heightWith(boxH, withSub);
-        float y0 = std::max(px(4), std::min(top, bottom - h));
-        ImGui::SetNextWindowPos(ImVec2(x0, y0));
-        ImGui::SetNextWindowSize(ImVec2(w, h));
-        if (commentFocus_) ImGui::SetNextWindowFocus();
-        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
-        ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0);
-        ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0, 0));
-        bool shown = ImGui::Begin("##comment-card", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoSavedSettings |
-                                                                  ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoScrollWithMouse);
-        ImGui::PopStyleVar(3);
-        if (!shown) { ImGui::End(); return; }
-        ImDrawList* dl = ImGui::GetWindowDrawList();
-        if (ca > 0) card(dl, ImVec2(x0, y0), ImVec2(x0 + w, y0 + h), px(12), PANEL_SOLID);
-        float x = x0 + pad, y = y0 + pad;
-        textTop(dl, 1, 13, x, y, fade(TEXT, ca), "Comment");
-        y += px(18 + 4);
-        if (withSub) {
-            textTop(dl, 0, 11.5f, x, y, fade(DIM, ca), sub, tw);
-            y += subH + px(10);
-        }
-
-        // the two boxes, in the browser's input look: white, a thin line, round corners
-        ImGui::PushStyleVar(ImGuiStyleVar_Alpha, ca);
-        ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, px(8));
-        ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, std::max(1.f, s_));
-        ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(px(8), px(6)));
-        ImGui::PushStyleColor(ImGuiCol_FrameBg, WHITE);
-        ImGui::PushStyleColor(ImGuiCol_FrameBgHovered, WHITE);
-        ImGui::PushStyleColor(ImGuiCol_FrameBgActive, WHITE);
-        ImGui::PushStyleColor(ImGuiCol_Border, LINE_STRONG);
-        ImGui::PushStyleColor(ImGuiCol_Text, TEXT);
-        ImGui::PushStyleColor(ImGuiCol_TextSelectedBg, ACCENT_SOFT);
-        ImGui::PushFont(reg_, 13.0f);
-        if (commentDropChars_) { io.InputQueueCharacters.resize(0); commentDropChars_ = false; }
-        std::string before = textBuf_;                        // Esc in a box may put the words back as they were: keep them
-        ImGui::SetCursorScreenPos(ImVec2(x, y));
-        if (commentFocus_) { ImGui::SetKeyboardFocusHere(); commentFocus_ = false; }
-        bool sending = pending_ != nullptr;
-        ImGui::InputTextMultiline("##comment-text", textBuf_, sizeof textBuf_, ImVec2(tw, boxH),
-                                  (sending ? ImGuiInputTextFlags_ReadOnly : 0) | ImGuiInputTextFlags_CallbackEdit, &Panels::limitChars, this);
-        bool ctrlEnter = ImGui::IsItemDeactivated() && io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_Enter, false);
-        if (textBuf_[0] && commentOk_ && std::string(textBuf_) != before) { commentNote_.clear(); commentOk_ = false; }
-        if (testing_) app.report["comment"]["rects"]["box"] = {x + tw / 2, y + boxH / 2};
-        if (!textBuf_[0]) {                                   // a faint hint in the empty box
-            ImGui::GetWindowDrawList()->AddText(font(0), 13 * s_, ImVec2(x + px(9), y + px(6)), fade(FAINT, ca),
-                                                "For example: the cut jumped when I dragged its arrow.");
-        }
-        y += boxH + px(10);
-        ImGui::PopFont();
-        textTop(dl, 0, 11.5f, x, y, fade(DIM, ca), "Your name (optional, remembered)");
-        y += px(16);
-        ImGui::PushFont(reg_, 13.0f);
-        ImGui::SetCursorScreenPos(ImVec2(x, y));
-        ImGui::SetNextItemWidth(tw);
-        ImGui::InputText("##comment-name", nameBuf_, sizeof nameBuf_, sending ? ImGuiInputTextFlags_ReadOnly : 0);
-        ctrlEnter = ctrlEnter || (ImGui::IsItemDeactivated() && io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_Enter, false));
-        if (testing_) app.report["comment"]["rects"]["name"] = {x + tw / 2, y + nameH / 2};
-        ImGui::PopFont();
-        ImGui::PopStyleColor(6);
-        ImGui::PopStyleVar(4);
-        y += nameH + px(10);
-
-        if (!note.empty()) {
-            ImU32 col = commentOk_ ? WAY_TEXT : (note.rfind("Saving", 0) == 0 ? DIM : NONE);
-            textTop(dl, commentOk_ ? 1 : 0, 11.5f, x, y, fade(col, ca), note, tw);
-            y += tsize(0, 11.5f, note, tw).y + px(4);
-            if (commentOk_) {                                 // a link that opens the folder in Explorer
-                std::string link = "Open the feedback folder";
-                ImVec2 ls = tsize(0, 11.5f, link);
-                Hit r = hit("##comment-folder", x, y, ls.x, ls.y + px(2));
-                ImU32 lc = fade(r.hovered ? TEXT : ACCENT, ca);
-                textTop(dl, 0, 11.5f, x, y, lc, link);
-                dl->AddLine(ImVec2(x, y + ls.y), ImVec2(x + ls.x, y + ls.y), lc, std::max(1.f, s_));
-                if (testing_) app.report["comment"]["rects"]["link"] = {x + ls.x / 2, y + ls.y / 2};
-                if (r.hovered) tip(feedbackFolder(app).empty() ? "The feedback folder, beside the prometheus folder" : "Opens the feedback folder beside the prometheus folder");
-                if (r.clicked) {
-                    std::string f = feedbackFolder(app);
-                    auto t = app.opt.test.find("panels.no_explorer");
-                    bool open = !(t != app.opt.test.end() && t->second != "0");
-                    if (open && !f.empty()) ShellExecuteW(nullptr, L"open", wide(f).c_str(), nullptr, nullptr, SW_SHOWNORMAL);
-                    commentEvent(app, open ? "folder opened" : "folder link clicked (not opened: test)");
-                }
-                y += px(18);
-            }
-            y += px(2);
-        }
-
-        // Cancel and Save, right-aligned
-        float bh = px(28), sw = tsize(1, 12, "Save").x + px(28), cw = tsize(1, 12, commentOk_ ? "Close" : "Cancel").x + px(24);
-        float by = y0 + h - pad - bh, sx = x0 + w - pad - sw, cx = sx - px(8) - cw;
-        if (x + tsize(0, 11.f, "Ctrl+Enter saves, Esc closes").x < cx - px(8))
-            textMid(dl, 0, 11.f, x, by + bh / 2, fade(FAINT, ca), "Ctrl+Enter saves, Esc closes");
-        Hit cr = hit("##comment-cancel", cx, by, cw, bh);
-        dl->AddRectFilled(ImVec2(cx, by), ImVec2(cx + cw, by + bh), fade(cr.hovered ? rgba(22, 32, 46, .08f) : rgba(22, 32, 46, .04f), ca), px(9));
-        textMid(dl, 1, 12, cx + px(12), by + bh / 2, fade(cr.hovered ? TEXT : DIM, ca), commentOk_ ? "Close" : "Cancel");
-        Hit sr = hit("##comment-save", sx, by, sw, bh);
-        bool can = !sending;
-        dl->AddRectFilled(ImVec2(sx, by), ImVec2(sx + sw, by + bh), fade(can ? (sr.hovered ? hex(0x1f57e6) : ACCENT) : rgba(47, 107, 255, .45f), ca), px(9));
-        textMid(dl, 1, 12, sx + px(14), by + bh / 2, fade(WHITE, ca), "Save");
-        if (testing_) app.report["comment"]["rects"]["save"] = {sx + sw / 2, by + bh / 2};
-        if (testing_) app.report["comment"]["rects"]["card"] = {x0, y0, x0 + w, y0 + h};
-        if (testing_) app.report["comment"]["rects"]["cancel"] = {cx + cw / 2, by + bh / 2};
-        ImGui::End();
-        if (cardShownEvent_) { cardShownEvent_ = false; commentEvent(app, "card shown"); }
-
-        if ((sr.clicked || ctrlEnter) && can) saveComment(app);
-        else if (cr.clicked || ImGui::IsKeyPressed(ImGuiKey_Escape, false)) {
-            if (ImGui::IsKeyPressed(ImGuiKey_Escape, false)) snprintf(textBuf_, sizeof textBuf_, "%s", before.c_str());
-            closeComment(app);
-        }
     }
 
     // ---------------------------------------------------------------- the rest of the module's own state

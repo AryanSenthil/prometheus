@@ -132,8 +132,9 @@ changing switches or `hidden`, call `App::scene->refresh()`.
 ## Panels (job C, `src/modules/panels*`)
 
 The browser window's chrome, ported: parts bar (B), the four switches as pills (L, I, W, A), the "what is hidden"
-chip (Esc), the axes in the corner (a click on an axis end looks from there) and the home button, a faint globe
-round the part, the issue list with the demolding score, the nav cluster (zoom drag, fit, 3D mouse), and the bottom
+chip (Esc), the axes in the corner (a click on an axis end looks from there; a left drag that starts on them turns
+the view, with the same turn as a drag on the model) and the home button, a faint globe round the part (drawn round
+the current part's own middle, so it follows a pan, a zoom and a turn), the issue list with the demolding score, the nav cluster (zoom drag, fit, 3D mouse), and the bottom
 bar: transport (Home, arrows, Space plays, End), the Fusion-style timeline, the part switcher (`[` `]`).
 
 - Files: `panels.cpp` (the module), `panels_state.h` (`State::panels`), `panels_draw.h` and `panels_icons.cpp` (the
@@ -154,18 +155,6 @@ bar: transport (Home, arrows, Space plays, End), the Fusion-style timeline, the 
   the panels' own card. `state.panels.wayLump/wayIndex`: the way-out chip the cursor rests on (Ways on). The Section
   button's place in the bottom bar: `state.panels.sectionX/Y/W/H` (window pixels).
 - The panels draw with the frame buffer's sRGB conversion off (a draw-list callback), and back as it was after.
-- **Comment** (new here, not in the browser window): a pill left of the home button, key C. It opens a card: a box for
-  the comment, a name line (remembered as `name` in `build\prometheus-panels.json`), Save and Cancel (Ctrl+Enter
-  saves, Esc closes and keeps the draft). Save posts the words to the tool server's `comment` tool on its own thread
-  (`panels_comment.cpp`); the tool asks this window for its state and a picture, and the card is drawn see-through in
-  that one frame, so the picture never shows it. The card then says "Saved as comment N in the feedback folder" with
-  a link that opens `feedback\` beside the `prometheus` folder; with the tool server gone it says so and keeps the
-  words. While the card is open `io.WantCaptureKeyboard` is held true, so no key reaches the app's own keys.
-  Test settings: `--test panels.comment_out=FILE` (the card's events, each with the switches, cut, timeline, camera
-  and title, written as they happen), `--test panels.no_explorer=1` (the folder link is recorded, not opened), `--test panels.comment_prefill=FILE`
-  (the box starts with that UTF-8 text, to try the 4,000 character limit in any script). The box holds 4,000
-  characters of any script and says so when full. In a small window (down to 640 x 400) the box shrinks, the line
-  under the title goes and the card moves up, so Save and Cancel stay on screen.
 - The window's title is the build's name from `prometheus\VERSION` ("Prometheus beta v1.2"), with the STEP file's
   name in front once one is open (from the session, or from `file` in `mold.json` when this window cannot read
   the session); without that file it stays "Prometheus".
@@ -206,7 +195,11 @@ frame (the window is kept on top while it runs, and the cursor is put back after
 (the section state, camera, timeline, words), `{"shot": file.png}`. P is `[x, y]` window pixels,
 `{"world": [x, y, z]}`, `{"body": name, "near": [x, y, z]}` or `{"body": name, "eye": true}` (the point of that body
 nearest the given point, or nearest the eye), or `"knob"`, `"tip"`, `"ring"`, `"button"`, `"box"`, `"chip:x"`,
-`"chip:pick"`, `"chip:flip"` and the other chips.
+`"chip:pick"`, `"chip:flip"` and the other chips, or `{"report": ["panels", "corner", "ends", "+X"]}` (a point the
+window's report holds now). A drag may carry `"to": P` instead of `"by"`, `"button": "middle" | "right"`, `"shift": true`
+and `"back": true` (out to the end and back before the release); `{"wheel": P, "notches": n}` turns the wheel there.
+Each record also has the panels' report of the faint globe and the corner axes (`panels`), and the test's file gets
+the window's whole report at its end (`report`).
 
 While the test runs it takes only its own mouse messages (they carry a mark): the one real cursor is shared with every
 other window on the desktop, and its moves (another test run moving it, the "mouse left" Windows then sends) used to
@@ -289,3 +282,14 @@ Tester comment C-005: the view went black after a resize or full screen. The cau
   then resizes as a hand would (sizes, a storm of 30, the sizing loop with a picture while the border is held,
   maximize, restore, minimize) and measures every picture's dark share. Exit 0 when none is dark and every picture
   came back in time. `--exe`, `--part`, `--steps`, `--start`, `--window-test KEY=VALUE`; see its first lines.
+
+## The corner axes and the faint globe (job globe, round 4)
+
+The owner's word: the corner axes are a handle, as Fusion's view cube; the faint globe is there to find the part, so
+it stays on the part; the Comment pill, card and C key are gone (comments go through Claude Code and the `comment`
+tool). A drag on the corner turns the view in `Panels::draw3d`, before the view draws, through `Viewer::dragTurn`,
+the turn a drag on the model uses too. `--test space.slide=1` makes `--space-test` slide and push the cap (report id 1)
+instead of twisting it. The report gains `panels.globe` (where the globe was drawn, round what, its camera) and
+`panels.corner` (the axis ends, looks, turns). The window's own test:
+`python -B prometheus\native\tests\globe_window.py --port N --out FOLDER` (a stand-in server, two runs, exit 0 when
+every fact holds); see its first lines.
