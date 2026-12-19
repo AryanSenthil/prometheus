@@ -118,7 +118,7 @@ def main(argv):
         if path.stem in CHOSEN and '--only' in opts:
             take, left, why = CHOSEN[path.stem]
             cmd += ['--only', ','.join(take)]
-            note = f' (left out: {", ".join(left)})'
+            note = f' (left out: {", ".join(left)})' if left else ''
         ceiling = CEILING.get(path.stem, DEFAULT_CEILING)
         log = out / f'{path.stem}.txt'
         t0 = time.perf_counter()
