@@ -1118,9 +1118,9 @@ private:
                 if (r.hovered && ImGui::GetMousePos().x >= a.x) {
                     Lowest lo = lowest(p);
                     tip(lumps(p.caught.size()) + " caught" + (lo.ok ? ", lowest demolding score " + std::to_string(lo.value) + ", " + band(lo.band).word : ""));
-                } else if (r.hovered) tip(p.name + (p.built ? "" : p.hasPull ? " (did not build)" : " (no pull yet)"));
+                } else if (r.hovered) tip(p.name + (!p.checking.empty() ? " (" + checkingLine(p) + ")" : p.built ? "" : p.hasPull ? " (did not build)" : " (no pull yet)"));
                 right = a.x - px(4);
-            } else if (r.hovered) tip(p.name + (p.built ? "" : p.hasPull ? " (did not build)" : " (no pull yet)"));
+            } else if (r.hovered) tip(p.name + (!p.checking.empty() ? " (" + checkingLine(p) + ")" : p.built ? "" : p.hasPull ? " (did not build)" : " (no pull yet)"));
             textMid(dl, cur ? 1 : 0, 12, nx, mid, p.built ? TEXT : DIM, fit(cur ? 1 : 0, 12, p.name, right - nx));
             if (r.clicked && !cur) { app.setPart((int)i, true); again(app); }
             y += px(28);
@@ -1659,18 +1659,32 @@ private:
     }
 
     // ---------------------------------------------------------------- before a result, or when the tool server is away
+    // While a part's exact build is still going on (or ended without a proved result) the tool server says so in
+    // mold.json; the line says it in place of the caption, and nothing of that build is drawn as caught.
+    static std::string checkingLine(const Part& p) {
+        return (p.checkingStage == "stopped" ? "No proved build: " : "Checking: ") + p.checking;
+    }
     bool words_ = false;                                     // the words line (off: the owner had the caption removed)
     void drawStatus(App& app) {
         State& S = app.state;
         std::string t;
         ImU32 col = DIM;
+        bool checking = false;
         if (!S.shown || !S.connected) t = S.status;
+        else if (S.part() && !S.part()->checking.empty()) { t = checkingLine(*S.part()); col = TEXT; checking = true; }
         else if (words_ && !S.text.empty()) { t = S.text; col = TEXT; }
         if (t.empty()) return;
         float x0 = (partsRight_ > 0 ? partsRight_ : 0) + px(10), h = px(26);
         float maxW = std::max(px(120), (W_ - px(240)) / 2 - x0);
         float w = std::min(tsize(0, 12, t).x, maxW) + px(22);
         float y0 = H_ - px(46) - px(10) - h;
+        if (checking) {      // the exact build is still going on: a line of its own, centred just above the navigation,
+                             // so it is never squeezed beside the parts list or hidden under the navigation buttons
+            maxW = std::max(px(120), W_ - px(48) - px(22));
+            w = std::min(tsize(0, 12, t).x, maxW) + px(22);
+            x0 = std::round((W_ - w) / 2);
+            y0 = (navTop_ > 0 ? navTop_ : H_ - px(46) - px(10) - px(34)) - px(8) - h;
+        }
         if (!begin("##status", x0, y0, w, h)) { ImGui::End(); return; }
         ImDrawList* dl = ImGui::GetWindowDrawList();
         card(dl, ImVec2(x0, y0), ImVec2(x0 + w, y0 + h), px(13));

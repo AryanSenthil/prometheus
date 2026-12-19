@@ -1,0 +1,355 @@
+{
+ "bridge_connected": true,
+ "caught": {
+  "colours": [
+   {
+    "clash": [],
+    "colours": {
+     "core": "#14a394"
+    },
+    "kept": 0,
+    "moved": [],
+    "part": "housing-drafted",
+    "pieces": 1,
+    "red_or_green_pieces": [],
+    "same_colour_touching": [],
+    "touch_all_ms": 1.2,
+    "touch_ms": 0.0,
+    "touching": []
+   }
+  ],
+  "install_ms": 177.6,
+  "slowest_frame_ms_after_first_second": 16.68,
+  "stripe_program_ok": true,
+  "stripes": [
+   {
+    "look": 0,
+    "lump": "caught-1",
+    "shown": true,
+    "triangles": 10
+   },
+   {
+    "look": 0,
+    "lump": "caught-2",
+    "shown": true,
+    "triangles": 187
+   },
+   {
+    "look": 0,
+    "lump": "caught-3",
+    "shown": true,
+    "triangles": 207
+   },
+   {
+    "look": 0,
+    "lump": "caught-4",
+    "shown": true,
+    "triangles": 26
+   },
+   {
+    "look": 0,
+    "lump": "caught-5",
+    "shown": true,
+    "triangles": 19
+   },
+   {
+    "look": 0,
+    "lump": "caught-6",
+    "shown": true,
+    "triangles": 34
+   },
+   {
+    "look": 0,
+    "lump": "caught-7",
+    "shown": true,
+    "triangles": 34
+   },
+   {
+    "look": 0,
+    "lump": "caught-8",
+    "shown": true,
+    "triangles": 51
+   },
+   {
+    "look": 0,
+    "lump": "caught-9",
+    "shown": true,
+    "triangles": 49
+   },
+   {
+    "look": 0,
+    "lump": "caught-10",
+    "shown": true,
+    "triangles": 18
+   },
+   {
+    "look": 0,
+    "lump": "caught-11",
+    "shown": true,
+    "triangles": 126
+   },
+   {
+    "look": 0,
+    "lump": "caught-12",
+    "shown": true,
+    "triangles": 1439
+   },
+   {
+    "look": 0,
+    "lump": "caught-13",
+    "shown": true,
+    "triangles": 900
+   },
+   {
+    "look": 0,
+    "lump": "caught-14",
+    "shown": true,
+    "triangles": 798
+   },
+   {
+    "look": 0,
+    "lump": "caught-15",
+    "shown": true,
+    "triangles": 420
+   },
+   {
+    "look": 0,
+    "lump": "caught-16",
+    "shown": true,
+    "triangles": 553
+   },
+   {
+    "look": 0,
+    "lump": "caught-17",
+    "shown": true,
+    "triangles": 554
+   },
+   {
+    "look": 0,
+    "lump": "caught-18",
+    "shown": true,
+    "triangles": 201
+   },
+   {
+    "look": 0,
+    "lump": "caught-19",
+    "shown": true,
+    "triangles": 27
+   },
+   {
+    "look": 0,
+    "lump": "caught-20",
+    "shown": true,
+    "triangles": 3
+   },
+   {
+    "look": 0,
+    "lump": "caught-21",
+    "shown": true,
+    "triangles": 3
+   },
+   {
+    "look": 0,
+    "lump": "caught-22",
+    "shown": true,
+    "triangles": 3
+   },
+   {
+    "look": 0,
+    "lump": "caught-23",
+    "shown": true,
+    "triangles": 3
+   },
+   {
+    "look": 0,
+    "lump": "caught-24",
+    "shown": true,
+    "triangles": 3
+   },
+   {
+    "look": 0,
+    "lump": "caught-25",
+    "shown": true,
+    "triangles": 3
+   },
+   {
+    "look": 0,
+    "lump": "caught-26",
+    "shown": true,
+    "triangles": 2
+   },
+   {
+    "look": 0,
+    "lump": "caught-27",
+    "shown": true,
+    "triangles": 14
+   },
+   {
+    "look": 0,
+    "lump": "caught-28",
+    "shown": true,
+    "triangles": 2
+   },
+   {
+    "look": 0,
+    "lump": "caught-29",
+    "shown": true,
+    "triangles": 2
+   },
+   {
+    "look": 0,
+    "lump": "caught-30",
+    "shown": true,
+    "triangles": 3
+   },
+   {
+    "look": 0,
+    "lump": "caught-31",
+    "shown": true,
+    "triangles": 3
+   },
+   {
+    "look": 0,
+    "lump": "caught-32",
+    "shown": true,
+    "triangles": 3
+   },
+   {
+    "look": 0,
+    "lump": "caught-33",
+    "shown": true,
+    "triangles": 3
+   },
+   {
+    "look": 0,
+    "lump": "caught-34",
+    "shown": true,
+    "triangles": 3
+   },
+   {
+    "look": 0,
+    "lump": "caught-35",
+    "shown": true,
+    "triangles": 3
+   },
+   {
+    "look": 0,
+    "lump": "caught-36",
+    "shown": true,
+    "triangles": 3
+   },
+   {
+    "look": 0,
+    "lump": "caught-37",
+    "shown": true,
+    "triangles": 3
+   },
+   {
+    "look": 0,
+    "lump": "caught-38",
+    "shown": true,
+    "triangles": 1
+   },
+   {
+    "look": 0,
+    "lump": "caught-39",
+    "shown": true,
+    "triangles": 1
+   },
+   {
+    "look": 0,
+    "lump": "caught-40",
+    "shown": true,
+    "triangles": 1
+   },
+   {
+    "look": 0,
+    "lump": "caught-41",
+    "shown": true,
+    "triangles": 1
+   },
+   {
+    "look": 0,
+    "lump": "caught-42",
+    "shown": true,
+    "triangles": 1
+   },
+   {
+    "look": 0,
+    "lump": "caught-43",
+    "shown": true,
+    "triangles": 22666
+   }
+  ],
+  "tags": [
+   {
+    "at": [
+     512,
+     245
+    ],
+    "box": [
+     545,
+     305,
+     157,
+     30
+    ],
+    "tag": "core · against the pull"
+   },
+   {
+    "at": [
+     512,
+     223
+    ],
+    "left_out": "no free spot beside it",
+    "tag": "housing-drafted · pull straight up"
+   }
+  ],
+  "words_check": {
+   "cards_and_tags_read": 46,
+   "naming_an_axis_or_a_way": []
+  }
+ },
+ "helper": {
+  "ok": true,
+  "pid": 0,
+  "root": "",
+  "started_here": false,
+  "words": "Joined the tool server already running on port 8786."
+ },
+ "port": 8786,
+ "problems": [],
+ "result": {
+  "built_parts": 1,
+  "checking": {},
+  "current": "housing-drafted",
+  "exact_parts": 0,
+  "fetch_s": 0.705,
+  "install_s": 0.384,
+  "lumps": 43,
+  "parts": 1,
+  "pieces": 1,
+  "problems": [],
+  "step_s": 0.0,
+  "version": "1797638387078"
+ },
+ "seconds": 2.75,
+ "shot": {
+  "file": "<out>\\after.png",
+  "ok": true,
+  "size": [
+   1024,
+   640
+  ]
+ },
+ "status": "Connected to the tool server on port 8786",
+ "title": "housing-drafted.step · Prometheus beta v1.2",
+ "window": {
+  "dpi_scale": 1.5,
+  "font": "C:\\WINDOWS\\Fonts\\segoeui.ttf",
+  "gl_renderer": "NVIDIA RTX A6000/PCIe/SSE2",
+  "gl_version": "4.6.0 NVIDIA 630.20",
+  "msaa": 4,
+  "opencascade": "8.0.1",
+  "vsync": 1
+ }
+}

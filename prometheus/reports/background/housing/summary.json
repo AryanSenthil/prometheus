@@ -1,0 +1,539 @@
+{
+ "part": "housing.step",
+ "pull": [
+  0.0,
+  0.0,
+  1.0
+ ],
+ "ceiling": null,
+ "set_pull_s": 8.03,
+ "set_pull_status": "checking",
+ "landed_s": 8.8,
+ "mold_looks_while_checking": 4,
+ "wait_build": {
+  "seconds": 0.02,
+  "build_status": "done",
+  "say": "housing is built: 12 lumps caught, 3133330.3 mm\u00b3.",
+  "caught": [
+   {
+    "name": "caught-1",
+    "mm3": 960.0
+   },
+   {
+    "name": "caught-2",
+    "mm3": 479.9
+   },
+   {
+    "name": "caught-3",
+    "mm3": 455.9
+   },
+   {
+    "name": "caught-4",
+    "mm3": 423.4
+   },
+   {
+    "name": "caught-5",
+    "mm3": 423.4
+   },
+   {
+    "name": "caught-6",
+    "mm3": 423.4
+   },
+   {
+    "name": "caught-7",
+    "mm3": 399.5
+   },
+   {
+    "name": "caught-8",
+    "mm3": 399.5
+   },
+   {
+    "name": "caught-9",
+    "mm3": 399.5
+   },
+   {
+    "name": "caught-10",
+    "mm3": 166.0
+   },
+   {
+    "name": "caught-11",
+    "mm3": 56.5
+   },
+   {
+    "name": "caught-12",
+    "mm3": 3128743.3
+   }
+  ],
+  "pieces": [
+   "core"
+  ]
+ },
+ "after": {
+  "caught": {
+   "seconds": 6.9,
+   "build_status": null,
+   "say": "The ways out are not all known yet. Only the proved ways are listed."
+  },
+  "decisions": {
+   "seconds": 0.0,
+   "build_status": null,
+   "say": "1 entry in the list, 1 decision in force. housing opens in this order: core."
+  }
+ },
+ "after_window": {
+  "checking": {},
+  "lumps": 12,
+  "pieces": 1,
+  "seconds": 2.0,
+  "problems": []
+ },
+ "after_red_pixels": 17447,
+ "facts": [
+  {
+   "ok": true,
+   "words": "open_file: Opened housing.step: 1 part, read in 1.97 s. No pull is set yet, so nothing is built."
+  },
+  {
+   "ok": true,
+   "words": "set_pull answered in 8.03 s (budget 8 s, 1.5 s slack for saving and HTTP)"
+  },
+  {
+   "ok": true,
+   "words": "set_pull says checking, mold.json has no built entry and tells the window: {'stage': 'halves', 'words': 'the halves are built; their proof is not finished yet', 'done': 0, 'of': 0, 'seconds': 8.0}"
+  },
+  {
+   "ok": false,
+   "words": "the result landed before the first window took its shot"
+  },
+  {
+   "ok": true,
+   "words": "landed after 8.8 s; wait_build returns it: 1 pieces, 12 lumps caught, 3133330.3 mm3"
+  },
+  {
+   "ok": true,
+   "words": "no lump carries the stock note (12 lumps)"
+  },
+  {
+   "ok": true,
+   "words": "the window after: checking {}, caught lumps drawn 12, pieces 1"
+  },
+  {
+   "ok": true,
+   "words": "after.png (1024x640): 17447 red pixels"
+  }
+ ],
+ "calls": [
+  {
+   "tool": "open_file",
+   "args": {
+    "path": "<repository>\\incoming\\parts\\housing.step"
+   },
+   "at_s": null,
+   "seconds": 2.04,
+   "answer": {
+    "say": "Opened housing.step: 1 part, read in 1.97 s. No pull is set yet, so nothing is built.",
+    "file": "<repository>\\incoming\\parts\\housing.step",
+    "parts": [
+     {
+      "name": "housing",
+      "solid": 0,
+      "pull": null
+     }
+    ],
+    "current": "housing",
+    "session": "<home>\\housing-1\\session.json",
+    "call_s": 1.975
+   }
+  },
+  {
+   "tool": "set_pull",
+   "args": {
+    "direction": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "why": "proof of the long build"
+   },
+   "at_s": 0.0,
+   "seconds": 8.03,
+   "answer": {
+    "say": "Pull for housing set to +Z, recorded as d1. Still checking after 8 s: the halves are built; their proof is not finished yet. The exact build goes on in the background (up to 120 s) and the window shows it when it is done; nothing is shown as caught until then.",
+    "decision": "d1",
+    "part": "housing",
+    "build_status": "checking",
+    "checking": {
+     "stage": "halves",
+     "words": "the halves are built; their proof is not finished yet",
+     "done": 0,
+     "of": 0,
+     "seconds": 8.0
+    },
+    "do": "Call wait_build to wait for the exact result (up to 120 s), or carry on talking it over.",
+    "call_s": 8.017
+   }
+  },
+  {
+   "tool": "wait_build",
+   "args": {},
+   "at_s": 8.84,
+   "seconds": 0.02,
+   "answer": {
+    "say": "housing is built: 12 lumps caught, 3133330.3 mm\u00b3.",
+    "build_status": "done",
+    "part": "housing",
+    "pull": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "pull_words": "+Z",
+    "pieces": [
+     {
+      "name": "core",
+      "role": "core",
+      "goes": "-Z",
+      "by": "pull"
+     }
+    ],
+    "caught": [
+     {
+      "name": "caught-1",
+      "mm3": 960.0
+     },
+     {
+      "name": "caught-2",
+      "mm3": 479.9
+     },
+     {
+      "name": "caught-3",
+      "mm3": 455.9
+     },
+     {
+      "name": "caught-4",
+      "mm3": 423.4
+     },
+     {
+      "name": "caught-5",
+      "mm3": 423.4
+     },
+     {
+      "name": "caught-6",
+      "mm3": 423.4
+     },
+     {
+      "name": "caught-7",
+      "mm3": 399.5
+     },
+     {
+      "name": "caught-8",
+      "mm3": 399.5
+     },
+     {
+      "name": "caught-9",
+      "mm3": 399.5
+     },
+     {
+      "name": "caught-10",
+      "mm3": 166.0
+     },
+     {
+      "name": "caught-11",
+      "mm3": 56.5
+     },
+     {
+      "name": "caught-12",
+      "mm3": 3128743.3
+     }
+    ],
+    "caught_mm3": 3133330.3,
+    "seconds": 8.3,
+    "order": [
+     {
+      "step": null,
+      "pieces": [
+       "core"
+      ]
+     }
+    ],
+    "order_words": "Opens: core.",
+    "call_s": 0.0
+   }
+  },
+  {
+   "tool": "picture",
+   "args": {},
+   "at_s": 8.86,
+   "seconds": 0.78,
+   "answer": {
+    "say": "Picture taken and saved as picture-1.jpg.",
+    "file": "<home>\\housing-1\\pictures\\picture-1.jpg",
+    "kb": 76,
+    "call_s": 0.767
+   }
+  },
+  {
+   "tool": "caught",
+   "args": {},
+   "at_s": 9.64,
+   "seconds": 6.9,
+   "answer": {
+    "say": "The ways out are not all known yet. Only the proved ways are listed.",
+    "part": "housing",
+    "pull": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lumps": [
+     {
+      "name": "caught-1",
+      "mm3": 960.0,
+      "at": [
+       1.0,
+       56.67,
+       14.0
+      ],
+      "score": {
+       "value": null,
+       "band": null,
+       "because": []
+      },
+      "note": "Part faces above and below hold this steel along the pull.",
+      "ways": []
+     },
+     {
+      "name": "caught-2",
+      "mm3": 479.9,
+      "at": [
+       36.67,
+       97.2,
+       20.01
+      ],
+      "score": {
+       "value": null,
+       "band": null,
+       "because": []
+      },
+      "note": "Part faces above and below hold this steel along the pull.",
+      "ways": []
+     },
+     {
+      "name": "caught-3",
+      "mm3": 455.9,
+      "at": [
+       67.99,
+       97.2,
+       24.33
+      ],
+      "score": {
+       "value": null,
+       "band": null,
+       "because": []
+      },
+      "note": "Part faces above and below hold this steel along the pull.",
+      "ways": []
+     },
+     {
+      "name": "caught-4",
+      "mm3": 423.4,
+      "at": [
+       102.67,
+       2.8,
+       11.03
+      ],
+      "score": {
+       "value": null,
+       "band": null,
+       "because": []
+      },
+      "note": "Part faces above and below hold this steel along the pull.",
+      "ways": []
+     },
+     {
+      "name": "caught-5",
+      "mm3": 423.4,
+      "at": [
+       99.33,
+       97.2,
+       11.03
+      ],
+      "score": {
+       "value": null,
+       "band": null,
+       "because": []
+      },
+      "note": "Part faces above and below hold this steel along the pull.",
+      "ways": []
+     },
+     {
+      "name": "caught-6",
+      "mm3": 423.4,
+      "at": [
+       36.67,
+       2.8,
+       11.03
+      ],
+      "score": {
+       "value": null,
+       "band": null,
+       "because": []
+      },
+      "note": "Part faces above and below hold this steel along the pull.",
+      "ways": []
+     },
+     {
+      "name": "caught-7",
+      "mm3": 399.5,
+      "at": [
+       67.99,
+       2.8,
+       24.33
+      ],
+      "score": {
+       "value": null,
+       "band": null,
+       "because": []
+      },
+      "note": "Part faces above and below hold this steel along the pull.",
+      "ways": []
+     },
+     {
+      "name": "caught-8",
+      "mm3": 399.5,
+      "at": [
+       131.51,
+       2.8,
+       15.35
+      ],
+      "score": {
+       "value": null,
+       "band": null,
+       "because": []
+      },
+      "note": "Part faces above and below hold this steel along the pull.",
+      "ways": []
+     },
+     {
+      "name": "caught-9",
+      "mm3": 399.5,
+      "at": [
+       131.51,
+       97.2,
+       15.35
+      ],
+      "score": {
+       "value": null,
+       "band": null,
+       "because": []
+      },
+      "note": "Part faces above and below hold this steel along the pull.",
+      "ways": []
+     },
+     {
+      "name": "caught-10",
+      "mm3": 166.0,
+      "at": [
+       159.0,
+       52.67,
+       11.33
+      ],
+      "score": {
+       "value": null,
+       "band": null,
+       "because": []
+      },
+      "note": "Part faces above and below hold this steel along the pull.",
+      "ways": []
+     },
+     {
+      "name": "caught-11",
+      "mm3": 56.5,
+      "at": [
+       91.28,
+       99.0,
+       19.22
+      ],
+      "score": {
+       "value": null,
+       "band": null,
+       "because": []
+      },
+      "note": "Part faces above and below hold this steel along the pull.",
+      "ways": []
+     },
+     {
+      "name": "caught-12",
+      "mm3": 3128743.3,
+      "at": [
+       120.0,
+       20.0,
+       38.23
+      ],
+      "score": {
+       "value": null,
+       "band": null,
+       "because": []
+      },
+      "note": "Move 1 bites part by 0.0250 mm.",
+      "ways": []
+     }
+    ],
+    "ways_status": "partial",
+    "score": {
+     "value": null,
+     "band": null,
+     "of": 12
+    },
+    "call_s": 6.875
+   }
+  },
+  {
+   "tool": "decisions",
+   "args": {},
+   "at_s": 16.54,
+   "seconds": 0.0,
+   "answer": {
+    "say": "1 entry in the list, 1 decision in force. housing opens in this order: core.",
+    "decisions": [
+     {
+      "id": "d1",
+      "decision": "pull housing +Z",
+      "now": "in force",
+      "why": "proof of the long build",
+      "result": {
+       "built": true,
+       "caught": 12,
+       "caught_mm3": 3133330.3
+      }
+     }
+    ],
+    "current": "housing",
+    "session": "<home>\\housing-1\\session.json",
+    "order": [
+     {
+      "step": null,
+      "pieces": [
+       "core"
+      ]
+     }
+    ],
+    "order_words": "Opens: core.",
+    "orders": {
+     "housing": {
+      "order": [
+       {
+        "step": null,
+        "pieces": [
+         "core"
+        ]
+       }
+      ],
+      "order_words": "Opens: core."
+     }
+    },
+    "call_s": 0.0
+   }
+  }
+ ]
+}

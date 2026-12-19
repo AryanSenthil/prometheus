@@ -1,6 +1,6 @@
 """Prometheus: the one long-running program.
 
-    python -B prometheus/app.py --port 8765 [--home <folder>] [--feedback <folder>]
+    python -B prometheus/app.py --port 8765 [--home <folder>] [--feedback <folder>] [--budget s] [--ceiling s]
 
 Listens on 127.0.0.1 only. Holds the session (the file, its parts, the list of decisions, the latest build of each
 part), keeps the engine imported so builds stay fast, serves the window from prometheus/window/, and answers tool
@@ -31,7 +31,9 @@ from urllib.parse import parse_qs, unquote, urlsplit
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
-BUDGET = 8.0                       # seconds, the engine's hard ceiling for one build
+BUDGET = 8.0                       # seconds a build tool waits for the exact build before it answers (the answer time)
+CEILING = 120.0                    # seconds the exact build may go on in the background after that, before it is stopped
+PROGRESS_EVERY = 1.5               # seconds between window updates of a build still checking
 NO_WINDOW = 'The window is not connected.'
 NO_WINDOW_DO = 'Open the window beside the chat, then ask again. Everything that does not need it still works.'
 FEEDBACK = HERE.parent / 'feedback'      # comments: beside the prometheus folder, in a checkout and in a shared copy
@@ -513,6 +515,37 @@ def order_of(pieces):
     return dict(order=groups, order_words='Opens: ' + ', then '.join(said(g) for g in groups) + '.')
 
 
+# ---------------------------------------------------------------- an exact build still going on
+
+def not_worked_out(row):
+    """A decision row the engine marked as not worked out yet (its run stopped before it, or has not reached it)."""
+    return row.get('made') is False and 'not worked out within the time budget' in (row.get('note') or '')
+
+
+def checking_status(rec):
+    """Where an exact build still running stands, from its last proved checkpoint: the stage, words to say,
+    and how many of its decisions are proved so far. Nothing here is a result: no caught steel is read from it."""
+    job, decisions, guess = rec['checking'], rec['args']['decisions'], rec['args']['guess']
+    of = len(decisions)
+    kind = 'piece' if decisions and all(d.get('kind') in ('slider', 'lifter', 'ejector', 'pin') for d in decisions) else 'decision'
+    proved = job.partial()
+    if proved is None:
+        stage, done, words = 'halves', 0, 'the halves are not proved yet'
+    else:
+        done = min(of, sum(1 for d in proved.get('decisions') or [] if not not_worked_out(d)))
+        if done < of:
+            stage, words = 'pieces', f"the halves are proved and {done} of {plural(of, kind)} so far"
+        elif guess:
+            n = sum(1 for q in proved.get('pieces') or [] if q.get('by') == 'guess')
+            stage, words = 'guess', ('the halves' + (' and decisions' if of else '') + ' are proved; the guess has found and '
+                                     f"proved {plural(n, 'piece')} so far")
+        elif of:
+            stage, words = 'finishing', 'the halves and decisions are proved; the last proof is finishing'
+        else:
+            stage, words = 'halves', 'the halves are built; their proof is not finished yet'
+    return dict(stage=stage, words=words, done=done, of=of, seconds=round(job.seconds(), 1))
+
+
 # ---------------------------------------------------------------- the session: one open file
 
 PIECE_KINDS = ('slider', 'lifter', 'ejector', 'pin', 'keep')
@@ -523,6 +556,8 @@ class Session:
         self.folder, self.file, self.parts, self.solids = Path(folder), Path(file), parts, solids
         self.log, self.current = [], parts[0]['name']
         self.built = {}          # part name -> dict(entry, lumps, seconds, cached)
+        self.running = {}        # part name -> its exact build still going on in the background (one per part)
+        self.unfinished = {}     # part name -> words: its exact build ended without a proved result (ceiling, failure)
         self.cache = {}          # build key -> mold.json entry (paths inside the session folder)
         self.book = {}           # part name -> steady lump names
         self.file_key = hashlib.sha1(self.file.read_bytes()).hexdigest()[:16]
@@ -630,10 +665,24 @@ class Session:
 
     # ---- building
 
+    def stop(self, name):
+        """End the part's exact build running in the background, if any: its worker is stopped by its process."""
+        rec = self.running.pop(name, None)
+        if rec is not None:
+            rec['checking'].cancel()
+
+    def stop_all(self):
+        for name in list(self.running):
+            self.stop(name)
+
     def build(self, eng, name):
-        """Build one part from what is in force. Returns its record in self.built. Raises Refusal if it cannot."""
+        """Build one part from what is in force. Returns its record in self.built, or, when the exact build needs
+        longer than BUDGET, its record in self.running (with `checking`: the build going on, up to CEILING).
+        Raises Refusal if it cannot."""
         state = self.fold()[0][name]
         self.built.pop(name, None)
+        self.unfinished.pop(name, None)
+        self.stop(name)                            # one exact build per part: a new decision ends the running one
         if not state['pull']:
             raise Refusal(f'{name} has no pull.', 'Ask the engineer which way it pulls, then call set_pull.')
         part = next(p for p in self.parts if p['name'] == name)
@@ -648,25 +697,41 @@ class Session:
         args = dict(decisions=decisions, guess=guess, budget=BUDGET)
         if not cached:
             try:
-                built = eng.build(tri, state['pull']['dir'], **args, ways=False)
-                entry = eng.save(built, self.folder / 'builds' / key, safe_name(name))
+                built = eng.build(tri, state['pull']['dir'], **args, ways=False, ceiling=CEILING)
+                if not isinstance(built, dict):    # still going: it carries on in the background
+                    if built.done.is_set():
+                        raise Refusal(f'The engine gave no proved result for {name}.', 'Undo the last decision, or try another.')
+                    self.running[name] = dict(checking=built, name=name, key=key, args=args, tri=tri, started=started,
+                                              pull_id=state['pull']['id'], pull=state['pull']['dir'],
+                                              landed=threading.Event(), status=None)
+                    return self.running[name]
+                self.store(eng, name, key, built)
             except Refusal:
                 raise
             except Exception as error:
                 raise Refusal(f'The engine failed on {name}: {type(error).__name__}: {bare(error)[:200]}',
                               'Undo the last decision, or try another.')
-            prefix = f'builds/{key}/'
-            entry['part'], entry['block'] = prefix + entry['part'], prefix + entry['block']
-            for body in entry.get('pieces', []) + entry.get('caught', []):
-                body['mesh'] = prefix + body['mesh']
-            self.cache[key] = entry
+        return self.made(name, key, state['pull']['id'], cached, started, built, args, tri)
+
+    def store(self, eng, name, key, built):
+        """Save a finished build's meshes in the session folder and keep its entry under its key."""
+        entry = eng.save(built, self.folder / 'builds' / key, safe_name(name))
+        prefix = f'builds/{key}/'
+        entry['part'], entry['block'] = prefix + entry['part'], prefix + entry['block']
+        for body in entry.get('pieces', []) + entry.get('caught', []):
+            body['mesh'] = prefix + body['mesh']
+        self.cache[key] = entry
+
+    def made(self, name, key, pull_id, cached, started, built, args, tri, seconds=None):
+        """The part's record in self.built, from the entry kept under its key."""
         entry = copy.deepcopy(self.cache[key])
         entry['name'] = name                       # the folder holds the safe form; people read the file's own name
         entry.setdefault('caught', [])
         entry.setdefault('decisions', [])
-        lumps = self.name_lumps(name, state['pull']['id'], entry)
+        lumps = self.name_lumps(name, pull_id, entry)
         entry.setdefault('ways_status', 'pending' if lumps else 'complete')
-        self.built[name] = dict(entry=entry, lumps=lumps, cached=cached, seconds=round(time.perf_counter() - started, 2),
+        seconds = round(time.perf_counter() - started, 2) if seconds is None else seconds
+        self.built[name] = dict(entry=entry, lumps=lumps, cached=cached, seconds=seconds,
                                 retained=built if entry['ways_status'] == 'pending' else None,
                                 args=args, tri=tri, key=key)
         return self.built[name]
@@ -692,6 +757,14 @@ class Session:
             lumps[label] = dict(c, mm3=c.get('mm3', volume), point=c.get('at') or centre, centre=centre)
         return lumps
 
+    def checking_field(self, name):
+        """For the window: what the part's exact build is doing while it has no result ({} when it has one)."""
+        if name in self.running:
+            return dict(checking=checking_status(self.running[name]))
+        if name in self.unfinished:
+            return dict(checking=dict(self.unfinished[name]))
+        return {}
+
     def write_bodies(self):
         """Every part of the file as an STL, so the window can show the parts that have no build yet."""
         (self.folder / 'bodies').mkdir(exist_ok=True)
@@ -710,7 +783,8 @@ class Session:
                    file_parts=[dict(name=p['name'], mesh=f"bodies/{self.file_key}-{p['solid']}.stl", built=p['name'] in self.built,
                                     pull=state[p['name']]['pull']['dir'] if state[p['name']]['pull'] else None,
                                     faces=[[f['first'], f['count']] for f in self.solids[p['solid']].get('faces') or []
-                                           if 'first' in f and 'count' in f])
+                                           if 'first' in f and 'count' in f],
+                                    **self.checking_field(p['name']))
                                for p in self.parts])
         encoded = json.dumps(doc, indent=1).encode('utf-8')
         temp = self.folder / 'mold.json.new'
@@ -751,6 +825,13 @@ class Tools:
             raise Refusal(f"The call to {name} needs {' and '.join(missing)}.", send_hint(name))
         if name == 'comment':           # never waits for a build: a comment only reads what is on screen
             return self.comment(**args)
+        if name == 'wait_build':        # waits without holding the session, so the build it waits for can land
+            try:
+                return self.wait_build(**args)
+            except Refusal as refusal:
+                if not refusal.do:
+                    refusal.do = send_hint(name)
+                raise
         with self.lock:
             try:
                 return getattr(self, name)(**args)
@@ -766,8 +847,19 @@ class Tools:
             raise Refusal('No file is open.', 'Call open_file with the path of a STEP file.')
         return self.session
 
-    def need_build(self):
+    def need_build(self, checking_ok=False):
+        """The current part's finished build. While its exact build is still checking, a tool that needs the result
+        is refused with where it stands; one that only adds a decision (checking_ok) gets (session, None)."""
         s = self.need_session()
+        if s.current in s.running:
+            if checking_ok:
+                return s, None
+            words = checking_status(s.running[s.current])['words']
+            raise Refusal(f'{s.current} is still being checked: {words}. Nothing is shown as caught until it is done.',
+                          f'Call wait_build to wait for the exact result (up to {CEILING:g} s), then ask again.')
+        if s.current in s.unfinished:
+            raise Refusal(f"{s.current} has no proved build: {s.unfinished[s.current]['words']}.",
+                          'Undo the last decision, or try another way.')
         if s.current not in s.built:
             if not s.fold()[0][s.current]['pull']:
                 raise Refusal(f'{s.current} has no pull yet, so nothing is built.', 'Ask the engineer which way it pulls, then call set_pull.')
@@ -1111,6 +1203,146 @@ class Tools:
             self.finish_ways(s, b['entry']['name'], b, future)
         return b['entry']['ways_status']
 
+    # ---- an exact build that needs longer than BUDGET goes on in the background, up to CEILING
+
+    def checking_answer(self, s, entry, lead, rec, after=None):
+        """The answer to a decision whose exact build is still going on. The entry stays recorded (the engineer
+        gave it); its outcome is told when the build lands. Nothing caught is shown or said meanwhile."""
+        rec.update(entry=entry, lead=lead, after=after)
+        entry['result'] = dict(built=None, checking=True)
+        status = checking_status(rec)
+        say = (f"{lead} Still checking after {BUDGET:g} s: {status['words']}. The exact build goes on in the background "
+               f"(up to {CEILING:g} s) and the window shows it when it is done; nothing is shown as caught until then.")
+        self.publish(s, say)
+        self.follow(s, rec['name'], rec)
+        return self.answer(say, decision=entry['id'], part=rec['name'], build_status='checking', checking=status,
+                           do=f'Call wait_build to wait for the exact result (up to {CEILING:g} s), or carry on talking it over.')
+
+    def follow(self, s, name, rec):
+        threading.Thread(target=self.watch, args=(s, name, rec), daemon=True, name=f'build-{name}').start()
+
+    def watch(self, s, name, rec):
+        """While a part's exact build goes on: tell the window where it stands (at most every PROGRESS_EVERY s, and
+        only when the words change), then swap its result in when it lands."""
+        job, seen, said = rec['checking'], -1, None
+        while not job.done.is_set():
+            version = job.wait_change(seen, timeout=10)
+            if job.done.is_set() or version == seen:
+                continue
+            seen = version
+            words = checking_status(rec)['words']
+            if words != said:
+                with self.lock:
+                    if self.session is not s or s.running.get(name) is not rec:
+                        return
+                    s.write(getattr(s, 'said', ''))
+                    self.bridge.published()
+                said = words
+            job.wait(PROGRESS_EVERY)
+        with self.lock:
+            self.land(s, name, rec)
+
+    def land(self, s, name, rec):
+        """Swap a finished exact build in: save it, name its lumps, tell the decision's outcome, show it and start the
+        search for ways out. A build ended without a proved result shows nothing as caught and says so. Called with
+        the lock held; a build already landed, ended by a newer decision, or of a closed file is left alone."""
+        if self.session is not s or s.running.get(name) is not rec or not rec['checking'].done.is_set():
+            return
+        job = rec['checking']
+        del s.running[name]
+        entry, lead = rec.get('entry'), rec.get('lead') or ''
+        seconds = round(job.seconds(), 1)
+        if job.cancelled:
+            rec['landed'].set()
+            return
+        problem = None
+        if job.error is not None:
+            problem = f'the engine failed after {seconds:g} s ({type(job.error).__name__}: {bare(job.error)[:160]})'
+        elif job.result is None:
+            problem = f'the halves were not proved within the {CEILING:g} s ceiling'
+        elif job.stopped:
+            status = checking_status(rec)
+            problem = f"the exact build stopped at the {CEILING:g} s ceiling before it finished: {status['words']}"
+        if problem is None:
+            try:
+                eng = self.engine.get()
+                s.store(eng, name, rec['key'], job.result)
+                b = s.made(name, rec['key'], rec['pull_id'], False, rec['started'], job.result, rec['args'], rec['tri'],
+                           seconds=seconds)
+            except Exception as error:
+                problem = f'its result could not be saved ({type(error).__name__}: {bare(error)[:160]})'
+        if problem is not None:
+            s.unfinished[name] = dict(stage='stopped', words=problem, seconds=seconds)
+            say = f"The exact build of {name} has no proved result: {problem}. Nothing is shown as caught."
+            if entry is not None:
+                entry['result'] = dict(built=False, problem=problem)
+            rec['answer'] = self.answer(say, part=name, built=False, problem=problem, build_status='ended',
+                                        **({'decision': entry['id']} if entry else {}),
+                                        do=(f"Undo {entry['id']} to go back to the last build, or try another way." if entry
+                                            else 'Undo the last decision, or try another way.'))
+            s.write(say)
+            self.bridge.published()
+            rec['landed'].set()
+            return
+        if entry is not None:
+            out, say, reports = self.told(s, entry, lead, b, rec.get('after'))
+            refused = (entry['kind'] in (*PIECE_KINDS, 'order') and reports and len(reports) == len(entry.get('items', [entry]))
+                       and all(d.get('made') is False for d in reports))
+            if refused:      # it stays in the list (the engineer gave it), with the engine's word on it
+                entry['result'].update(made=0, of=len(reports))
+                say += f" Nothing was made by {entry['id']}; undo {entry['id']} to take it off the list."
+            say = f"The exact build of {name} is done after {seconds:g} s. " + say
+        else:
+            out = self.summary(s, b)
+            say = f"The exact build of {name} is done after {seconds:g} s. {self.caught_words(b)}"
+        rec['answer'] = self.answer(say, build_status='done', **out)
+        self.publish(s, say)
+        rec['landed'].set()
+
+    def checking_reply(self, s, name, rec, lead=''):
+        """A tool's answer while the part's exact build is still going on: where it stands, never stale results."""
+        status = checking_status(rec)
+        say = (lead + f"{name} is still being checked: {status['words']}. Nothing is shown as caught until the exact build "
+               "is done.").strip()
+        return self.answer(say, part=name, build_status='checking', checking=status,
+                           do=f'Call wait_build to wait for the exact result (up to {CEILING:g} s).')
+
+    def wait_build(self, seconds=None):
+        """Wait up to `seconds` for the current part's exact build, then answer with its result or where it stands."""
+        if seconds is not None and (isinstance(seconds, bool) or not isinstance(seconds, (int, float)) or seconds < 0):
+            raise Refusal('seconds is a number of seconds to wait, from 0.', f'Leave it out to wait up to {CEILING:g} s.')
+        limit = CEILING if seconds is None else min(float(seconds), CEILING)
+        started = time.perf_counter()
+        with self.lock:
+            s = self.need_session()
+            name = s.current
+            rec = s.running.get(name)
+        if rec is not None:
+            rec['checking'].wait(limit)
+        with self.lock:
+            if self.session is not s:
+                raise Refusal('Another file was opened while waiting.', 'Ask about the part in the file now open.')
+            if rec is not None:
+                if s.running.get(name) is rec:
+                    self.land(s, name, rec)          # if it ended while waiting; nothing happens if it is still going
+                waited = round(time.perf_counter() - started, 1)
+                if rec['landed'].is_set() and 'answer' in rec:
+                    return dict(rec['answer'], waited_s=waited)
+                if s.running.get(name) is rec:
+                    return dict(self.checking_reply(s, name, rec, f'Waited {waited:g} s. '), waited_s=waited)
+                if name in s.running:              # a newer decision replaced it while waiting
+                    return dict(self.checking_reply(s, name, s.running[name], f'A newer decision on {name} started a new build. '),
+                                waited_s=waited)
+            if name in s.running:
+                return self.checking_reply(s, name, s.running[name])
+            if name in s.unfinished:            # its exact build ended without a proved result: an answer, not a refusal
+                words = s.unfinished[name]['words']
+                return self.answer(f'The exact build of {name} has no proved result: {words}. Nothing is shown as caught.',
+                                   part=name, built=False, problem=words, build_status='ended',
+                                   do='Undo the last decision to go back to the last build, or try another way.')
+            s, b = self.need_build()
+            return self.answer(f"{name} is built: {self.caught_words(b)}", build_status='done', **self.summary(s, b))
+
     def caught_words(self, b):
         n = len(b['lumps'])
         if not n:
@@ -1253,9 +1485,13 @@ class Tools:
         s.write_bodies()
         read_s = round(time.perf_counter() - started, 2)
         say = f"Opened {file.name}: {plural(len(parts), 'part')}, read in {read_s} s. "
+        if self.session is not None:            # the file open until now: its builds in the background end here
+            self.session.stop_all()
         if log:
             state = s.fold()[0]
             built = [p['name'] for p in parts if state[p['name']]['pull'] and self.rebuild(s, p['name'])[0]]
+            checking = [name for name in built if name in s.running]
+            built = [name for name in built if name not in s.running]
             # Adopt the actual names of live pieces in sessions written before names were recorded.
             for part in built:
                 live = {p.get('by'): p['name'] for p in s.built[part]['entry']['pieces']}
@@ -1272,10 +1508,15 @@ class Tools:
                 if missing:
                     s.assign_names(d, missing)
             say += f"{plural(len(log), 'decision')} replayed from the saved session; {plural(len(built), 'part')} built."
+            if checking:
+                say += (f" Still checking {', '.join(checking)}: the exact build goes on in the background and the window shows it when "
+                        "it is done.")
         else:
             say += 'No pull is set yet, so nothing is built.'
         self.session = s
         self.publish(s, say)
+        for name, rec in list(s.running.items()):
+            self.follow(s, name, rec)
         state = s.fold()[0]
         return self.answer(say, file=str(file), parts=[dict(name=p['name'], solid=p['solid'],
                            pull=state[p['name']]['pull']['dir'] if state[p['name']]['pull'] else None) for p in parts],
@@ -1291,6 +1532,14 @@ class Tools:
         s.current = part
         b = s.built.get(part)
         pull = s.fold()[0][part]['pull']
+        if part in s.running:
+            say = f"Now on {part}, pull {dir_words(pull['dir'])}; it is still being checked: {checking_status(s.running[part])['words']}."
+            self.publish(s, say)
+            return self.answer(say, part=part, pull=pull['dir'], build_status='checking', checking=checking_status(s.running[part]))
+        if part in s.unfinished:
+            say = f"Now on {part}, pull {dir_words(pull['dir'])}; it has no proved build: {s.unfinished[part]['words']}."
+            self.publish(s, say)
+            return self.answer(say, part=part, pull=pull['dir'], build_status='ended')
         if b:
             say = f"Now on {part}, pull {dir_words(b['entry']['pull'])}. {self.caught_words(b)}"
         else:
@@ -1304,12 +1553,52 @@ class Tools:
         previous = s.built.get(part)
         previous_book = copy.deepcopy(s.book.get(part))
         b, problem = self.rebuild(s, entry['part'])
+        if b and 'checking' in b:
+            return self.checking_answer(s, entry, lead, b, after)
         if not b:
             entry['result'] = dict(built=False, problem=problem)
             say = f'{lead} Nothing is built: {problem}'
             self.publish(s, say)
             return self.answer(say, decision=entry['id'], built=False, problem=problem,
                                do=f"Undo {entry['id']} to go back to the last build, or try another way.")
+        out, say, reports = self.told(s, entry, lead, b, after)
+        if (entry['kind'] in (*PIECE_KINDS, 'order') and reports
+                and len(reports) == len(entry.get('items', [entry]))
+                and all(d.get('made') is False for d in reports)):
+            s.log.pop()
+            if previous_book is None:
+                s.book.pop(part, None)
+            else:
+                s.book[part] = previous_book
+            if previous is None:
+                s.built.pop(part, None)
+            else:
+                s.built[part] = previous
+            # The refused entry's id and piece names are given back, so no answer names a piece that was never made
+            # or an id the next decision takes.
+            existing = {p['name'] for p in (previous['entry']['pieces'] if previous else [])}
+            own = {i['name']: i['kind'] for i in entry.get('items', [entry]) if i.get('name') and i['name'] not in existing}
+
+            def clean(text):
+                for name, kind in own.items():
+                    kind = 'ejector pin' if kind == 'ejector' else 'core pin' if kind == 'pin' else kind
+                    text = re.sub(rf'\b{re.escape(name)}\b', f'the {kind} you asked for', text)
+                text = re.sub(r'\bmm3\b', 'mm³', text.strip())
+                return text[:1].upper() + text[1:]
+            reports = [dict({k: v for k, v in d.items() if k not in ('id', 'piece')}, note=clean(d.get('note') or '')) for d in reports]
+            if entry['kind'] != 'order':
+                say = ' '.join(dict.fromkeys(d['note'] or 'The engine refused this piece.' for d in reports))
+            say = clean(say) + ' Nothing changed.'
+            self.publish(s, say)
+            do = ('Nothing was recorded. Try another step, or change the steps of the pieces in its way.' if entry['kind'] == 'order'
+                  else 'Nothing was recorded. Try another direction, step or face, or ask the engineer what to change.')
+            return self.answer(say, recorded=False, do=do, outcome=reports, **(self.summary(s, previous) if previous else {}))
+        self.publish(s, say)
+        return self.answer(say, **out)
+
+    def told(self, s, entry, lead, b, after=None):
+        """What came of a finished build for the entry that asked for it: (answer fields, the sentence, the engine's
+        reports on the entry). Records the outcome in the entry."""
         out = dict(decision=entry['id'], **self.summary(s, b))
         entry['result'] = dict(built=True, caught=len(b['lumps']), caught_mm3=out['caught_mm3'])
         say = f"{lead} {self.took(b)} {self.caught_words(b)}"
@@ -1351,39 +1640,7 @@ class Tools:
             say += f" The engine also proposed {plural(len(guessed), 'piece')} of its own; they are shown as proposals."
         if after:
             say = after(b, out, say)
-        if (entry['kind'] in (*PIECE_KINDS, 'order') and reports
-                and len(reports) == len(entry.get('items', [entry]))
-                and all(d.get('made') is False for d in reports)):
-            s.log.pop()
-            if previous_book is None:
-                s.book.pop(part, None)
-            else:
-                s.book[part] = previous_book
-            if previous is None:
-                s.built.pop(part, None)
-            else:
-                s.built[part] = previous
-            # The refused entry's id and piece names are given back, so no answer names a piece that was never made
-            # or an id the next decision takes.
-            existing = {p['name'] for p in (previous['entry']['pieces'] if previous else [])}
-            own = {i['name']: i['kind'] for i in entry.get('items', [entry]) if i.get('name') and i['name'] not in existing}
-
-            def clean(text):
-                for name, kind in own.items():
-                    kind = 'ejector pin' if kind == 'ejector' else 'core pin' if kind == 'pin' else kind
-                    text = re.sub(rf'\b{re.escape(name)}\b', f'the {kind} you asked for', text)
-                text = re.sub(r'\bmm3\b', 'mm³', text.strip())
-                return text[:1].upper() + text[1:]
-            reports = [dict({k: v for k, v in d.items() if k not in ('id', 'piece')}, note=clean(d.get('note') or '')) for d in reports]
-            if entry['kind'] != 'order':
-                say = ' '.join(dict.fromkeys(d['note'] or 'The engine refused this piece.' for d in reports))
-            say = clean(say) + ' Nothing changed.'
-            self.publish(s, say)
-            do = ('Nothing was recorded. Try another step, or change the steps of the pieces in its way.' if entry['kind'] == 'order'
-                  else 'Nothing was recorded. Try another direction, step or face, or ask the engineer what to change.')
-            return self.answer(say, recorded=False, do=do, outcome=reports, **(self.summary(s, previous) if previous else {}))
-        self.publish(s, say)
-        return self.answer(say, **out)
+        return out, say, reports
 
     def set_step(self, piece, step, why=None):
         if piece not in ('cavity', 'core'):
@@ -1424,6 +1681,9 @@ class Tools:
         return answer
 
     def caught(self, lump=None):
+        s = self.need_session()
+        if s.current in s.running:
+            return self.checking_reply(s, s.current, s.running[s.current])
         s, b = self.need_build()
         lumps = b['lumps']
         if lump is not None and lump not in lumps:
@@ -1509,7 +1769,7 @@ class Tools:
     def add_slider(self, faces, direction, step=None, cut=None, why=None):
         """A slider the engineer chooses for faces of the part, not for a caught lump: it forms those faces and leaves
         along the direction, so they need no draft."""
-        s, b = self.need_build()
+        s, b = self.need_build(checking_ok=True)
         pull = self.pull_of(s)
         chosen = self.chosen_faces(s, faces)
         d, source = self.face_direction(s, chosen, direction)
@@ -1528,7 +1788,7 @@ class Tools:
 
     def add_core_pin(self, bore=None, at=None, diameter_mm=None, direction=None, step=None, why=None):
         """A core pin the engineer places: filling a bore exactly, or round, diameter_mm across, on an axis through `at`."""
-        s, b = self.need_build()
+        s, b = self.need_build(checking_ok=True)
         pull = self.pull_of(s)
         if (bore is None) == (at is None):
             raise Refusal('Give one of bore (the hole the pin fills) or at with diameter_mm.')
@@ -1657,6 +1917,8 @@ class Tools:
         lead = f"{'Undone' if links % 2 else 'Brought back'} {root['id']}: {s.words(root)}."
         if not s.fold()[0][root['part']]['pull']:
             s.built.pop(root['part'], None)
+            s.unfinished.pop(root['part'], None)
+            s.stop(root['part'])
             say = f'{lead} {root["part"]} has no pull now, so nothing is built.'
             self.publish(s, say)
             answer = self.answer(say, decision=entry['id'])
@@ -1682,8 +1944,12 @@ class Tools:
         say = f"{plural(len(s.log), 'entry', 'entries')} in the list, {plural(live, 'decision')} in force."
         if order:
             say += f" {s.current} opens in this order: {order['order_words'][len('Opens: '):]}"
+        checking = {name: checking_status(rec) for name, rec in s.running.items()}
+        for name, status in checking.items():
+            say += f" {name} is still being checked: {status['words']}."
         return self.answer(say, decisions=rows, current=s.current, session=str(s.folder / 'session.json'), **order,
-                           orders={name: order_of(x['entry']['pieces']) for name, x in s.built.items()})
+                           orders={name: order_of(x['entry']['pieces']) for name, x in s.built.items()},
+                           **({'checking': checking} if checking else {}))
 
     # ---- the window
 
@@ -1777,7 +2043,19 @@ class Tools:
                    pieces=[dict(name=q['name'], out=q.get('out'), offset=q.get('offset')) for q in shown.get('pieces', [])],
                    section=st.get('section'), highlighted=st.get('highlighted'), hidden=st.get('hidden', []),
                    switches=st.get('switches'), showing_way=st.get('show_way'))
-        return self.answer(st.get('text') or f"Timeline at {r(st.get('opening', 0), 2)}.", **out)
+        say = st.get('text') or f"Timeline at {r(st.get('opening', 0), 2)}."
+        return self.answer(say + self.still_checking(s), **out, **self.checking_fields(s))
+
+    @staticmethod
+    def still_checking(s):
+        """Words added to an answer about the window while the current part's exact build is still going on."""
+        rec = s.running.get(s.current)
+        return f" {s.current} is still being checked: {checking_status(rec)['words']}; nothing is shown as caught yet." if rec else ''
+
+    @staticmethod
+    def checking_fields(s):
+        rec = s.running.get(s.current)
+        return dict(build_status='checking', checking=checking_status(rec)) if rec else {}
 
     def clicked(self):
         s = self.need_session()
@@ -1818,7 +2096,8 @@ class Tools:
         path = s.folder / 'pictures' / f"picture-{len(list((s.folder / 'pictures').glob('*.jpg'))) + 1}.jpg"
         raw = data.split(',', 1)[1]
         path.write_bytes(base64.b64decode(raw))
-        return self.answer(f'Picture taken and saved as {path.name}.', file=str(path), image=raw, kb=round(len(raw) * 3 / 4 / 1024))
+        return self.answer(f'Picture taken and saved as {path.name}.' + self.still_checking(s), file=str(path), image=raw,
+                           kb=round(len(raw) * 3 / 4 / 1024), **self.checking_fields(s))
 
     def comment(self, text, who=None):
         """A tester's comment, saved as feedback/C-NNN.md beside the prometheus folder, with a picture of the window
@@ -1978,6 +2257,11 @@ TOOLS = [
                    'plain, moderate, hard or revise, and the measured facts it is made from), its size, a point inside it, the engine\'s '
                    'note, and the ways out the engine has proved (best first). The score is a measure, not a choice: say it, then ask.',
          {'lump': {'type': 'string', 'description': 'Optional: one lump name, to ask about that lump only.'}}),
+    tool('wait_build', 'Wait for the current part\'s exact build when a tool said it is still checking (a big part can need longer than '
+                       f'the {BUDGET:g} s a tool waits; the build goes on in the background for up to {CEILING:g} s). Returns the result as '
+                       'the tool that started it would have told it (what is caught, what was made), or where it stands if it is still '
+                       'going. Nothing is shown as caught before the exact build is done.',
+         {'seconds': {'type': 'number', 'minimum': 0, 'description': f'Optional: the most seconds to wait (default and most {CEILING:g}).'}}),
     tool('free_lump', 'Record the engineer\'s decision to make a slider or a lifter from a caught lump, and build. A slider leaves in one '
                       'straight move along the direction. A lifter takes a short step along the direction, then leaves along the pull. '
                       'Says whether the piece was made, how much it freed, what is left, and what stopped it.',
@@ -2086,6 +2370,7 @@ ARG_WORDS = {
     'facing': 'facing (a direction)', 'min_area': 'min_area (mm²)', 'limit': 'limit (how many faces)',
     'pieces': 'pieces (guessed piece names, or "all")', 'decision': 'decision (an id such as "d3")',
     'text': 'text (the comment, in the person\'s own words)', 'who': 'who (the name the person gave)',
+    'seconds': 'seconds (the most seconds to wait)',
 }
 ARG_FOR = {('set_step', 'piece'): 'piece ("cavity" or "core")', ('set_step', 'step'): 'step (a whole number from 0)',
            ('free_lump', 'piece'): 'piece ("slider" or "lifter")', ('add_core_pin', 'direction'): 'direction ("hole", "-hole", "pull" or [x, y, z])',
@@ -2262,11 +2547,14 @@ def make_handler(tools, bridge, port):
 
 
 def main(argv):
-    options = dict(port='8765', home=str(HERE / 'sessions'), engine='prometheus.engine', feedback=str(FEEDBACK))
-    for flag in ('--port', '--home', '--engine', '--feedback'):
+    global BUDGET, CEILING
+    options = dict(port='8765', home=str(HERE / 'sessions'), engine='prometheus.engine', feedback=str(FEEDBACK),
+                   budget=str(BUDGET), ceiling=str(CEILING))
+    for flag in ('--port', '--home', '--engine', '--feedback', '--budget', '--ceiling'):
         if flag in argv:
             options[flag[2:]] = argv[argv.index(flag) + 1]
     port = int(options['port'])
+    BUDGET, CEILING = float(options['budget']), float(options['ceiling'])     # for tests; the defaults are the app's
     engine = Engine(options['engine'])
     bridge = Bridge()
     tools = Tools(engine, options['home'], bridge, options['feedback'])

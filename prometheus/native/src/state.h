@@ -56,7 +56,8 @@ struct Part {
     std::vector<Piece> pieces;
     std::vector<Lump> caught;
     json score;
-    std::string bodyUrl;                   // the part's own triangles, if the STEP file cannot be read here
+    std::string checking, checkingStage;   // its exact build is still going on (or ended unproved): words; empty when not
+    std::string bodyUrl;                  // the part's own triangles, if the STEP file cannot be read here
     std::shared_ptr<MeshData> body;
     std::vector<std::array<int, 2>> faceRuns;   // engine face number -> [first triangle, count] in its triangles
     TopoDS_Shape shape;                    // the exact part from the STEP file

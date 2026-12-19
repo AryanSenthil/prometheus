@@ -80,6 +80,9 @@ std::string describeOpening(const Part& p, double t) {
     int n = nSeg(p);
     if (!n) {
         if (p.built) return "No moving pieces.";
+        if (!p.checking.empty())        // its exact build is still going on, or ended unproved: not "did not build"
+            return cap1(p.name) + ", pull " + dirText(p.pull) + (p.checkingStage == "stopped" ? ". No proved build: " + p.checking + "."
+                                                                                              : ". Its mold is not shown until the exact build is done.");
         return cap1(p.name) + (p.hasPull ? ", pull " + dirText(p.pull) + ". It did not build." : ". No pull set yet, so nothing is built.");
     }
     if (t <= 1e-6) return "Mold closed.";

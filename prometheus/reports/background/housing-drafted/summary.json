@@ -1,0 +1,1515 @@
+{
+ "part": "housing-drafted.step",
+ "pull": [
+  0.0,
+  0.0,
+  1.0
+ ],
+ "ceiling": null,
+ "set_pull_s": 8.04,
+ "set_pull_status": "checking",
+ "during": {
+  "caught": {
+   "seconds": 0.03,
+   "build_status": "checking",
+   "say": "housing-drafted is still being checked: the halves are built; their proof is not finished yet. Nothing is shown as caught until the exact build is done.",
+   "do": "Call wait_build to wait for the exact result (up to 120 s).",
+   "lumps": 0
+  },
+  "decisions": {
+   "seconds": 0.02,
+   "build_status": null,
+   "say": "1 entry in the list, 1 decision in force. housing-drafted is still being checked: the halves are built; their proof is not finished yet.",
+   "do": null,
+   "lumps": 0
+  },
+  "view": {
+   "seconds": 0.02,
+   "build_status": "checking",
+   "say": "Housing-drafted, pull +Z. Its mold is not shown until the exact build is done. housing-drafted is still being checked: the halves are built; their proof is not finished yet; nothing is shown as caught yet.",
+   "do": null,
+   "lumps": 0
+  },
+  "picture": {
+   "seconds": 0.05,
+   "build_status": "checking",
+   "say": "Picture taken and saved as picture-1.jpg. housing-drafted is still being checked: the halves are built; their proof is not finished yet; nothing is shown as caught yet.",
+   "do": null,
+   "lumps": 0
+  },
+  "free_lump": {
+   "seconds": 0.03,
+   "build_status": null,
+   "say": "housing-drafted is still being checked: the halves are built; their proof is not finished yet. Nothing is shown as caught until it is done. Call wait_build to wait for the exact result (up to 120 s), then ask again.",
+   "do": "Call wait_build to wait for the exact result (up to 120 s), then ask again.",
+   "lumps": 0
+  },
+  "wait_build": {
+   "seconds": 1.03,
+   "build_status": "checking",
+   "say": "Waited 1 s. housing-drafted is still being checked: the halves are built; their proof is not finished yet. Nothing is shown as caught until the exact build is done.",
+   "do": "Call wait_build to wait for the exact result (up to 120 s).",
+   "lumps": 0
+  }
+ },
+ "landed_s": 20.1,
+ "mold_looks_while_checking": 42,
+ "during_window": {
+  "checking": {
+   "housing-drafted": {
+    "lumps_drawn": 0,
+    "stage": "halves",
+    "words": "the halves are built; their proof is not finished yet"
+   }
+  },
+  "lumps": 0,
+  "pieces": 0,
+  "seconds": 2.16,
+  "problems": []
+ },
+ "during_red_pixels": 0,
+ "wait_build": {
+  "seconds": 0.02,
+  "build_status": "done",
+  "say": "housing-drafted is built: 43 lumps caught, 3243782.6 mm\u00b3.",
+  "caught": [
+   {
+    "name": "caught-1",
+    "mm3": 960.0
+   },
+   {
+    "name": "caught-2",
+    "mm3": 479.9
+   },
+   {
+    "name": "caught-3",
+    "mm3": 455.9
+   },
+   {
+    "name": "caught-4",
+    "mm3": 423.4
+   },
+   {
+    "name": "caught-5",
+    "mm3": 423.4
+   },
+   {
+    "name": "caught-6",
+    "mm3": 423.4
+   },
+   {
+    "name": "caught-7",
+    "mm3": 399.5
+   },
+   {
+    "name": "caught-8",
+    "mm3": 399.5
+   },
+   {
+    "name": "caught-9",
+    "mm3": 399.5
+   },
+   {
+    "name": "caught-10",
+    "mm3": 166.0
+   },
+   {
+    "name": "caught-11",
+    "mm3": 56.5
+   },
+   {
+    "name": "caught-12",
+    "mm3": 22.1
+   },
+   {
+    "name": "caught-13",
+    "mm3": 14.8
+   },
+   {
+    "name": "caught-14",
+    "mm3": 3.892
+   },
+   {
+    "name": "caught-15",
+    "mm3": 2.606
+   },
+   {
+    "name": "caught-16",
+    "mm3": 2.324
+   },
+   {
+    "name": "caught-17",
+    "mm3": 2.225
+   },
+   {
+    "name": "caught-18",
+    "mm3": 1.799
+   },
+   {
+    "name": "caught-19",
+    "mm3": 0.097
+   },
+   {
+    "name": "caught-20",
+    "mm3": 0.054
+   },
+   {
+    "name": "caught-21",
+    "mm3": 0.045
+   },
+   {
+    "name": "caught-22",
+    "mm3": 0.029
+   },
+   {
+    "name": "caught-23",
+    "mm3": 0.029
+   },
+   {
+    "name": "caught-24",
+    "mm3": 0.027
+   },
+   {
+    "name": "caught-25",
+    "mm3": 0.027
+   },
+   {
+    "name": "caught-26",
+    "mm3": 0.026
+   },
+   {
+    "name": "caught-27",
+    "mm3": 0.021
+   },
+   {
+    "name": "caught-28",
+    "mm3": 0.014
+   },
+   {
+    "name": "caught-29",
+    "mm3": 0.013
+   },
+   {
+    "name": "caught-30",
+    "mm3": 0.01
+   },
+   {
+    "name": "caught-31",
+    "mm3": 0.01
+   },
+   {
+    "name": "caught-32",
+    "mm3": 0.01
+   },
+   {
+    "name": "caught-33",
+    "mm3": 0.01
+   },
+   {
+    "name": "caught-34",
+    "mm3": 0.01
+   },
+   {
+    "name": "caught-35",
+    "mm3": 0.01
+   },
+   {
+    "name": "caught-36",
+    "mm3": 0.01
+   },
+   {
+    "name": "caught-37",
+    "mm3": 0.01
+   },
+   {
+    "name": "caught-38",
+    "mm3": 0.006
+   },
+   {
+    "name": "caught-39",
+    "mm3": 0.005
+   },
+   {
+    "name": "caught-40",
+    "mm3": 0.005
+   },
+   {
+    "name": "caught-41",
+    "mm3": 0.003
+   },
+   {
+    "name": "caught-42",
+    "mm3": 0.002
+   },
+   {
+    "name": "caught-43",
+    "mm3": 3239145.4
+   }
+  ],
+  "pieces": [
+   "core"
+  ]
+ },
+ "after": {
+  "caught": {
+   "seconds": 6.77,
+   "build_status": null,
+   "say": "The ways out are not all known yet. Only the proved ways are listed."
+  },
+  "decisions": {
+   "seconds": 0.02,
+   "build_status": null,
+   "say": "1 entry in the list, 1 decision in force. housing-drafted opens in this order: core."
+  }
+ },
+ "after_window": {
+  "checking": {},
+  "lumps": 43,
+  "pieces": 1,
+  "seconds": 2.75,
+  "problems": []
+ },
+ "after_red_pixels": 16207,
+ "facts": [
+  {
+   "ok": true,
+   "words": "open_file: Opened housing-drafted.step: 1 part, read in 5.55 s. No pull is set yet, so nothing is built."
+  },
+  {
+   "ok": true,
+   "words": "set_pull answered in 8.04 s (budget 8 s, 1.5 s slack for saving and HTTP)"
+  },
+  {
+   "ok": true,
+   "words": "set_pull says checking, mold.json has no built entry and tells the window: {'stage': 'halves', 'words': 'the halves are built; their proof is not finished yet', 'done': 0, 'of': 0, 'seconds': 8.0}"
+  },
+  {
+   "ok": true,
+   "words": "the first window took its shot and the tools were asked while the build was still checking"
+  },
+  {
+   "ok": true,
+   "words": "the window during the wait: checking {\"housing-drafted\": {\"lumps_drawn\": 0, \"stage\": \"halves\", \"words\": \"the halves are built; their proof is not finished yet\"}}, caught lumps drawn 0"
+  },
+  {
+   "ok": true,
+   "words": "during.png (1024x640): 0 red pixels"
+  },
+  {
+   "ok": true,
+   "words": "landed after 20.1 s; wait_build returns it: 1 pieces, 43 lumps caught, 3243782.6 mm3"
+  },
+  {
+   "ok": true,
+   "words": "no lump carries the stock note (43 lumps)"
+  },
+  {
+   "ok": true,
+   "words": "the window after: checking {}, caught lumps drawn 43, pieces 1"
+  },
+  {
+   "ok": true,
+   "words": "after.png (1024x640): 16207 red pixels"
+  }
+ ],
+ "calls": [
+  {
+   "tool": "open_file",
+   "args": {
+    "path": "<repository>\\incoming\\parts\\housing-drafted.step"
+   },
+   "at_s": null,
+   "seconds": 5.63,
+   "answer": {
+    "say": "Opened housing-drafted.step: 1 part, read in 5.55 s. No pull is set yet, so nothing is built.",
+    "file": "<repository>\\incoming\\parts\\housing-drafted.step",
+    "parts": [
+     {
+      "name": "housing-drafted",
+      "solid": 0,
+      "pull": null
+     }
+    ],
+    "current": "housing-drafted",
+    "session": "<home>\\housing-drafted-1\\session.json",
+    "call_s": 5.558
+   }
+  },
+  {
+   "tool": "set_pull",
+   "args": {
+    "direction": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "why": "proof of the long build"
+   },
+   "at_s": 0.0,
+   "seconds": 8.04,
+   "answer": {
+    "say": "Pull for housing-drafted set to +Z, recorded as d1. Still checking after 8 s: the halves are built; their proof is not finished yet. The exact build goes on in the background (up to 120 s) and the window shows it when it is done; nothing is shown as caught until then.",
+    "decision": "d1",
+    "part": "housing-drafted",
+    "build_status": "checking",
+    "checking": {
+     "stage": "halves",
+     "words": "the halves are built; their proof is not finished yet",
+     "done": 0,
+     "of": 0,
+     "seconds": 8.0
+    },
+    "do": "Call wait_build to wait for the exact result (up to 120 s), or carry on talking it over.",
+    "call_s": 8.017
+   }
+  },
+  {
+   "tool": "caught",
+   "args": {},
+   "at_s": 10.44,
+   "seconds": 0.03,
+   "answer": {
+    "say": "housing-drafted is still being checked: the halves are built; their proof is not finished yet. Nothing is shown as caught until the exact build is done.",
+    "part": "housing-drafted",
+    "build_status": "checking",
+    "checking": {
+     "stage": "halves",
+     "words": "the halves are built; their proof is not finished yet",
+     "done": 0,
+     "of": 0,
+     "seconds": 10.4
+    },
+    "do": "Call wait_build to wait for the exact result (up to 120 s).",
+    "call_s": 0.0
+   }
+  },
+  {
+   "tool": "decisions",
+   "args": {},
+   "at_s": 10.47,
+   "seconds": 0.02,
+   "answer": {
+    "say": "1 entry in the list, 1 decision in force. housing-drafted is still being checked: the halves are built; their proof is not finished yet.",
+    "decisions": [
+     {
+      "id": "d1",
+      "decision": "pull housing-drafted +Z",
+      "now": "in force",
+      "why": "proof of the long build",
+      "result": {
+       "built": null,
+       "checking": true
+      }
+     }
+    ],
+    "current": "housing-drafted",
+    "session": "<home>\\housing-drafted-1\\session.json",
+    "orders": {},
+    "checking": {
+     "housing-drafted": {
+      "stage": "halves",
+      "words": "the halves are built; their proof is not finished yet",
+      "done": 0,
+      "of": 0,
+      "seconds": 10.5
+     }
+    },
+    "call_s": 0.0
+   }
+  },
+  {
+   "tool": "view",
+   "args": {},
+   "at_s": 10.48,
+   "seconds": 0.02,
+   "answer": {
+    "say": "Housing-drafted, pull +Z. Its mold is not shown until the exact build is done. housing-drafted is still being checked: the halves are built; their proof is not finished yet; nothing is shown as caught yet.",
+    "part": "housing-drafted",
+    "opening": 0.0,
+    "steps": [],
+    "look_from": [
+     0.59204,
+     -0.6345,
+     0.49688
+    ],
+    "pieces": [],
+    "section": {
+     "axis": null,
+     "normal": [
+      1.0,
+      0.0,
+      0.0
+     ],
+     "offset": 0.0,
+     "on": false,
+     "picking": false,
+     "point": [
+      80.0,
+      50.0,
+      15.233
+     ],
+     "steer": false,
+     "words": "+X"
+    },
+    "highlighted": null,
+    "hidden": [],
+    "switches": {
+     "all_parts": false,
+     "issues": true,
+     "labels": true,
+     "ways": false
+    },
+    "showing_way": null,
+    "build_status": "checking",
+    "checking": {
+     "stage": "halves",
+     "words": "the halves are built; their proof is not finished yet",
+     "done": 0,
+     "of": 0,
+     "seconds": 10.5
+    },
+    "call_s": 0.004
+   }
+  },
+  {
+   "tool": "picture",
+   "args": {},
+   "at_s": 10.5,
+   "seconds": 0.05,
+   "answer": {
+    "say": "Picture taken and saved as picture-1.jpg. housing-drafted is still being checked: the halves are built; their proof is not finished yet; nothing is shown as caught yet.",
+    "file": "<home>\\housing-drafted-1\\pictures\\picture-1.jpg",
+    "kb": 65,
+    "build_status": "checking",
+    "checking": {
+     "stage": "halves",
+     "words": "the halves are built; their proof is not finished yet",
+     "done": 0,
+     "of": 0,
+     "seconds": 10.5
+    },
+    "call_s": 0.035
+   }
+  },
+  {
+   "tool": "free_lump",
+   "args": {
+    "lump": "caught-1",
+    "way": 1
+   },
+   "at_s": 10.55,
+   "seconds": 0.03,
+   "answer": {
+    "say": "housing-drafted is still being checked: the halves are built; their proof is not finished yet. Nothing is shown as caught until it is done. Call wait_build to wait for the exact result (up to 120 s), then ask again.",
+    "error": "housing-drafted is still being checked: the halves are built; their proof is not finished yet. Nothing is shown as caught until it is done.",
+    "do": "Call wait_build to wait for the exact result (up to 120 s), then ask again.",
+    "call_s": 0.0
+   }
+  },
+  {
+   "tool": "wait_build",
+   "args": {
+    "seconds": 1
+   },
+   "at_s": 10.58,
+   "seconds": 1.03,
+   "answer": {
+    "say": "Waited 1 s. housing-drafted is still being checked: the halves are built; their proof is not finished yet. Nothing is shown as caught until the exact build is done.",
+    "part": "housing-drafted",
+    "build_status": "checking",
+    "checking": {
+     "stage": "halves",
+     "words": "the halves are built; their proof is not finished yet",
+     "done": 0,
+     "of": 0,
+     "seconds": 11.6
+    },
+    "do": "Call wait_build to wait for the exact result (up to 120 s).",
+    "waited_s": 1.0,
+    "call_s": 1.015
+   }
+  },
+  {
+   "tool": "wait_build",
+   "args": {},
+   "at_s": 21.04,
+   "seconds": 0.02,
+   "answer": {
+    "say": "housing-drafted is built: 43 lumps caught, 3243782.6 mm\u00b3.",
+    "build_status": "done",
+    "part": "housing-drafted",
+    "pull": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "pull_words": "+Z",
+    "pieces": [
+     {
+      "name": "core",
+      "role": "core",
+      "goes": "-Z",
+      "by": "pull"
+     }
+    ],
+    "caught": [
+     {
+      "name": "caught-1",
+      "mm3": 960.0
+     },
+     {
+      "name": "caught-2",
+      "mm3": 479.9
+     },
+     {
+      "name": "caught-3",
+      "mm3": 455.9
+     },
+     {
+      "name": "caught-4",
+      "mm3": 423.4
+     },
+     {
+      "name": "caught-5",
+      "mm3": 423.4
+     },
+     {
+      "name": "caught-6",
+      "mm3": 423.4
+     },
+     {
+      "name": "caught-7",
+      "mm3": 399.5
+     },
+     {
+      "name": "caught-8",
+      "mm3": 399.5
+     },
+     {
+      "name": "caught-9",
+      "mm3": 399.5
+     },
+     {
+      "name": "caught-10",
+      "mm3": 166.0
+     },
+     {
+      "name": "caught-11",
+      "mm3": 56.5
+     },
+     {
+      "name": "caught-12",
+      "mm3": 22.1
+     },
+     {
+      "name": "caught-13",
+      "mm3": 14.8
+     },
+     {
+      "name": "caught-14",
+      "mm3": 3.892
+     },
+     {
+      "name": "caught-15",
+      "mm3": 2.606
+     },
+     {
+      "name": "caught-16",
+      "mm3": 2.324
+     },
+     {
+      "name": "caught-17",
+      "mm3": 2.225
+     },
+     {
+      "name": "caught-18",
+      "mm3": 1.799
+     },
+     {
+      "name": "caught-19",
+      "mm3": 0.097
+     },
+     {
+      "name": "caught-20",
+      "mm3": 0.054
+     },
+     {
+      "name": "caught-21",
+      "mm3": 0.045
+     },
+     {
+      "name": "caught-22",
+      "mm3": 0.029
+     },
+     {
+      "name": "caught-23",
+      "mm3": 0.029
+     },
+     {
+      "name": "caught-24",
+      "mm3": 0.027
+     },
+     {
+      "name": "caught-25",
+      "mm3": 0.027
+     },
+     {
+      "name": "caught-26",
+      "mm3": 0.026
+     },
+     {
+      "name": "caught-27",
+      "mm3": 0.021
+     },
+     {
+      "name": "caught-28",
+      "mm3": 0.014
+     },
+     {
+      "name": "caught-29",
+      "mm3": 0.013
+     },
+     {
+      "name": "caught-30",
+      "mm3": 0.01
+     },
+     {
+      "name": "caught-31",
+      "mm3": 0.01
+     },
+     {
+      "name": "caught-32",
+      "mm3": 0.01
+     },
+     {
+      "name": "caught-33",
+      "mm3": 0.01
+     },
+     {
+      "name": "caught-34",
+      "mm3": 0.01
+     },
+     {
+      "name": "caught-35",
+      "mm3": 0.01
+     },
+     {
+      "name": "caught-36",
+      "mm3": 0.01
+     },
+     {
+      "name": "caught-37",
+      "mm3": 0.01
+     },
+     {
+      "name": "caught-38",
+      "mm3": 0.006
+     },
+     {
+      "name": "caught-39",
+      "mm3": 0.005
+     },
+     {
+      "name": "caught-40",
+      "mm3": 0.005
+     },
+     {
+      "name": "caught-41",
+      "mm3": 0.003
+     },
+     {
+      "name": "caught-42",
+      "mm3": 0.002
+     },
+     {
+      "name": "caught-43",
+      "mm3": 3239145.4
+     }
+    ],
+    "caught_mm3": 3243782.6,
+    "seconds": 19.4,
+    "order": [
+     {
+      "step": null,
+      "pieces": [
+       "core"
+      ]
+     }
+    ],
+    "order_words": "Opens: core.",
+    "call_s": 0.0
+   }
+  },
+  {
+   "tool": "picture",
+   "args": {},
+   "at_s": 21.06,
+   "seconds": 0.04,
+   "answer": {
+    "say": "Picture taken and saved as picture-2.jpg.",
+    "file": "<home>\\housing-drafted-1\\pictures\\picture-2.jpg",
+    "kb": 125,
+    "call_s": 0.024
+   }
+  },
+  {
+   "tool": "caught",
+   "args": {},
+   "at_s": 21.11,
+   "seconds": 6.77,
+   "answer": {
+    "say": "The ways out are not all known yet. Only the proved ways are listed.",
+    "part": "housing-drafted",
+    "pull": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "lumps": [
+     {
+      "name": "caught-1",
+      "mm3": 960.0,
+      "at": [
+       1.0,
+       56.67,
+       14.0
+      ],
+      "score": {
+       "value": null,
+       "band": null,
+       "because": []
+      },
+      "note": "Part faces above and below hold this steel along the pull.",
+      "ways": []
+     },
+     {
+      "name": "caught-2",
+      "mm3": 479.9,
+      "at": [
+       36.67,
+       97.2,
+       20.01
+      ],
+      "score": {
+       "value": null,
+       "band": null,
+       "because": []
+      },
+      "note": "Part faces above and below hold this steel along the pull.",
+      "ways": []
+     },
+     {
+      "name": "caught-3",
+      "mm3": 455.9,
+      "at": [
+       68.39,
+       97.2,
+       24.33
+      ],
+      "score": {
+       "value": null,
+       "band": null,
+       "because": []
+      },
+      "note": "Part faces above and below hold this steel along the pull.",
+      "ways": []
+     },
+     {
+      "name": "caught-4",
+      "mm3": 423.4,
+      "at": [
+       99.33,
+       97.2,
+       11.03
+      ],
+      "score": {
+       "value": null,
+       "band": null,
+       "because": []
+      },
+      "note": "Part faces above and below hold this steel along the pull.",
+      "ways": []
+     },
+     {
+      "name": "caught-5",
+      "mm3": 423.4,
+      "at": [
+       102.67,
+       2.8,
+       11.03
+      ],
+      "score": {
+       "value": null,
+       "band": null,
+       "because": []
+      },
+      "note": "Part faces above and below hold this steel along the pull.",
+      "ways": []
+     },
+     {
+      "name": "caught-6",
+      "mm3": 423.4,
+      "at": [
+       36.67,
+       2.8,
+       11.03
+      ],
+      "score": {
+       "value": null,
+       "band": null,
+       "because": []
+      },
+      "note": "Part faces above and below hold this steel along the pull.",
+      "ways": []
+     },
+     {
+      "name": "caught-7",
+      "mm3": 399.5,
+      "at": [
+       67.99,
+       2.8,
+       24.33
+      ],
+      "score": {
+       "value": null,
+       "band": null,
+       "because": []
+      },
+      "note": "Part faces above and below hold this steel along the pull.",
+      "ways": []
+     },
+     {
+      "name": "caught-8",
+      "mm3": 399.5,
+      "at": [
+       131.51,
+       97.2,
+       15.35
+      ],
+      "score": {
+       "value": null,
+       "band": null,
+       "because": []
+      },
+      "note": "Part faces above and below hold this steel along the pull.",
+      "ways": []
+     },
+     {
+      "name": "caught-9",
+      "mm3": 399.5,
+      "at": [
+       132.33,
+       2.8,
+       20.01
+      ],
+      "score": {
+       "value": null,
+       "band": null,
+       "because": []
+      },
+      "note": "Part faces above and below hold this steel along the pull.",
+      "ways": []
+     },
+     {
+      "name": "caught-10",
+      "mm3": 166.0,
+      "at": [
+       159.0,
+       52.67,
+       11.33
+      ],
+      "score": {
+       "value": null,
+       "band": null,
+       "because": []
+      },
+      "note": "Part faces above and below hold this steel along the pull.",
+      "ways": []
+     },
+     {
+      "name": "caught-11",
+      "mm3": 56.5,
+      "at": [
+       90.63,
+       99.0,
+       19.14
+      ],
+      "score": {
+       "value": null,
+       "band": null,
+       "because": []
+      },
+      "note": "Part faces above and below hold this steel along the pull.",
+      "ways": []
+     },
+     {
+      "name": "caught-12",
+      "mm3": 22.1,
+      "at": [
+       91.17,
+       44.76,
+       2.0
+      ],
+      "score": {
+       "value": null,
+       "band": null,
+       "because": []
+      },
+      "note": "Part faces above and below hold this steel along the pull.",
+      "ways": []
+     },
+     {
+      "name": "caught-13",
+      "mm3": 14.8,
+      "at": [
+       69.09,
+       45.17,
+       2.0
+      ],
+      "score": {
+       "value": null,
+       "band": null,
+       "because": []
+      },
+      "note": "Part faces above and below hold this steel along the pull.",
+      "ways": []
+     },
+     {
+      "name": "caught-14",
+      "mm3": 3.892,
+      "at": [
+       83.79,
+       56.5,
+       -0.96
+      ],
+      "score": {
+       "value": null,
+       "band": null,
+       "because": []
+      },
+      "note": "Part faces above and below hold this steel along the pull.",
+      "ways": []
+     },
+     {
+      "name": "caught-15",
+      "mm3": 2.606,
+      "at": [
+       72.64,
+       40.04,
+       -0.51
+      ],
+      "score": {
+       "value": null,
+       "band": null,
+       "because": []
+      },
+      "note": "Part faces above and below hold this steel along the pull.",
+      "ways": []
+     },
+     {
+      "name": "caught-16",
+      "mm3": 2.324,
+      "at": [
+       73.21,
+       46.57,
+       -0.48
+      ],
+      "score": {
+       "value": null,
+       "band": null,
+       "because": []
+      },
+      "note": "Part faces above and below hold this steel along the pull.",
+      "ways": []
+     },
+     {
+      "name": "caught-17",
+      "mm3": 2.225,
+      "at": [
+       76.93,
+       56.96,
+       -0.48
+      ],
+      "score": {
+       "value": null,
+       "band": null,
+       "because": []
+      },
+      "note": "Part faces above and below hold this steel along the pull.",
+      "ways": []
+     },
+     {
+      "name": "caught-18",
+      "mm3": 1.799,
+      "at": [
+       74.71,
+       61.2,
+       -0.51
+      ],
+      "score": {
+       "value": null,
+       "band": null,
+       "because": []
+      },
+      "note": "Part faces above and below hold this steel along the pull.",
+      "ways": []
+     },
+     {
+      "name": "caught-19",
+      "mm3": 0.097,
+      "at": [
+       114.56,
+       52.0,
+       2.75
+      ],
+      "score": {
+       "value": null,
+       "band": null,
+       "because": []
+      },
+      "note": "Part faces above and below hold this steel along the pull.",
+      "ways": []
+     },
+     {
+      "name": "caught-20",
+      "mm3": 0.054,
+      "at": [
+       115.63,
+       53.13,
+       2.51
+      ],
+      "score": {
+       "value": null,
+       "band": null,
+       "because": []
+      },
+      "note": "Part faces above and below hold this steel along the pull.",
+      "ways": []
+     },
+     {
+      "name": "caught-21",
+      "mm3": 0.045,
+      "at": [
+       36.53,
+       51.39,
+       14.88
+      ],
+      "score": {
+       "value": null,
+       "band": null,
+       "because": []
+      },
+      "note": "Part faces above and below hold this steel along the pull.",
+      "ways": []
+     },
+     {
+      "name": "caught-22",
+      "mm3": 0.029,
+      "at": [
+       67.27,
+       46.49,
+       14.99
+      ],
+      "score": {
+       "value": null,
+       "band": null,
+       "because": []
+      },
+      "note": "Part faces above and below hold this steel along the pull.",
+      "ways": []
+     },
+     {
+      "name": "caught-23",
+      "mm3": 0.029,
+      "at": [
+       67.27,
+       53.51,
+       14.99
+      ],
+      "score": {
+       "value": null,
+       "band": null,
+       "because": []
+      },
+      "note": "Part faces above and below hold this steel along the pull.",
+      "ways": []
+     },
+     {
+      "name": "caught-24",
+      "mm3": 0.027,
+      "at": [
+       69.47,
+       51.37,
+       15.28
+      ],
+      "score": {
+       "value": null,
+       "band": null,
+       "because": []
+      },
+      "note": "Part faces above and below hold this steel along the pull.",
+      "ways": []
+     },
+     {
+      "name": "caught-25",
+      "mm3": 0.027,
+      "at": [
+       69.47,
+       48.63,
+       15.28
+      ],
+      "score": {
+       "value": null,
+       "band": null,
+       "because": []
+      },
+      "note": "Part faces above and below hold this steel along the pull.",
+      "ways": []
+     },
+     {
+      "name": "caught-26",
+      "mm3": 0.026,
+      "at": [
+       115.36,
+       52.65,
+       14.88
+      ],
+      "score": {
+       "value": null,
+       "band": null,
+       "because": []
+      },
+      "note": "Part faces above and below hold this steel along the pull.",
+      "ways": []
+     },
+     {
+      "name": "caught-27",
+      "mm3": 0.021,
+      "at": [
+       36.01,
+       50.12,
+       2.53
+      ],
+      "score": {
+       "value": null,
+       "band": null,
+       "because": []
+      },
+      "note": "Part faces above and below hold this steel along the pull.",
+      "ways": []
+     },
+     {
+      "name": "caught-28",
+      "mm3": 0.014,
+      "at": [
+       116.26,
+       46.47,
+       3.02
+      ],
+      "score": {
+       "value": null,
+       "band": null,
+       "because": []
+      },
+      "note": "Part faces above and below hold this steel along the pull.",
+      "ways": []
+     },
+     {
+      "name": "caught-29",
+      "mm3": 0.013,
+      "at": [
+       115.32,
+       47.11,
+       2.91
+      ],
+      "score": {
+       "value": null,
+       "band": null,
+       "because": []
+      },
+      "note": "Part faces above and below hold this steel along the pull.",
+      "ways": []
+     },
+     {
+      "name": "caught-30",
+      "mm3": 0.01,
+      "at": [
+       121.59,
+       50.6,
+       21.35
+      ],
+      "score": {
+       "value": null,
+       "band": null,
+       "because": []
+      },
+      "note": "Part faces above and below hold this steel along the pull.",
+      "ways": []
+     },
+     {
+      "name": "caught-31",
+      "mm3": 0.01,
+      "at": [
+       95.59,
+       49.4,
+       21.35
+      ],
+      "score": {
+       "value": null,
+       "band": null,
+       "because": []
+      },
+      "note": "Part faces above and below hold this steel along the pull.",
+      "ways": []
+     },
+     {
+      "name": "caught-32",
+      "mm3": 0.01,
+      "at": [
+       43.59,
+       49.4,
+       21.35
+      ],
+      "score": {
+       "value": null,
+       "band": null,
+       "because": []
+      },
+      "note": "Part faces above and below hold this steel along the pull.",
+      "ways": []
+     },
+     {
+      "name": "caught-33",
+      "mm3": 0.01,
+      "at": [
+       69.59,
+       50.6,
+       21.35
+      ],
+      "score": {
+       "value": null,
+       "band": null,
+       "because": []
+      },
+      "note": "Part faces above and below hold this steel along the pull.",
+      "ways": []
+     },
+     {
+      "name": "caught-34",
+      "mm3": 0.01,
+      "at": [
+       95.59,
+       50.6,
+       21.35
+      ],
+      "score": {
+       "value": null,
+       "band": null,
+       "because": []
+      },
+      "note": "Part faces above and below hold this steel along the pull.",
+      "ways": []
+     },
+     {
+      "name": "caught-35",
+      "mm3": 0.01,
+      "at": [
+       43.59,
+       50.6,
+       21.35
+      ],
+      "score": {
+       "value": null,
+       "band": null,
+       "because": []
+      },
+      "note": "Part faces above and below hold this steel along the pull.",
+      "ways": []
+     },
+     {
+      "name": "caught-36",
+      "mm3": 0.01,
+      "at": [
+       69.59,
+       49.4,
+       21.35
+      ],
+      "score": {
+       "value": null,
+       "band": null,
+       "because": []
+      },
+      "note": "Part faces above and below hold this steel along the pull.",
+      "ways": []
+     },
+     {
+      "name": "caught-37",
+      "mm3": 0.01,
+      "at": [
+       121.59,
+       49.4,
+       21.35
+      ],
+      "score": {
+       "value": null,
+       "band": null,
+       "because": []
+      },
+      "note": "Part faces above and below hold this steel along the pull.",
+      "ways": []
+     },
+     {
+      "name": "caught-38",
+      "mm3": 0.006,
+      "at": [
+       38.37,
+       53.6,
+       3.03
+      ],
+      "score": {
+       "value": null,
+       "band": null,
+       "because": []
+      },
+      "note": "Part faces above and below hold this steel along the pull.",
+      "ways": []
+     },
+     {
+      "name": "caught-39",
+      "mm3": 0.005,
+      "at": [
+       90.31,
+       53.33,
+       15.4
+      ],
+      "score": {
+       "value": null,
+       "band": null,
+       "because": []
+      },
+      "note": "Part faces above and below hold this steel along the pull.",
+      "ways": []
+     },
+     {
+      "name": "caught-40",
+      "mm3": 0.005,
+      "at": [
+       90.31,
+       46.67,
+       15.4
+      ],
+      "score": {
+       "value": null,
+       "band": null,
+       "because": []
+      },
+      "note": "Part faces above and below hold this steel along the pull.",
+      "ways": []
+     },
+     {
+      "name": "caught-41",
+      "mm3": 0.003,
+      "at": [
+       69.44,
+       51.94,
+       3.19
+      ],
+      "score": {
+       "value": null,
+       "band": null,
+       "because": []
+      },
+      "note": "Part faces above and below hold this steel along the pull.",
+      "ways": []
+     },
+     {
+      "name": "caught-42",
+      "mm3": 0.002,
+      "at": [
+       69.41,
+       48.03,
+       3.23
+      ],
+      "score": {
+       "value": null,
+       "band": null,
+       "because": []
+      },
+      "note": "Part faces above and below hold this steel along the pull.",
+      "ways": []
+     },
+     {
+      "name": "caught-43",
+      "mm3": 3239145.4,
+      "at": [
+       120.0,
+       20.0,
+       38.23
+      ],
+      "score": {
+       "value": null,
+       "band": null,
+       "because": []
+      },
+      "note": "Move 1 bites part by 0.0250 mm.",
+      "ways": []
+     }
+    ],
+    "ways_status": "partial",
+    "score": {
+     "value": null,
+     "band": null,
+     "of": 43
+    },
+    "call_s": 6.755
+   }
+  },
+  {
+   "tool": "decisions",
+   "args": {},
+   "at_s": 27.88,
+   "seconds": 0.02,
+   "answer": {
+    "say": "1 entry in the list, 1 decision in force. housing-drafted opens in this order: core.",
+    "decisions": [
+     {
+      "id": "d1",
+      "decision": "pull housing-drafted +Z",
+      "now": "in force",
+      "why": "proof of the long build",
+      "result": {
+       "built": true,
+       "caught": 43,
+       "caught_mm3": 3243782.6
+      }
+     }
+    ],
+    "current": "housing-drafted",
+    "session": "<home>\\housing-drafted-1\\session.json",
+    "order": [
+     {
+      "step": null,
+      "pieces": [
+       "core"
+      ]
+     }
+    ],
+    "order_words": "Opens: core.",
+    "orders": {
+     "housing-drafted": {
+      "order": [
+       {
+        "step": null,
+        "pieces": [
+         "core"
+        ]
+       }
+      ],
+      "order_words": "Opens: core."
+     }
+    },
+    "call_s": 0.0
+   }
+  }
+ ]
+}
