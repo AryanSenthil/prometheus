@@ -337,9 +337,21 @@ def main(argv):
                 summary.setdefault('after', {})[name] = dict(seconds=round(s, 2), build_status=body.get('build_status'),
                                                              say=body.get('say') or body.get('error'))
             stop(w1)
-        w2 = window(port, out, 'after', opts['size'], quit_after=120)
-        w2.wait(timeout=150)
-        if opts['then'] == 'guess' and summary.get('wait_build', {}).get('build_status') == 'ended':
+        stopped_guess = opts['then'] == 'guess' and summary.get('wait_build', {}).get('build_status') == 'ended'
+        w2 = window(port, out, 'after', opts['size'], quit_after=None if stopped_guess else 120)
+        if stopped_guess:           # kept open until its report is written, so view can be asked of it, then stopped
+            waited = time.perf_counter()
+            while not (out / 'after.json').is_file() and time.perf_counter() - waited < 120 and w2.poll() is None:
+                time.sleep(0.25)
+            time.sleep(0.5)
+            body, _ = run.call('view', {})
+            summary['after_stop_view'] = body.get('say') or body.get('error')
+            run.fact('stopped at the' in (body.get('say') or '') and 'nothing is shown as caught' in (body.get('say') or ''),
+                     f'view after the stop says it stopped: {(body.get("say") or body.get("error") or "")[:220]}')
+            stop(w2)
+        else:
+            w2.wait(timeout=150)
+        if stopped_guess:
             res, line = drawn_facts(run, out, 'after', summary, need_pieces=2) or ({}, None)
             ceiling = f'stopped at the {float(opts["ceiling"] or 120):g} s ceiling'
             run.fact(res.get('checking') and isinstance(line, str) and ceiling in line and 'proved' in line

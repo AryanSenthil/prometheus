@@ -2535,7 +2535,14 @@ class Tools:
                    section=st.get('section'), highlighted=st.get('highlighted'), hidden=st.get('hidden', []),
                    switches=st.get('switches'), showing_way=st.get('show_way'))
         say = st.get('text') or f"Timeline at {r(st.get('opening', 0), 2)}."
-        return self.answer(say + self.still_checking(s) + self.draft_note(s), **out, **self.checking_fields(s))
+        return self.answer(say + self.still_checking(s) + self.stopped_note(s) + self.draft_note(s), **out, **self.checking_fields(s))
+
+    @staticmethod
+    def stopped_note(s):
+        """Words added to view's answer when the current part's build stopped at the ceiling and its last proved pieces
+        are drawn: the window's words then speak of the opening, so the stop is said here, as switch_part says it."""
+        u = s.unfinished.get(s.current)
+        return f" {s.current} has no proved build: {u['words']}; nothing is shown as caught." if u and u.get('proved') else ''
 
     @staticmethod
     def still_checking(s):
