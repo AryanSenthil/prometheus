@@ -62,7 +62,7 @@ what this job adds: `open_file`'s wait for the drafts after the read (`draft_s` 
 | `examples/six-hook-ring.step` | | 2.20 s | 1.97 s | 0.22 s | +Z | 6 | snap ledge, recess, side window |
 | `swarm/parts/ring-turned.step` (tilted ring) | | 2.37 s | 2.09 s | 0.25 s | [-0.527, -0.345, 0.777] | 6 | same |
 
-On all six the draft (pull, ranked pulls, numbered named lumps with a proposed slider or lifter each, the card) was
+On all six the draft (pull, ranked pulls, numbered named lumps each with the quick mold's proposal, the card) was
 in the first answer; none was "coming". So the draft adds 0.17 to 1.32 s to `open_file`, inside the 2 s window;
 the whole first answer takes 2.0 to 4.6 s because the engine's own read takes 1.8 to 3.6 s, which this job did not
 change. Triangle counts are the engine's read, from an earlier probe in this job (one fresh process per file); in
@@ -128,7 +128,8 @@ when they are done. On the housing, read by hand a few seconds after `open_file`
 ### look, try, through both doors
 
 From the same six cold runs: the first `look` right after `open_file` waits for the pictures, 0.47 to 1.29 s
-(`seconds.pictures` 0.47 to 1.29 s for four 900 x 648 PNGs); a second `look` answers in 0.007 s (housing, by hand).
+(`seconds.pictures` 0.47 to 1.29 s for four 900 x 648 PNGs); once they are drawn, `look` answered in 0.007 s
+(housing, by hand, a few seconds after `open_file`) and 0.025 s (a part of the 9-part demo).
 `try` with a pull: 0.25 to 1.62 s the first time on a part, 0.00 to 0.02 s asked again (kept per part). `try`
 with a move: 0.07 to 0.28 s cold, 0.00 to 0.02 s again. Through `tool.py` (a new Python process per call) `look`
 and `try` took 0.42 to 0.52 s each, all answered. `app-draft` checks `look` through `mcp.py` (four PNG image blocks
@@ -161,14 +162,39 @@ proved, has 2 lumps at pull +Z; look gives the card and numbered pictures." (tru
 pull-side picture from `look` on the box was looked at: balloons 1 and 2 sit on the two skew bosses with their
 proposed slider arrows, as the card numbers them.
 
+### The self-check
+
+- `run.py quick --port 8795`, run twice on this branch (before and after the `app-draft` check was added): 32 of
+  33, then 33 of 34. Passing every time: 31 of the 32 checks of round 2 (with `app-restart-replay`, `doors-agree` with 21
+  tools listed alike by HTTP, `tool.py` and `mcp.py`, `doors-every-tool` with `look` and `try` answering an empty
+  call, `say-first-sentence` over 34 answers), background's `app-long-build`, and `app-draft`. The 32nd,
+  `engine-ways-deferred`, failed both times; it fails the same way on the base commit (below). The run on the final commit is under "Final run".
+- `run.py full --port 8795` once on this branch: 27 of 34, on a machine so loaded (my own window check on port 8796
+  ran at the same time) that the app took over 40 s to start in three checks and 200 s to read the box. The seven
+  failures rerun alone in full mode: `app-restart-replay`, `app-long-build`, `app-draft`, `order-in-answers` pass;
+  `app-angled-pull`, `engine-official-guess`, `engine-ways-deferred` fail exactly as on the base commit.
+- `app-draft` (about 11 to 20 s): the draft in the first answer (`draft_s` 0.19 to 0.28 s on the box), numbered
+  lumps with names and actions, a card that says nothing is proved, `decisions: []` after `open_file`, the block in
+  `mold.json` with its meshes served, `look` with four PNGs and a legend for every lump, `look` through `mcp.py`
+  (four PNG image blocks, the same card), `try` over HTTP, `mcp.py` and `tool.py try lump=1 piece=slider
+  direction=+X`, `caught` before a pull, `keep` refused without a pull and nothing recorded, status `checked`
+  after `set_pull` at the draft's pull, `keep` of a draft lump recording exactly one entry, that session replayed
+  after an app restart with the same decisions and pieces, status `stale` after another pull.
+
 ## What does not work, or is not right yet
 
-- On the housing the exact engine refused the draft's slider for lump 3 ("would run into caught-12 by 4.41 mm"),
-  because caught-12 is the 3.1 million mm³ cavity the graze fault marks as caught (job `graze`). The entry stayed
-  with `made: 0` (job background's rule for a build that lands late). On the box, `keep 1` was made.
-- `engine-ways-deferred` fails ("box odd pull: ways() status is partial"), and fails the same way on plain exports
-  of `d843d57` and of `build/background` run on this machine today: not caused here; the ways search runs out of
-  time under the present load.
+- On the housing the exact engine refused the draft's slider for lump 3 ("would run into caught-12 by 4.41 mm and
+  the part by 0.43 mm"). That exact build reported 12 lumps and 3.1 million mm³ caught, which matches the graze fault
+  the plan describes on these housings (the cavity refused, so the block counts as caught; job `graze`); I did not
+  check caught-12 further. The entry stayed with `made: 0` (job background's rule for a build that lands late). On
+  the box, `keep 1` was made.
+- Three checks fail, each the same way on plain exports (`git archive`) of the base `d843d57` and of
+  `build/background` run on this machine today, so not caused by this branch: `engine-ways-deferred` (quick and
+  full: "box odd pull: ways() status is partial"), and in full mode only `app-angled-pull` ("caught after the pull
+  [-0.6, 0.3, 0.74] returned lumps with no ways: ['caught-7']") and `engine-official-guess` ("9 cases pass strict but
+  caught 204.9 mm3, engine.md says 0.0 mm3"). The first two report a ways search that did not finish (status
+  `partial`, "not all known yet"); why the third differs from engine.md was not looked into. The machine was at 72%
+  CPU on 64 threads with 52 Python processes of the other builders when I measured it.
 - The stand-in's lump meshes are cubes of the lump's volume at its anchor, and its card is a plain listing; both
   are the contract's stand-in and go when `quick-engine`'s module lands.
 - The drafted housing gives 14 lumps from the engine's triangles and 17 from Sol's own reader; which is nearer the
@@ -178,8 +204,11 @@ proposed slider arrows, as the card numbers them.
 
 - The window drawing the draft (job `quick-window`); only that `mold.json` carries the block the window reads.
 - `view` and `picture` with the native window: not run here (no exe is built in this worktree; the window is job
-  `quick-window`'s). Checked with the app's web window instead, see below.
-- The tilted test set beyond `ring-turned`, B-spline parts, and customer parts.
+  `quick-window`'s). Checked with the app's web window instead, see above.
+- A single part whose own draft takes over 2 s: the "still being worked out" answer and `drafts_coming` were seen
+  only on the 9-part demo, where five parts were still coming.
+- The tilted test set beyond `ring-turned`, B-spline parts, the tester's big parts (38,224 and 75,136 triangles; not
+  on this machine), and customer parts.
 - How the new `INSTRUCTIONS` (job `eyes`) and the agent use `look` and `try`.
 
 ## For the merge
@@ -190,3 +219,8 @@ proposed slider arrows, as the card numbers them.
   for the solid (`solids[i]['faces']`: kind, area, point, axis, radius, normal, first, count). If its module wants
   another form, only `draft_job` and `try_` in `app.py` call it.
 - The app reads `result['grid_mm']` when the module gives it, else uses Sol's grid rule.
+- `build/background` is already merged into this branch (64f375b, clean). `prometheus/tests/run.py` gained one
+  import and one line (`app-draft`, quick and full), beside background's own change to it.
+- For job `eyes`: `keep` of a draft lump needs the draft's pull in force first (`set_pull`, on the engineer's word);
+  `try` takes `pull`, or `lump` + `piece` + `direction`, or `action`; `caught` before a pull answers with the draft's
+  lump count instead of refusing.
