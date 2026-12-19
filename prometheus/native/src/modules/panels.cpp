@@ -336,6 +336,9 @@ public:
         State& S = app.state;
         Part* p = S.part();
         double now = nowSeconds();
+        // a drag on the corner axes turns the view here, before the view draws, so the model, the axes and the globe
+        // drawn in one frame agree
+        if (grab_.pending) { grab_.pending = false; app.viewer->dragTurn(grab_.yaw, grab_.pitch, grab_.dx, grab_.dy); }
         // the playhead under the cursor while it is dragged: read the cursor now, so the model and the playhead
         // drawn in this frame agree
         if (scrub_ && p && nSeg(*p)) {
@@ -657,7 +660,9 @@ private:
         double k = 1 - smooth(0.15, 0.7, since);
         if (since < 0.75) again(app);
         float front = (float)(0.10 + 0.20 * k), back = (float)(0.045 + 0.08 * k);
-        gp_Pnt c = app.viewer->pivot();
+        // round the current part's own middle (not the mold's, not the middle of the view): it follows the part
+        // through a pan, a zoom and a turn, so it shows where the part is
+        const V3& C = partC_[S.cur];
         gp_Dir d = cam->Direction();
         V3 eye{-d.X(), -d.Y(), -d.Z()};
         auto toPx = [&](const V3& q) {
@@ -666,7 +671,6 @@ private:
         };
         ImDrawList* dl = ImGui::GetBackgroundDrawList();
         ImU32 ink = hex(0x3a4a5c);
-        V3 C{c.X(), c.Y(), c.Z()};
         ImVec2 c0 = toPx(C);
         dl->AddCircle(c0, (float)rpx, fade(ink, front), 96, 1.0f * s_);
         for (int a = 0; a < 3; ++a) {
@@ -1333,12 +1337,30 @@ private:
             }
         std::sort(ends.begin(), ends.end(), [](const End& a, const End& b) { return a.z < b.z; });
         Hit ar = hit("##axes", cx0, cy0, n, n);
+        // a left drag that starts here turns the view, as Fusion's view cube does, with the window's one turn
+        // (Viewer::dragTurn, as a drag on the model); a press and release that moved no further than the view's own
+        // click threshold is still a click. The press is ImGui's, so nothing of the drag reaches the 3D view.
+        ImGuiIO& io = ImGui::GetIO();
+        if (ar.activated) {
+            grab_ = Grab{};
+            grab_.on = true;
+            grab_.x = io.MouseClickedPos[0].x;
+            grab_.y = io.MouseClickedPos[0].y;
+            app.viewer->yawPitch(grab_.yaw, grab_.pitch);
+        }
+        if (grab_.on && (ar.active || ar.released) && ImGui::IsMousePosValid()) {
+            float dx = io.MousePos.x - grab_.x, dy = io.MousePos.y - grab_.y;
+            if (!grab_.moved && std::max(std::fabs(dx), std::fabs(dy)) > app.viewer->ctl.clickThreshold()) { grab_.moved = true; ++turns_; }
+            if (grab_.moved) { grab_.dx = dx; grab_.dy = dy; grab_.pending = true; again(app); }    // turned in draw3d
+        }
+        bool turning = grab_.on && grab_.moved;
+        if (!ar.active) grab_.on = false;
         ImVec2 m = ImGui::GetMousePos();
         int hot = -1;
-        for (int i = (int)ends.size() - 1; i >= 0 && ar.hovered; --i)
+        for (int i = (int)ends.size() - 1; i >= 0 && ar.hovered && !turning; --i)
             if (std::hypot(ends[i].x - m.x, ends[i].y - m.y) < px(9)) { hot = i; break; }
         if (ar.hovered && hot < 0) ImGui::SetMouseCursor(ImGuiMouseCursor_Arrow);
-        if (ar.hovered) tip("Click an axis to look along it");
+        if (ar.hovered) tip("Click an axis to look along it; drag to turn");
         const ImU32 cols[3] = {hex(0xe5534b), hex(0x3fa34d), hex(0x2f6bff)};
         for (int i = 0; i < (int)ends.size(); ++i) {
             auto& e = ends[i];
@@ -1356,17 +1378,19 @@ private:
                 dl->AddCircle(ImVec2(e.x, e.y), px(i == hot ? 5.5f : 4.5f), fade(cols[e.k], al), 0, px(1.4f));
             }
         }
-        if (ar.clicked && hot >= 0) { app.viewer->lookFrom(ends[hot].a); ++looks_; again(app); }
+        if (ar.clicked && hot >= 0 && !turning) { app.viewer->lookFrom(ends[hot].a); ++looks_; again(app); }
         // the report (globe_window.py): where the corner and each axis end are this frame, and what it did so far
         if (!app.spinning) {
             json at = json::object();
             for (auto& e : ends) at[std::string(e.sg > 0 ? "+" : "-") + "XYZ"[e.k]] = {e.x, e.y};
             app.report["panels"]["corner"] = json{{"middle", {cx0 + c, cy0 + c}}, {"rect", {cx0, cy0, cx0 + n, cy0 + n}}, {"ends", at},
-                                                  {"looks", looks_}, {"scale", s_}, {"dpi_scale", app.viewer->dpiScale}};
+                                                  {"looks", looks_}, {"turns", turns_}, {"scale", s_}, {"dpi_scale", app.viewer->dpiScale}};
         }
         ImGui::End();
     }
-    int looks_ = 0;                                          // clicks on an axis end that looked along it
+    int looks_ = 0, turns_ = 0;                              // clicks on an axis end that looked along it; drags that turned
+    // a drag on the corner: where it was pressed, the yaw and pitch then, and the turn wanted for the next frame
+    struct Grab { bool on = false, moved = false, pending = false; float x = 0, y = 0, dx = 0, dy = 0; double yaw = 0, pitch = 0; } grab_;
 
     // ---------------------------------------------------------------- the issue list with the demolding score
     bool issuesShut_ = false;

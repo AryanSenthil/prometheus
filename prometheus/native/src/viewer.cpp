@@ -78,12 +78,17 @@ void Controller::handleOrbitRotation(const occ::handle<V3d_View>&, const gp_Pnt&
         startPoint_ = myGL.OrbitRotation.PointStart;
     }
     if (!myGL.OrbitRotation.ToRotate) return;
-    // the browser turns 0.0062 radians per CSS pixel; here pixels are the screen's own
-    const double perPixel = 0.0062 / v.dpiScale;
-    double dx = myGL.OrbitRotation.PointTo.x() - startPoint_.x(), dy = myGL.OrbitRotation.PointTo.y() - startPoint_.y();
-    double yaw = startYaw_ - dx * perPixel;
-    double pitch = clampd(startPitch_ + dy * perPixel, -1.5533, 1.5533);    // 89 degrees
-    v.setYawPitch(yaw, pitch);
+    v.dragTurn(startYaw_, startPitch_, myGL.OrbitRotation.PointTo.x() - startPoint_.x(), myGL.OrbitRotation.PointTo.y() - startPoint_.y());
+}
+
+// A drag's turn, from the yaw and pitch the drag began with, by the window pixels moved since: the one turn of the
+// window, for a drag on the model and a drag on the corner axes alike. The browser turns 0.0062 radians per CSS
+// pixel; here pixels are the screen's own. The tilt stops at 89 degrees either way.
+void Viewer::dragTurn(double startYaw, double startPitch, double dx, double dy) {
+    const double perPixel = 0.0062 / dpiScale;
+    double yaw = startYaw - dx * perPixel;
+    double pitch = clampd(startPitch + dy * perPixel, -1.5533, 1.5533);    // 89 degrees
+    setYawPitch(yaw, pitch);
 }
 
 void Controller::handleViewRedraw(const occ::handle<AIS_InteractiveContext>& ctx, const occ::handle<V3d_View>& view) {

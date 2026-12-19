@@ -26,6 +26,7 @@ public:
     void handleOrbitRotation(const occ::handle<V3d_View>& view, const gp_Pnt& pnt, bool lockZUp) override;
     void handleViewRedraw(const occ::handle<AIS_InteractiveContext>& ctx, const occ::handle<V3d_View>& view) override;
     bool wantsNextFrame() const { return toAskNextFrame(); }
+    double clickThreshold() const { return myMouseClickThreshold; }    // a press that moves further is a drag, not a click
 
     struct Click { int x = 0, y = 0; bool keep = false; bool pending = false; } click;
     struct Space { double t[3] = {0, 0, 0}, r[3] = {0, 0, 0}; double at = 0; } space;
@@ -86,4 +87,6 @@ private:
 public:
     void yawPitch(double& yaw, double& pitch) const;
     void setYawPitch(double yaw, double pitch);
+    // the window's one drag turn: from the yaw and pitch a drag began with, by the window pixels moved since
+    void dragTurn(double startYaw, double startPitch, double dx, double dy);
 };
