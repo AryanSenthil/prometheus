@@ -68,6 +68,25 @@ the whole first answer takes 2.0 to 4.6 s because the engine's own read takes 1.
 change. Triangle counts are the engine's read, from an earlier probe in this job (one fresh process per file); in
 that probe `from_triangles` alone took 0.66, 1.23 and 1.60 s on the three housings.
 
+A second run of the same command near the end (the script by then also times a second `look` and an `mcp.py`
+session), same machine, busier:
+
+| file | `open_file` | engine read | draft wait | in first answer | first `look` | `look` again | `try` pull | `try` move | `mcp.py` look images |
+|---|---:|---:|---:|---|---:|---:|---|---|---:|
+| housing | 3.40 s | 2.53 s | 0.76 s | yes, 11 lumps | 1.06 s | 0.030 s | 1.35 / 0.00 s | 0.27 / 0.02 s | 4 |
+| housing-big | 5.54 s | 4.15 s | 1.36 s | yes, 11 | 1.28 s | 0.028 s | 1.50 / 0.03 s | 0.26 / 0.02 s | 4 |
+| housing-drafted | 8.23 s | 3.88 s | 4.35 s | **no**: `drafts_coming` | 8.04 s (gave up) | 7.69 s (gave up) | 11.24 / 0.00 s | not run | 4 |
+| skew-sliders | 3.21 s | 2.97 s | 0.23 s | yes, 2 | 0.78 s | 0.012 s | 1.19 / 0.00 s | 0.31 / 0.01 s | 4 |
+| six-hook-ring | 3.25 s | 2.97 s | 0.27 s | yes, 6 | 0.74 s | 0.024 s | 0.31 / 0.00 s | 0.10 / 0.00 s | 4 |
+| ring-turned | 3.44 s | 3.08 s | 0.35 s | yes, 6 | 0.77 s | 0.031 s | 0.36 / 0.00 s | 0.09 / 0.00 s | 4 |
+
+The drafted housing missed the 2 s window in that run: the answer said its draft was still being worked out,
+`look` waited its 8 s twice and answered "still being worked out", and `tool.py look` took 97.8 s, which I cannot
+explain from the code (the app gives up waiting after 8 s; the door's own start-up was the rest, not measured).
+Run again alone right after, on a quiet machine (1% CPU), in a fresh app: draft 1.80 s and 1.98 s (two opens),
+`look` 1.52 and 1.53 s, both drafts in the first answer. So this part's draft takes 1.3 to 2.0 s over four runs,
+right at the window, and misses it when the machine is busy; the app then says so, as designed.
+
 The 9-part demo (`prometheus/demo/assembly.step`, one cold run): first answer 6.03 s (engine read 3.89 s, draft
 wait 2.07 s), 4 of 9 drafts in it and the other 5 named in `drafts_coming`; 3 s later `mold.json` carried all 9
 drafts with pictures. The draft's lid pull, +Y 45° toward +Z, is the pull in the demo's own session.
@@ -173,6 +192,10 @@ proposed slider arrows, as the card numbers them.
   ran at the same time) that the app took over 40 s to start in three checks and 200 s to read the box. The seven
   failures rerun alone in full mode: `app-restart-replay`, `app-long-build`, `app-draft`, `order-in-answers` pass;
   `app-angled-pull`, `engine-official-guess`, `engine-ways-deferred` fail exactly as on the base commit.
+- Final run, `run.py quick --port 8795` on commit 7879dea (the code as delivered; every later commit is report text):
+  31 of 34 in 396 s. `refusal-names` and `order-in-answers` failed because a box build ran past 8 s into "Still
+  checking" (busy machine); run again alone at once, both passed (15.1 s and 11.0 s). `engine-ways-deferred`
+  failed as on the base commit. `app-draft` passed (14.0 s).
 - `app-draft` (about 11 to 20 s): the draft in the first answer (`draft_s` 0.19 to 0.28 s on the box), numbered
   lumps with names and actions, a card that says nothing is proved, `decisions: []` after `open_file`, the block in
   `mold.json` with its meshes served, `look` with four PNGs and a legend for every lump, `look` through `mcp.py`
