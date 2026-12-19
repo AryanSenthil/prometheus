@@ -91,28 +91,39 @@ def _repair(mask):
 
 def _rectangles(mask):
     """(m, 4, 3) corners of the merged rectangles, counter-clockwise seen from outside, in the corner lattice
-    of the mask (cell i spans i to i + 1 along each axis)."""
+    of the mask (cell i spans i to i + 1 along each axis).
+
+    Works from the lump's own cells (flat indices into the mask turned so the face's axis comes first), not
+    the whole box, so a hollow lump in a big box costs what its cells cost."""
     out = []
     for axis in range(3):
         b, c = (axis + 1) % 3, (axis + 2) % 3     # e_b x e_c = e_axis
-        m = mask.transpose(axis, b, c)
+        m = np.ascontiguousarray(mask.transpose(axis, b, c))
+        _, nb, nc = m.shape
+        flat = m.ravel()
+        cells = np.flatnonzero(flat)              # sorted by layer, then row, then column
         for sign in (1, -1):
-            open_ = (m[:-1] & ~m[1:]) if sign > 0 else (m[1:] & ~m[:-1])   # layer L: a face in plane L + 1
-            if not open_.any():
+            faces = cells[~flat[cells + sign * nb * nc]]    # the mask's empty rim keeps every neighbour inside
+            if not len(faces):
                 continue
-            padded = np.zeros(open_.shape[:2] + (open_.shape[2] + 2,), dtype=np.int8)
-            padded[:, :, 1:-1] = open_
-            step = np.diff(padded, axis=2)
-            layer, row, c0 = np.nonzero(step == 1)
-            c1 = np.nonzero(step == -1)[2]
+            # Runs along the column: consecutive flat indices. A run never wraps to the next row, because the
+            # last column of every row is the empty rim.
+            breaks = np.ones(len(faces), dtype=bool)
+            breaks[1:] = np.diff(faces) != 1
+            first = faces[breaks]
+            last = faces[np.r_[breaks[1:], True]]
+            layer, rest = np.divmod(first, nb * nc)
+            row, c0 = np.divmod(rest, nc)
+            c1 = last % nc + 1
             order = np.lexsort((row, c1, c0, layer))
             layer, row, c0, c1 = layer[order], row[order], c0[order], c1[order]
-            first = np.ones(len(row), dtype=bool)
-            first[1:] = ((layer[1:] != layer[:-1]) | (c0[1:] != c0[:-1]) | (c1[1:] != c1[:-1])
-                         | (row[1:] != row[:-1] + 1))
-            start = np.flatnonzero(first)
+            new = np.ones(len(row), dtype=bool)
+            new[1:] = ((layer[1:] != layer[:-1]) | (c0[1:] != c0[:-1]) | (c1[1:] != c1[:-1])
+                       | (row[1:] != row[:-1] + 1))
+            start = np.flatnonzero(new)
             rows = np.diff(np.r_[start, len(row)])
-            plane, b0, b1 = layer[start] + 1, row[start], row[start] + rows
+            plane = layer[start] + (1 if sign > 0 else 0)
+            b0, b1 = row[start], row[start] + rows
             c0, c1 = c0[start], c1[start]
             corners = np.empty((len(start), 4, 3), dtype=np.int64)
             corners[:, :, axis] = plane[:, None]
