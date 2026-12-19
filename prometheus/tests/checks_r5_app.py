@@ -92,6 +92,7 @@ class StandIn:
 
     def __init__(self, port, delay):
         self.base, self.delay, self.running, self.seen = f'http://127.0.0.1:{port}', delay, True, set()
+        self.jobs = []
         self.thread = threading.Thread(target=self.loop, daemon=True)
         self.thread.start()
 
@@ -115,6 +116,7 @@ class StandIn:
             job = got.get('job')
             if job and job['n'] not in self.seen:
                 self.seen.add(job['n'])
+                self.jobs.append(job)
                 threading.Timer(self.delay, self.answer, (job,)).start()
 
     def answer(self, job):
@@ -172,3 +174,167 @@ def window_waits(ctx):
             window.running = False
         app.cleanup()
     return f'decisions answered in {seconds:.2f} s while picture, clicked and view waited 8 s for the window; two pictures at once, two files'
+
+
+# ------------------------------------------------------------------ 3. wrong-typed arguments
+
+def box_at_z(app):
+    opened = app.tool('open_file', {'path': str(BOX)})
+    need('error' not in opened, f'open_file refused the box: {short(opened.get("say"))}')
+    pulled = app.tool('set_pull', {'direction': [0, 0, 1]}, timeout=180)
+    need('error' not in pulled, f'set_pull +Z on the box: {short(pulled.get("say"))}')
+    if pulled.get('build_status') == 'checking':
+        app.tool('wait_build', {}, timeout=180)
+    lumps = app.tool('caught').get('lumps') or []
+    need(lumps, 'the box at +Z has no caught lump to name')
+    return lumps[0]['name']
+
+
+def wrong_numbers(ctx):
+    """Numbers of the wrong type are refused with what to send, never "Something went wrong" and never a Python
+    message, and nothing is recorded. Old code (test-app2.md D3, test-app1.md 10): faces min_area or limit as text,
+    limit NaN or Infinity; a step of NaN; a cut with text coordinates; face "2" written as a superscript; try or keep
+    with lump NaN answered "Something went wrong" with a do about undoing (keep with a Python message). Also a lifter
+    step_mm, a pin diameter and a point of NaN or Infinity, which were recorded and written into session.json.
+    Catches: a refusal an agent cannot act on, a non-finite number written into the decision list."""
+    app = ctx['app']
+    lump = box_at_z(app)
+    before = len(app.rows())
+    NaN, Inf = b'NaN', b'Infinity'
+    calls = [
+        ('faces', b'{"min_area": "abc"}'), ('faces', b'{"limit": "abc"}'), ('faces', b'{"limit": NaN}'),
+        ('faces', b'{"limit": Infinity}'), ('faces', b'{"min_area": NaN}'),
+        ('free_lump', b'{"lump": "%s", "piece": "slider", "direction": [1, 0, 0], "step": NaN}' % lump.encode()),
+        ('free_lump', b'{"lump": "%s", "piece": "slider", "direction": [1, 0, 0], "cut": [{"at": ["a", 0, 0], "normal": [0, 0, 1]}]}' % lump.encode()),
+        ('free_lump', b'{"lump": "%s", "piece": "lifter", "direction": [1, 0, 0], "step_mm": NaN}' % lump.encode()),
+        ('add_slider', '{"faces": ["\u00b2"], "direction": [1, 0, 0]}'.encode()),
+        ('add_slider', b'{"faces": [[NaN, 0, 0]], "direction": [1, 0, 0]}'),
+        ('add_pin', b'{"point": [0, 0, NaN], "direction": [0, 0, 1], "diameter_mm": 2}'),
+        ('add_pin', b'{"point": [0, 0, 0], "direction": [0, 0, 1], "diameter_mm": Infinity}'),
+        ('try', b'{"lump": NaN, "piece": "slider", "direction": [1, 0, 0]}'),
+        ('keep', b'{"pieces": NaN}'),
+        ('keep', b'{"pieces": [Infinity]}'),
+    ]
+    for name, body in calls:
+        status, answer = post(app, name, body)
+        refused_with_do(answer, f'{name} {body.decode()}'.encode('ascii', 'replace').decode())
+        need('Error' not in answer['error'] and 'cannot convert' not in answer['error'],
+             f'{name} {short(body.decode(), 60)} answered with a Python message: {short(answer["error"])}'.encode('ascii', 'replace').decode())
+    rows = app.rows()
+    need(len(rows) == before, f'a call with a wrong number was recorded: {short(rows[before:])}')
+    return f'{len(calls)} calls with text, NaN or Infinity where a number goes refused with what to send; nothing recorded'
+
+
+def minus_lump(ctx):
+    """A draft lump is named by its number from 1: "-1" is refused as -1 is, never read as lump 1. Old code
+    (test-app2.md D5): try {"lump": "-1"} answered for draft lump 1, and keep "-1" would record lump 1's piece.
+    Catches: a sign dropped from a lump number."""
+    app = ctx['app']
+    opened = app.tool('open_file', {'path': str(BOX)})
+    need('error' not in opened, f'open_file refused the box: {short(opened.get("say"))}')
+    look = app.tool('look', timeout=120)
+    need(look.get('draft', {}).get('lumps'), f'the box has no draft lumps: {short(look.get("say"))}')
+    for spelled in ('-1', 'lump -1', '- 1'):
+        answer = app.tool('try', {'lump': spelled, 'piece': 'slider', 'direction': [1, 0, 0]})
+        refused_with_do(answer, f'try with lump "{spelled}"')
+        kept = app.tool('keep', {'pieces': spelled})
+        refused_with_do(kept, f'keep "{spelled}"')
+    need(app.rows() == [], 'keep "-1" recorded something')
+    return 'try and keep with draft lump "-1", "lump -1", "- 1" refused; nothing recorded'
+
+
+def not_objects(ctx):
+    """Arguments that are not a JSON object are refused with say, error and do, through HTTP and through MCP; a null
+    body is such arguments; a body that is not JSON is a 400 that still starts with say. Old code (test-app2.md D2):
+    a null body was HTTP 400 {"error": ...} without say; MCP turned arguments [] into {} and called the tool.
+    Catches: a refusal without a do, an answer without say, a tool run with arguments it was not sent."""
+    import subprocess
+    import sys
+    from harness import ROOT
+    app = ctx['app']
+    for body in (b'[]', b'5', b'"x"', b'null'):
+        status, answer = post(app, 'caught', body)
+        need(status == 200, f'body {body.decode()}: HTTP {status}')
+        refused_with_do(answer, f'body {body.decode()}')
+    status, _, data = app.raw('POST', '/tool/caught', {'Content-Type': 'application/json'}, b'{"a": ')
+    answer = json.loads(data)
+    need(status == 400 and list(answer)[:1] == ['say'] and answer.get('do'), f'a body that is not JSON: HTTP {status} {short(answer)}')
+    lines = [dict(jsonrpc='2.0', id=1, method='initialize', params={})]
+    lines += [dict(jsonrpc='2.0', id=2 + k, method='tools/call', params=dict(name='decisions', arguments=a)) for k, a in enumerate(([], 5, 'x'))]
+    done = subprocess.run([sys.executable, '-B', str(ROOT / 'prometheus' / 'mcp.py'), '--port', str(app.port)],
+                          input='\n'.join(json.dumps(x) for x in lines) + '\n', capture_output=True, text=True, encoding='utf-8', timeout=120)
+    replies = {m.get('id'): m for m in (json.loads(x) for x in done.stdout.splitlines() if x.strip())}
+    for k, a in enumerate(([], 5, 'x')):
+        got = (replies.get(2 + k) or {}).get('result') or {}
+        need(got.get('isError') is True, f'MCP decisions with arguments {json.dumps(a)} was not refused: {short(got)}')
+        refused_with_do(got.get('structuredContent') or {}, f'MCP decisions with arguments {json.dumps(a)}')
+    return 'bodies [], 5, "x", null refused with say and do; a broken body is a 400 with say; MCP arguments [], 5, "x" refused with a do'
+
+
+def comment_surrogate(ctx):
+    """A comment whose text or name holds a lone surrogate (a broken letter some clients send) is refused in words,
+    and nothing half saved is left. Old code (test-app2.md D6): "Something went wrong in comment." and C-001.md.new
+    left in the feedback folder. In this process, against a folder of its own.
+    Catches: a half-saved note, a refusal without a do."""
+    from checks_harden import app_module
+    mod = app_module()
+    folder = scratch('r5-app-feedback-') / 'feedback'
+    tools = mod.Tools(None, scratch('r5-app-comment-home-'), mod.Bridge(), feedback=folder)
+    for args in ({'text': 'lone \ud800 surrogate'}, {'text': 'fine', 'who': 'Ann \udfff'}):
+        try:
+            tools.run('comment', args)
+        except mod.Refusal as refusal:
+            need(refusal.do, f'refusing a comment with a lone surrogate says nothing to do')
+        except Exception as error:
+            need(False, f'a comment with a lone surrogate: {type(error).__name__}')
+        else:
+            need(False, 'a comment with a lone surrogate was saved')
+    left = sorted(p.name for p in folder.iterdir()) if folder.exists() else []
+    need(not left, f'a refused comment left {left} in the feedback folder')
+    saved = tools.run('comment', {'text': 'after the refusals'})
+    need(saved['file'] == 'C-001.md', f'the next comment is {saved["file"]}, not C-001.md')
+    return 'comments with a lone surrogate in text or who refused with a do, nothing left behind; the next is C-001.md'
+
+
+# ------------------------------------------------------------------ 4. view's numbers and look's words
+
+def look_and_view(ctx):
+    """view refuses NaN and Infinity in section_depth, section_push and section_turn before the window is asked;
+    look says the pictures are still being drawn while they are, and never lists a picture that is not on disk.
+    Old code: the NaN went to the window (test-app2.md D4: the real window's parser drops such a job, so the tool
+    waited 10 s); look said "The pictures could not be drawn" while they were being drawn (D7, seen with --budget
+    0.05 here), and after the PNGs were deleted it still listed four (D8).
+    Catches: a non-finite number sent to the window, a failure reported for work still going on, a stale path."""
+    from checks_r4_app1 import own_app
+    app = own_app(ctx, extra=['--budget', '0.05'])
+    window = None
+    try:
+        opened = app.tool('open_file', {'path': str(BOX)})
+        need('error' not in opened, f'open_file refused the box: {short(opened.get("say"))}')
+        early = app.tool('look')
+        need('could not be drawn' not in early.get('say', ''), f'look while the pictures are drawn: {short(early.get("say"))}')
+        until, pics = time.time() + 120, []
+        while time.time() < until and len(pics) < 3:
+            got = app.tool('look')
+            pics = got.get('pictures') or []
+            time.sleep(0.5)
+        need(len(pics) >= 3 and all(Path(p).is_file() for p in pics), f'look never listed its pictures: {short(got.get("say"))}')
+        for p in pics:
+            Path(p).unlink()
+        gone = app.tool('look')
+        listed = gone.get('pictures') or []
+        need(all(Path(p).is_file() for p in listed), f'look lists {len(listed)} pictures that are not on disk: {short(gone.get("say"))}')
+        need(not gone['say'].startswith(f'Card and {len(pics)} pictures'), f'look after the pictures were deleted: {short(gone.get("say"))}')
+        window = StandIn(app.port, delay=0.2)
+        time.sleep(1.0)
+        for body in (b'{"section_depth": NaN}', b'{"section_push": Infinity}', b'{"section_turn": [NaN, 0]}',
+                     b'{"section_depth": -Infinity}'):
+            status, answer = post(app, 'view', body)
+            refused_with_do(answer, f'view {body.decode()}')
+        need(not [j for j in window.jobs if j.get('call') == 'view'], f'view sent the window {short(window.jobs)}')
+    finally:
+        if window:
+            window.running = False
+        app.cleanup()
+    return (f'look while drawing: "{short(early.get("say"), 70)}"; after deleting {len(pics)} PNGs it lists none that are gone; '
+            'view refused 4 non-finite section numbers before asking the window')

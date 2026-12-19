@@ -124,6 +124,11 @@ CHECKS = [
     # round 5: app
     ('r5-app-damaged-sessions', r5_app_checks.damaged_sessions, True, True),
     ('r5-app-window-waits', r5_app_checks.window_waits, True, True),
+    ('r5-app-wrong-numbers', r5_app_checks.wrong_numbers, True, True),
+    ('r5-app-minus-lump', r5_app_checks.minus_lump, True, True),
+    ('r5-app-not-objects', r5_app_checks.not_objects, True, True),
+    ('r5-app-comment-surrogate', r5_app_checks.comment_surrogate, False, True),
+    ('r5-app-look-and-view', r5_app_checks.look_and_view, True, True),
 ]
 
 

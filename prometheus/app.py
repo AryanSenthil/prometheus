@@ -1027,6 +1027,8 @@ class Tools:
 
     def point(self, spec):
         if isinstance(spec, (list, tuple)) and len(spec) == 3 and all(isinstance(x, (int, float)) for x in spec):
+            if not finite3(spec):
+                raise Refusal('A point is three numbers in millimetres, none of them NaN or infinite.', 'Use [x, y, z] in millimetres.')
             return [float(x) for x in spec]
         if isinstance(spec, str) and spec.strip().lower() == 'clicked':
             click = self.bridge.call('clicked')
@@ -1110,7 +1112,7 @@ class Tools:
             faces = [faces]                       # one point given bare
         out = []
         for f in faces:
-            if isinstance(f, str) and f.strip().isdigit():
+            if isinstance(f, str) and f.strip().isdecimal():     # not isdigit: a superscript 2 is a digit int() refuses
                 f = int(f)
             if isinstance(f, bool):
                 raise Refusal('A face is a number or a point.')
@@ -1118,9 +1120,9 @@ class Tools:
                 if not 0 <= f < n:
                     raise Refusal(f'{s.current} has faces 0 to {n - 1}; there is no face {f}.', 'Call faces to see them.')
                 item = f
-            elif isinstance(f, (list, tuple)) and len(f) == 3 and all(isinstance(x, (int, float)) for x in f):
+            elif finite3(f):
                 item = dict(at=[float(x) for x in f])
-            elif isinstance(f, dict) and isinstance(f.get('at'), (list, tuple)) and len(f['at']) == 3:
+            elif isinstance(f, dict) and finite3(f.get('at')):
                 item = dict(at=[float(x) for x in f['at']])
             else:
                 raise Refusal('A face is a number from the faces tool, or an [x, y, z] point on it.')
@@ -1154,7 +1156,7 @@ class Tools:
     def check_step(step):
         if step is None:
             return None
-        if isinstance(step, bool) or not isinstance(step, (int, float)) or step != int(step) or step < 1:
+        if not finite(step) or step != int(step) or step < 1:
             raise Refusal('step is a whole number from 1: pieces with the same step move together, lower steps first.')
         return int(step)
 
@@ -1166,7 +1168,7 @@ class Tools:
             cut = [cut]
         out = []
         for c in cut if isinstance(cut, list) else [None]:
-            ok = isinstance(c, dict) and all(isinstance(c.get(k), (list, tuple)) and len(c[k]) == 3 for k in ('at', 'normal'))
+            ok = isinstance(c, dict) and all(finite3(c.get(k)) for k in ('at', 'normal'))
             if not ok:
                 raise Refusal('cut is a list of planes, each {"at": [x, y, z], "normal": [x, y, z]}; only steel on the side the normal '
                               'points to is used.')
@@ -1832,7 +1834,10 @@ class Tools:
                 return None
             if isinstance(one, int):
                 n = one
-            elif isinstance(one, float) and one == int(one):
+            elif isinstance(one, float):
+                if not (math.isfinite(one) and one == int(one)):
+                    raise Refusal(f'{one} is not a draft lump: a lump is its whole number from the card, or its name.',
+                                  'Call look for the numbers.')
                 n = int(one)
             elif isinstance(one, str):
                 m = re.fullmatch(r'\s*(?:draft\s*lump|draft|lump|balloon|no\.?|#)?\s*-?\s*(\d+)\s*', one, re.I)
@@ -2252,7 +2257,7 @@ class Tools:
             raise Refusal('piece must be "slider" or "lifter".', 'For an ejector pin use add_pin.')
         if direction is None:
             raise Refusal('Which way should it go?', 'Give a direction, or way: 1, 2 or 3 from the caught list.')
-        if step_mm is not None and (piece != 'lifter' or not isinstance(step_mm, (int, float)) or step_mm <= 0):
+        if step_mm is not None and (piece != 'lifter' or not finite(step_mm) or step_mm <= 0):
             raise Refusal('step_mm is for a lifter and is a number above zero.')
         d, source = self.direction(direction)
         if way is not None:
@@ -2266,7 +2271,7 @@ class Tools:
     def add_pin(self, point, direction, diameter_mm=None, why=None, step=None):
         s = self.need_session()
         pull = self.pull_of(s)
-        if isinstance(diameter_mm, bool) or not (isinstance(diameter_mm, (int, float)) and diameter_mm > 0):
+        if not (finite(diameter_mm) and diameter_mm > 0):
             raise Refusal('A pin needs a diameter: diameter_mm, a number above zero.', 'Ask the engineer how big the pin is.')
         at = self.point(point)
         d, source = self.direction(direction)
@@ -2321,7 +2326,7 @@ class Tools:
                 d, source = self.direction(direction)
             lead = f"Core pin filling face {face[0]}, leaving {way_words(d, source, pull['dir'])}, recorded as"
         else:
-            if isinstance(diameter_mm, bool) or not (isinstance(diameter_mm, (int, float)) and diameter_mm > 0):
+            if not (finite(diameter_mm) and diameter_mm > 0):
                 raise Refusal('A pin placed by a point needs diameter_mm, a number above zero.', 'Ask the engineer how big it is.')
             fields['at'], fields['diameter_mm'] = r(self.point(at), 4), diameter_mm
             d, source = self.direction(direction)
@@ -2336,6 +2341,10 @@ class Tools:
         rows = self.face_table(s)
         if not rows:
             raise Refusal('The engine gave no face list for this file.', 'Ask the engineer to click the faces instead.')
+        if min_area is not None and not finite(min_area):
+            raise Refusal('min_area is a number of square millimetres.', 'Send min_area as a number, such as 100, or leave it out.')
+        if limit is not None and not finite(limit):
+            raise Refusal('limit is how many faces to list, a whole number from 1 to 200.', 'Send limit as a number, such as 40, or leave it out.')
         want = None
         if facing is not None:
             want = self.direction(facing)[0]
