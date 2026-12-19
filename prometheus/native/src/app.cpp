@@ -158,6 +158,16 @@ void App::onJobs() {
 
 void App::tick() {
     double now = nowSeconds();
+    // minimized, the window draws nothing, so a picture would wait for the tool server's 20 s and fail without a
+    // reason: say why at once instead
+    if (!pictureJobs.empty() && IsIconic(hwnd)) {
+        for (long long n : pictureJobs)
+            bridge->refuse(n, "the window is minimized, so there is nothing on screen to take. Restore it (click Prometheus in "
+                              "the taskbar), then ask again.");
+        report["pictures_refused_minimized"] = (int)report.value("pictures_refused_minimized", 0) + (int)pictureJobs.size();
+        logLine("picture refused: the window is minimized");
+        pictureJobs.clear();
+    }
     if (state.glide.on) {
         auto& g = state.glide;
         double k = clampd((now - g.t0) / g.seconds, 0, 1);
@@ -348,6 +358,7 @@ void App::automation() {
 void App::writeReport() {
     if (opt.report.empty()) return;
     report["bridge_connected"] = bridge ? (bool)bridge->connected : false;
+    if (viewer) report["gl"] = viewer->glJson();
     report["status"] = state.status;
     report["seconds"] = std::round((nowSeconds() - started) * 100) / 100;
     std::ofstream f(wide(opt.report), std::ios::binary);

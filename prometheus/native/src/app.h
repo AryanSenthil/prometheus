@@ -27,6 +27,7 @@ struct App {
 
     json report = json::object();          // what --report writes
     bool dirty = true;                     // a frame is wanted
+    bool sizing = false;                   // Windows' own loop for a hand sizing or moving the window is running
     bool quitting = false;
 
     App();
