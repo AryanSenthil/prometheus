@@ -579,11 +579,21 @@ def case_hostile(out, step, body, port):
     lumps[1]['ways'] = ['slider +X']                                    # a way that is not an object
     lumps[2]['ways'] = [dict(kind='slider', dir=[None, 'x', 0])]        # a way whose direction is not numbers
     lumps[3]['score'] = 'high'                                          # a score that is not a number or object
+    # round 5: two lumps that cannot be read at all are left out, never drawn as caught
+    lumps.append('caught-5')                                            # a lump that is not an object
+    lumps.append(dict(lumps[3], name='caught-6', mm3='lots'))           # its volume is not a number
     c.stages.append(mold(c, 'hostile lumps, by hand', lumps))
     c.tests = ['caught.ways=1', 'caught.hover=caught-3', 'caught.show_way=3:1:1']
     code, rep, shot, posts, sec = run_window(c, port)
     f = base_facts(code, rep, shot, sec, allow_problems=('There is no', 'Issue '))
     f.append((f'pins {pins_of(rep)} == 1..4', pins_of(rep) == [1, 2, 3, 4]))
+    probs = (rep.get('result') or {}).get('problems') or []
+    for what, words in (('the point of caught-1', "caught-1's point"), ('the way of caught-2', "caught-2's way 1"),
+                        ('the way of caught-3', "caught-3's way 1"), ('the score of caught-4', 'caught-4: its score'),
+                        ('lump 5', 'caught lump 5 cannot be read'), ('lump 6', 'caught lump 6 cannot be read')):
+        f.append((f'{what} is named as left out in the result problems', any(words in p for p in probs)))
+    stripes = stripes_of(rep)
+    f.append((f'the two unreadable lumps are not drawn ({sorted(stripes)})', 'caught-5' not in stripes and 'caught-6' not in stripes))
     return f
 
 
