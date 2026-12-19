@@ -13,7 +13,7 @@ Everything here is a draft: approximate, never proved, never a decision.
 
 from . import pictures
 from .card import card
-from .meshes import write_meshes
+from .lumpmesh import write_meshes
 from .mold import from_triangles, quick
 
 __all__ = ['quick', 'from_triangles', 'write_meshes', 'card', 'pictures']
