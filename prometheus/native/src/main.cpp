@@ -126,6 +126,7 @@ static LRESULT CALLBACK wndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
             if (GetCapture() == hwnd) ReleaseCapture();
             app->dirty = true;
         }
+        for (auto& m : app->modules) m->focusLost(*app);     // the section handle's drag the same way
         break;
     case WM_CLOSE: DestroyWindow(hwnd); return 0;
     case WM_DESTROY: PostQuitMessage(0); return 0;

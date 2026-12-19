@@ -41,6 +41,9 @@ public:
     virtual void addState(App&, json& st) { (void)st; }
     // mouse and keys over the model, before the camera gets them. Return true to keep them from the camera.
     virtual bool input(App&, const InputEvent&) { return false; }
+    // the window lost the keyboard (Alt+Tab, a window that pops up): a button held now is let go over another window,
+    // so no button-up will come. End any drag here.
+    virtual void focusLost(App&) {}
     // a click on the model (a press and release with no drag), before the core takes it (marking a face, picking out
     // a piece). Return true to keep it from the core. keep: Shift or Ctrl was held.
     virtual bool click(App&, int x, int y, bool keep) { (void)x; (void)y; (void)keep; return false; }

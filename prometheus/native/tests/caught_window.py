@@ -31,10 +31,12 @@ Cases (one window run each, except `edges`, which runs one window per hovered lu
     section    lumps and a section cut through them (a view call): the window lives and answers "Section on."
     edges      a small window (760 x 480): the card of a lump at each edge of the view (exact, no way out, draft,
                picked) stays inside the window and off the issue list
+    remember   a run with --test caught.issues=0 (and labels, ways): the settings file beside the exe is not changed
 """
 import argparse
 import json
 import math
+import os
 import struct
 import subprocess
 import sys
@@ -286,7 +288,10 @@ def run_window(case, port, tag=None, extra_tests=()):
         for k, v in keys.items():
             cmd += ['--test', f'{k}={v}']
         cmd += case.args
-        proc = subprocess.Popen(cmd)
+        env = dict(os.environ)
+        if getattr(case, 'ui_scale', None):      # a fixed screen scale, so the layout is the same on any screen
+            env['PROMETHEUS_UI_SCALE'] = case.ui_scale
+        proc = subprocess.Popen(cmd, env=env)
         try:
             code = proc.wait(timeout=180)
         except subprocess.TimeoutExpired:
@@ -563,8 +568,12 @@ def case_trouble(out, step, body, port):
     st = stripes_of(rep)
     good = [k for k in (1, 2, 3, 10, 11, 12) if st.get(f'caught-{k}', {}).get('triangles') == expected_held(5)]
     f.append((f'the six good lumps keep exactly their {expected_held(5)} striped triangles ({good})', len(good) == 6))
-    bad = {k: st.get(f'caught-{k}', {}).get('triangles') for k in range(4, 10)}
+    bad = {k: st.get(f'caught-{k}', {}).get('triangles') for k in (4, 5, 6, 7, 9)}
     f.append((f'the troubled lumps claim no face of the part ({bad})', all(v == 0 for v in bad.values())))
+    # lump 8 is a cube against the wall with one NaN corner: its good triangles do hold it, so its stripes are right
+    # (round 4's tester: the test's own error); the NaN triangle is skipped, nothing more is claimed
+    n8 = st.get('caught-8', {}).get('triangles')
+    f.append((f'the cube with a NaN corner claims exactly its wall ({n8} == {expected_held(5)})', n8 == expected_held(5)))
     f.append((f'pins {pins_of(rep)} == 1..12', pins_of(rep) == list(range(1, 13))))
     f.append(('the card of the meshless lump is drawn', bool((rep.get('caught', {}).get('card') or '').startswith('Issue 4'))))
     return f
@@ -579,11 +588,46 @@ def case_hostile(out, step, body, port):
     lumps[1]['ways'] = ['slider +X']                                    # a way that is not an object
     lumps[2]['ways'] = [dict(kind='slider', dir=[None, 'x', 0])]        # a way whose direction is not numbers
     lumps[3]['score'] = 'high'                                          # a score that is not a number or object
+    # round 5: two lumps that cannot be read at all are left out, never drawn as caught
+    lumps.append('caught-5')                                            # a lump that is not an object
+    lumps.append(dict(lumps[3], name='caught-6', mm3='lots'))           # its volume is not a number
     c.stages.append(mold(c, 'hostile lumps, by hand', lumps))
     c.tests = ['caught.ways=1', 'caught.hover=caught-3', 'caught.show_way=3:1:1']
     code, rep, shot, posts, sec = run_window(c, port)
     f = base_facts(code, rep, shot, sec, allow_problems=('There is no', 'Issue '))
     f.append((f'pins {pins_of(rep)} == 1..4', pins_of(rep) == [1, 2, 3, 4]))
+    probs = (rep.get('result') or {}).get('problems') or []
+    for what, words in (('the point of caught-1', "caught-1's point"), ('the way of caught-2', "caught-2's way 1"),
+                        ('the way of caught-3', "caught-3's way 1"), ('the score of caught-4', 'caught-4: its score'),
+                        ('lump 5', 'caught lump 5 cannot be read'), ('lump 6', 'caught lump 6 cannot be read')):
+        f.append((f'{what} is named as left out in the result problems', any(words in p for p in probs)))
+    stripes = stripes_of(rep)
+    f.append((f'the two unreadable lumps are not drawn ({sorted(stripes)})', 'caught-5' not in stripes and 'caught-6' not in stripes))
+    return f
+
+
+def case_remember(out, step, body, port):
+    """A run's --test caught.issues|labels|ways switches are the test's, never remembered as the user's own (round 5):
+    the settings file beside the exe says after the run what it said before."""
+    settings = EXE.parent / 'prometheus-panels.json'
+    kept = settings.read_bytes() if settings.is_file() else None
+    mine = dict(labels=False, issues=True, ways=False)
+    try:
+        settings.write_text(json.dumps(mine), encoding='utf-8')
+        c, lumps = make_exact('remember', out, step, body, 3, ways_of=lambda k: 'one')
+        c.tests = ['caught.issues=0', 'caught.labels=1', 'caught.ways=1']           # each the other way from the file
+        code, rep, shot, posts, sec = run_window(c, port)
+        f = base_facts(code, rep, shot, sec)
+        f.append((f'the run took its switches: Issues off, no pin ({pins_of(rep)})', not pins_of(rep)))
+        time.sleep(1.0)                        # the window writes the file off its thread: time for a late write
+        after = json.loads(settings.read_text(encoding='utf-8')) if settings.is_file() else {}
+        got = {k: after.get(k) for k in mine}
+        f.append((f'the settings file still says {mine} after the run ({got})', got == mine))
+    finally:
+        if kept is None:
+            settings.unlink(missing_ok=True)
+        else:
+            settings.write_bytes(kept)
     return f
 
 
@@ -710,6 +754,9 @@ def case_section(out, step, body, port):
 def case_edges(out, step, body, port):
     """A small window: the card of the lump at each edge of the view (by the pins' places) stays in the window."""
     c, lumps = make_exact('edges', out, step, body, 60, size='760x480', ways_of=lambda k: 'none' if k % 2 else 'one')
+    # at 100%: at this machine's 150% a 760 x 480 window has no room beside the issue list for a 361 px card, so
+    # the facts depended on the screen's scaling (round 5; at 150% the card runs 18 px under the list)
+    c.ui_scale = '1'
     c.tests = ['caught.ways=1', 'caught.labels=1']
     code, rep, shot, posts, sec = run_window(c, port, tag='edges-pins')
     f = base_facts(code, rep, shot, sec)
@@ -729,6 +776,7 @@ def case_edges(out, step, body, port):
     # a draft lump at the right edge
     d = Case('edges-draft', out)
     d.size = '760x480'
+    d.ui_scale = '1'
     d.write_session(step, 'bodies/box-0.stl', body)
     d.stages.append(mold(d, 'a quick draft, by hand', built=False, draft=draft_block(d, 12, troubles=False)))
     d.tests = ['caught.ways=1']
@@ -748,7 +796,7 @@ CASES = dict(none=case_none, one=case_one, kinds=case_kinds, sixty=case_sixty,
              **{'sixty-off': lambda o, s, b, p: case_sixty(o, s, b, p, ways=False, name='sixty-off'),
                 'issues-off': lambda o, s, b, p: case_sixty(o, s, b, p, issues=False, name='issues-off')},
              many=case_many, trouble=case_trouble, nan=case_nan, hostile=case_hostile, draft=case_draft, together=case_together,
-             stale=case_stale, section=case_section, edges=case_edges)
+             stale=case_stale, section=case_section, edges=case_edges, remember=case_remember)
 
 
 def main():

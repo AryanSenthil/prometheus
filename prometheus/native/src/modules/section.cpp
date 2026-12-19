@@ -317,6 +317,16 @@ public:
         return false;
     }
 
+    // focus lost with the handle held: the drag ends where it is, as a let-go would end it (the release goes elsewhere)
+    void focusLost(App& app) override {
+        if (!drag_.on) return;
+        bool moved = drag_.moved;
+        drag_ = {};
+        if (GetCapture() == app.hwnd) ReleaseCapture();
+        again(app);
+        if (moved) app.say(whereWords(app));
+    }
+
     bool click(App& app, int x, int y, bool) override {
         double now = nowSeconds(), s = app.viewer->dpiScale;
         if (cut_.picking) { layCutAt(app, x, y); lastUp_.t = -1; return true; }
@@ -1835,6 +1845,14 @@ public:
                     if (!d.empty()) app.viewer->spaceMouse(0x256F, 0xC62E, d.data(), (unsigned)d.size());
                 }
             }
+            else if (st.contains("focus")) {
+                // {"focus": "lost"}: what the window gets when Alt+Tab (or a window that pops up) takes the keyboard
+                SendMessageW(app.hwnd, WM_NCACTIVATE, FALSE, 0);
+                SendMessageW(app.hwnd, WM_ACTIVATE, WA_INACTIVE, 0);
+                SendMessageW(app.hwnd, WM_ACTIVATEAPP, FALSE, 0);
+                SendMessageW(app.hwnd, WM_KILLFOCUS, 0, 0);
+                testWait_ = now + 0.2;
+            }
             else if (st.contains("wait")) testWait_ = now + st["wait"].get<double>();
             else if (st.contains("waitSpaceEvents")) { testWaitSpace_ = 2; testWaitSpaceN_ = st["waitSpaceEvents"].get<int>(); }
             else if (st.contains("key")) {
@@ -1877,13 +1895,17 @@ public:
                 UINT up = b == "middle" ? WM_MBUTTONUP : b == "right" ? WM_RBUTTONUP : WM_LBUTTONUP;
                 WPARAM mk = (b == "middle" ? MK_MBUTTON : b == "right" ? MK_RBUTTON : MK_LBUTTON) | (d.value("shift", false) ? MK_SHIFT : 0);
                 bool back = d.value("back", false);
+                // "button": "none" moves with no button held (no press, no release); "up": false keeps the button held
+                // at the end (a hand cut off by focus loss: the release goes to another window)
+                bool none = b == "none", letGo = d.value("up", true);
+                if (none) mk = d.value("shift", false) ? MK_SHIFT : 0;
                 size_t start = testMsgs_.size();
                 post(WM_MOUSEMOVE, 0, x, y);
-                post(down, mk, x, y);
+                if (!none) post(down, mk, x, y);
                 for (int i = 1; i <= n; ++i) post(WM_MOUSEMOVE, mk, x + (tx - x) * i / n, y + (ty - y) * i / n);
                 if (back) for (int i = n - 1; i >= 0; --i) post(WM_MOUSEMOVE, mk, x + (tx - x) * i / n, y + (ty - y) * i / n);
                 double ux = back ? x : tx, uy = back ? y : ty;
-                post(up, mk & ~(WPARAM)(MK_LBUTTON | MK_MBUTTON | MK_RBUTTON), ux, uy);
+                if (!none && letGo) post(up, mk & ~(WPARAM)(MK_LBUTTON | MK_MBUTTON | MK_RBUTTON), ux, uy);
                 addStrays(st, start);
                 testOut_[label] = json{{"from", {x, y}}, {"to", {tx, ty}}, {"up", {ux, uy}}, {"px", std::hypot(tx - x, ty - y)}, {"button", b}};
             } else if (st.contains("wheel")) {      // {"wheel": P, "notches": n}: the cursor to P, then n wheel notches

@@ -119,6 +119,42 @@ static V3 vecSafe(const json& j, V3 fallback) {
     return vec(j, fallback);
 }
 
+// What the drawing reads of a lump's json each frame, outside any try, checked here once: anything of the wrong kind is
+// left out with a problem line, so a damaged or foreign mold.json never ends the window (round 5).
+static bool finite3(const json& j) {
+    if (!j.is_array() || j.size() != 3) return false;
+    for (auto& x : j) if (!x.is_number() || !std::isfinite(x.get<double>())) return false;
+    return true;
+}
+// a way as the engine writes it (worker.py find_ways): an object; kind, leaves_with words; dir three numbers;
+// frees_mm3 a number; whole true or false
+static bool readableWay(const json& w) {
+    if (!w.is_object()) return false;
+    if (w.contains("kind") && !w["kind"].is_string()) return false;
+    if (w.contains("leaves_with") && !w["leaves_with"].is_string()) return false;
+    if (w.contains("dir") && !finite3(w["dir"])) return false;
+    if (w.contains("frees_mm3") && !w["frees_mm3"].is_number()) return false;
+    if (w.contains("whole") && !w["whole"].is_boolean()) return false;
+    return true;
+}
+// a score: a number, or an object whose value is a number, band words, because a list of facts (objects, fact words)
+static json readableScore(const json& s, std::string& bad) {
+    if (s.is_null() || s.is_number()) return s;
+    if (!s.is_object()) { bad = "its score is not a number or an object"; return json(); }
+    json out = s;
+    if (out.contains("value") && !out["value"].is_number()) { out.erase("value"); bad = "its score's value is not a number"; }
+    if (out.contains("band") && !out["band"].is_string()) { out.erase("band"); bad = "its score's band is not words"; }
+    if (out.contains("because")) {
+        json keep = json::array();
+        if (out["because"].is_array())
+            for (auto& f : out["because"])
+                if (f.is_object() && (!f.contains("fact") || f["fact"].is_string()) && (!f.contains("text") || f["text"].is_string())) keep.push_back(f);
+        if (!out["because"].is_array() || keep.size() != out["because"].size()) bad = "a fact of its score cannot be read";
+        out["because"] = keep;
+    }
+    return out;
+}
+
 // a draft lump that came without a mesh (or whose mesh could not be fetched): a cube of its volume at its point
 static std::shared_ptr<MeshData> cubeAt(const V3& c, double mm3) {
     double h = std::max(1.0, std::cbrt(std::max(mm3, 0.0))) / 2;
@@ -257,9 +293,12 @@ std::unique_ptr<Result> fetchResult(httplib::Client& c, const std::string& versi
         Part p;
         p.name = (fp ? fp : mp)->value("name", std::string("part"));
         p.built = mp != nullptr;
-        const json& pj = mp ? (*mp)["pull"] : (fp && fp->contains("pull") ? (*fp)["pull"] : json());
-        p.hasPull = pj.is_array();
-        p.pull = unit3(vec(pj, {0, 0, 1}));
+        // a const json's [] of a key it lacks is undefined: look first. A pull that is not three numbers is no pull.
+        const json* src = mp && mp->contains("pull") ? mp : !mp && fp && fp->contains("pull") ? fp : nullptr;
+        const json& pj = src ? (*src)["pull"] : json();
+        p.hasPull = finite3(pj);
+        if (!pj.is_null() && !p.hasPull) res->problems.push_back(p.name + ": its pull is not three numbers; read as no pull");
+        p.pull = unit3(p.hasPull ? vec(pj, {0, 0, 1}) : V3{0, 0, 1});
         auto so = solidOf.find(p.name);
         p.solid = so == solidOf.end() ? -1 : so->second;
         p.bodyUrl = fp ? fp->value("mesh", std::string()) : mp->value("part", std::string());
@@ -275,7 +314,9 @@ std::unique_ptr<Result> fetchResult(httplib::Client& c, const std::string& versi
             p.checkingStage = (*fp)["checking"].value("stage", std::string());
         }
         if (fp && fp->contains("faces"))
-            for (auto& run : (*fp)["faces"]) if (run.is_array() && run.size() >= 2) p.faceRuns.push_back({run[0].get<int>(), run[1].get<int>()});
+            for (auto& run : (*fp)["faces"])
+                if (run.is_array() && run.size() >= 2 && run[0].is_number_integer() && run[1].is_number_integer())
+                    p.faceRuns.push_back({run[0].get<int>(), run[1].get<int>()});
         p.body = getMesh(c, p.bodyUrl, res->problems);
         if (step && p.solid >= 0 && p.solid < (int)step->solids.size()) {
             p.shape = step->solids[p.solid];
@@ -293,8 +334,10 @@ std::unique_ptr<Result> fetchResult(httplib::Client& c, const std::string& versi
             if (mp) p.score = mp->contains("score") ? (*mp)["score"] : json();
             std::map<std::string, int> seen;
             const json& pieceList = mp ? (mp->contains("pieces") ? (*mp)["pieces"] : json::array()) : *proved;
-            for (auto& q : pieceList) {
-                if (!q.is_object()) continue;
+            int pi = 0;
+            for (auto& q : pieceList) try {
+                ++pi;
+                if (!q.is_object()) throw std::runtime_error("it is not an object");
                 Piece piece;
                 std::string role = q.value("role", std::string("slider"));
                 if (role != "cavity" && role != "core" && role != "slider" && role != "lifter" && role != "ejector") role = "slider";
@@ -312,31 +355,56 @@ std::unique_ptr<Result> fetchResult(httplib::Client& c, const std::string& versi
                     piece.total += mv.mm;
                 }
                 piece.meshUrl = q.value("mesh", std::string());
+                if (!std::isfinite(piece.total)) throw std::runtime_error("its moves are not numbers");
                 piece.mesh = getMesh(c, piece.meshUrl, res->problems);
                 p.pieces.push_back(std::move(piece));
+            } catch (const std::exception& e) {
+                res->problems.push_back(p.name + ": piece " + std::to_string(pi) + " cannot be read, left out (" + e.what() + ")");
             }
             int i = 0;
-            // red means caught: steel of a build still being checked is never drawn as caught
-            if (mp && p.checking.empty() && mp->contains("caught")) for (auto& q : (*mp)["caught"]) {
+            // red means caught: steel of a build still being checked is never drawn as caught. A lump that cannot be
+            // read (not an object; name, note, mesh not words; mm3 not a number) is left out, never drawn as caught;
+            // of one that can, a point, a way or a score that cannot be read is left out, each with a problem line.
+            if (mp && p.checking.empty() && mp->contains("caught")) for (auto& q : (*mp)["caught"]) try {
                 Lump l;
-                l.name = q.value("name", "caught-" + std::to_string(++i));
+                ++i;
+                l.name = q.value("name", "caught-" + std::to_string(i));
                 l.note = q.value("note", std::string());
-                l.at = q.contains("at") ? q["at"] : json();
-                l.ways = q.contains("ways") && q["ways"].is_array() ? q["ways"] : json::array();
-                l.score = q.contains("score") ? q["score"] : json();
                 l.mm3 = q.value("mm3", 0.0);
+                if (!std::isfinite(l.mm3)) throw std::runtime_error("its mm3 is not a number");
                 l.meshUrl = q.value("mesh", std::string());
+                std::string who = p.name + ": " + l.name;
+                if (q.contains("at") && !q["at"].is_null()) {
+                    if (finite3(q["at"])) l.at = q["at"];
+                    else res->problems.push_back(who + "'s point is not three numbers; left out");
+                }
+                l.ways = json::array();
+                if (q.contains("ways") && !q["ways"].is_array()) res->problems.push_back(who + "'s ways are not a list; left out");
+                else if (q.contains("ways")) {
+                    int wi = 0;
+                    for (auto& w : q["ways"]) {
+                        ++wi;
+                        if (readableWay(w)) l.ways.push_back(w);
+                        else res->problems.push_back(who + "'s way " + std::to_string(wi) + " cannot be read; left out");
+                    }
+                }
+                std::string bad;
+                l.score = readableScore(q.contains("score") ? q["score"] : json(), bad);
+                if (!bad.empty()) res->problems.push_back(who + ": " + bad + "; left out");
                 l.mesh = getMesh(c, l.meshUrl, res->problems);
                 p.caught.push_back(std::move(l));
+            } catch (const std::exception& e) {
+                res->problems.push_back(p.name + ": caught lump " + std::to_string(i) + " cannot be read, left out (" + e.what() + ")");
             }
         }
         readDraft(c, p, fp, mp, res->problems);
         // what fit frames: the closed mold, and the two halves at full travel (side pieces may leave the frame)
         V3 lo{1e300, 1e300, 1e300}, hi{-1e300, -1e300, -1e300}, zero{0, 0, 0};
-        if (p.body) grow(lo, hi, p.body->lo, p.body->hi, zero);
-        for (auto& l : p.caught) if (l.mesh) grow(lo, hi, l.mesh->lo, l.mesh->hi, zero);
+        // a mesh with no triangles has no box (parseStl gives it the origin): it frames nothing (round 5)
+        if (p.body && p.body->nT) grow(lo, hi, p.body->lo, p.body->hi, zero);
+        for (auto& l : p.caught) if (l.mesh && l.mesh->nT) grow(lo, hi, l.mesh->lo, l.mesh->hi, zero);
         for (auto& q : p.pieces) {
-            if (!q.mesh) continue;
+            if (!q.mesh || !q.mesh->nT) continue;
             grow(lo, hi, q.mesh->lo, q.mesh->hi, zero);
             if (q.role == "cavity" || q.role == "core") grow(lo, hi, q.mesh->lo, q.mesh->hi, offsetAt(q, 1.0));
         }

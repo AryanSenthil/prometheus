@@ -24,30 +24,34 @@ ROOT = NATIVE.parent.parent
 # cases. Each left-out case was run once on the round 4 merge (build/r4) and failed for the reason given;
 # prometheus/reports/round4.md lists them, and each runs by hand with the script's --only.
 CHOSEN = {
-    'bridge_window': (['join', 'slow-0.5', 'restart', 'restart-no-file', 'malformed-spin', 'malformed-errors',
+    'bridge_window': (['join', 'slow-0.5', 'slow-5', 'restart', 'restart-no-file', 'malformed-spin', 'malformed-errors',
                        'malformed-array', 'malformed-null', 'malformed-number-version', 'malformed-bad-job', 'huge',
                        'other-404', 'other-json', 'other-silent', 'fast-close', 'helper-no-python',
                        'helper-missing-python', 'helper-fails', 'helper-slow-start', 'helper-never',
-                       'helper-close-while-starting', 'helper-killed', 'helper-bad-reply'],
-                      ['slow-5', 'slow-25', 'two-windows', 'helper-replaced'],
-                      'slow-5 and slow-25: the stand-in jobs were not answered, not diagnosed yet; two-windows: two live '
-                      'windows on one file stall view and clicked (test-bridge.md D3; the owner decides whether two '
-                      'windows are supported); helper-replaced: failed 1 of 3 runs (the server the window started did not '
-                      'show its result within 60 s), not diagnosed'),
-    'panels_window': (['one', 'nine', 'many-640x400', 'many-900x1600', 'many-3840x1000', 'meshes', 'press', 'names'],
-                      ['states', 'frames'],
-                      'states: a mold.json whose ways are not objects ends the window (hostile input the app never '
-                      'writes); frames: the home view of a 0.1 mm part and of a lump with no triangles is framed loosely'),
+                       'helper-close-while-starting', 'helper-killed', 'helper-bad-reply', 'helper-replaced'],
+                      ['slow-25', 'two-windows'],
+                      'slow-25: passed 1 of 2 runs in round 5 (the case now settles past its jobs); on the second its '
+                      'stand-in could not listen on the port, not diagnosed; two-windows: two live windows on one file '
+                      'stall view and clicked (test-bridge.md D3; the owner decides whether two windows are supported)'),
+    'panels_window': (['one', 'nine', 'many-640x400', 'many-900x1600', 'many-3840x1000', 'meshes', 'press', 'names',
+                       'states'],
+                      ['frames'],
+                      'frames: its far case passes since round 5 (an empty lump no longer frames the origin); its 0.1 mm '
+                      'case expects a mold 0.1 mm across, but the stand-in pads the halves by 5 mm (10.1 mm across, '
+                      'the view 10.62 mm high is right), and the target sits about a fifth of the view height off the '
+                      'middle in all three cases, not diagnosed (r5-win.md)'),
     'caught_window': (['none', 'one', 'kinds', 'sixty', 'sixty-off', 'issues-off', 'many', 'nan', 'draft', 'together',
-                       'stale', 'section'],
-                      ['trouble', 'hostile', 'edges'],
-                      'trouble: the test expects no face for a lump that does touch the wall (its tester says so); '
-                      'hostile: malformed lump data ends the window (hostile input the app never writes); edges: hover '
-                      'cards at the window edges overlap the issue list, not diagnosed yet'),
-    'section_window': (['door', 'draft', 'none'],
-                       ['faces', 'spout', 'many', 'sizes', 'big', 'space'],
-                       'written in round 4 and not yet working as tests (an OCP name the test imports does not exist; '
-                       'report fields read as None); see test-section.md'),
+                       'stale', 'section', 'trouble', 'hostile', 'edges', 'remember'],
+                      [],
+                      ''),
+    'section_window': (['door', 'draft', 'none', 'focus', 'big'],
+                       ['faces', 'spout', 'many', 'sizes', 'space'],
+                       'faces and spout read face_from_point_mm, a field the window does not write (the test\'s), and '
+                       'faces\' second click on the top face says "No face there"; many reads report result.parts as '
+                       'None; sizes: no outline drawn on the 3000 mm and 0.3 mm parts, and the 0.3 mm knob drag does '
+                       'not move the cut; space: its fact "a 3D mouse report sent while minimized is taken, and the view does '
+                       'not jump on restore" fails (its CPU-while-minimized fact passes since round 5). '
+                       'Not diagnosed in round 5 (r5-win.md)'),
 }
 CEILING = {'bridge_window': 900, 'life_window': 900, 'section_window': 1200, 'panels_window': 900,
            'caught_window': 900}
@@ -91,7 +95,7 @@ def main(argv):
     if a.list:
         for p in todo:
             ch = CHOSEN.get(p.stem)
-            print(f'{p.stem:16s}' + (f'  leaves out {", ".join(ch[1])}: {ch[2]}' if ch else ''))
+            print(f'{p.stem:16s}' + (f'  leaves out {", ".join(ch[1])}: {ch[2]}' if ch and ch[1] else ''))
         return 0
     exe = NATIVE / 'build' / 'Prometheus.exe'
     if not exe.exists():
@@ -114,7 +118,7 @@ def main(argv):
         if path.stem in CHOSEN and '--only' in opts:
             take, left, why = CHOSEN[path.stem]
             cmd += ['--only', ','.join(take)]
-            note = f' (left out: {", ".join(left)})'
+            note = f' (left out: {", ".join(left)})' if left else ''
         ceiling = CEILING.get(path.stem, DEFAULT_CEILING)
         log = out / f'{path.stem}.txt'
         t0 = time.perf_counter()

@@ -187,9 +187,12 @@ void App::tick() {
 }
 
 DWORD App::waitMs() {
-    if (dirty || state.glide.on || spinLeft > 0) return 0;
+    // minimized, no frame is drawn, so `dirty` is never cleared: not waiting then spun a whole core (round 5). The
+    // window waits for its messages instead (results, jobs, the restore), ticking glides and automation as before.
+    bool iconic = hwnd && IsIconic(hwnd);
+    if (!iconic && (dirty || state.glide.on || spinLeft > 0)) return 0;
     bool automating = !opt.shot.empty() || opt.spin || opt.spaceTest || opt.clickTest || opt.quit;
-    return automating ? 50 : INFINITE;
+    return automating || (iconic && (state.glide.on || spinLeft > 0)) ? 50 : INFINITE;
 }
 
 void App::frame() {

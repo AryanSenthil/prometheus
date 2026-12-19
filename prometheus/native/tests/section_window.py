@@ -19,6 +19,7 @@ the machine is, except the frame-time ceilings of case `big`, which are many tim
     draft     a part still checking, with its draft lumps (one drawn as a box): a face cut on a draft lump
     none      no file open: S, a click, a chip, 3D mouse reports; nothing to cut and nothing breaks
     many      40 parts in one STEP file: a cut on part 1, then Page Down to part 2 (the cut follows the part)
+    focus     the handle held when focus is lost (Alt+Tab mid-drag): buttonless moves after it leave the cut alone
     sizes     a 3000 mm part and a 0.3 mm part: a face cut, its outline, the handle, a knob drag on each
     big       connector-insert.step (75,948 triangles): 300 frames turned with a cut on, frame times to the report
     space     made-up 3D mouse reports through the function WM_INPUT calls: each axis (what it does is printed, the
@@ -148,21 +149,34 @@ def edge_point(step):
     """The middle of an edge of the first solid between two plane faces (a point on two faces at once)."""
     from OCP.BRepAdaptor import BRepAdaptor_Curve, BRepAdaptor_Surface
     from OCP.TopAbs import TopAbs_EDGE, TopAbs_FACE
-    from OCP.TopExp import TopExp
-    from OCP.TopTools import TopTools_IndexedDataMapOfShapeListOfShape
+    from OCP.TopExp import TopExp_Explorer
     from OCP.TopoDS import TopoDS
     sys.path.insert(0, str(REPO))
     from prometheus.engine import cad
     shape = cad.solids_in(str(step))[0]
-    m = TopTools_IndexedDataMapOfShapeListOfShape()
-    TopExp.MapShapesAndAncestors_s(shape, TopAbs_EDGE, TopAbs_FACE, m)
+    # each edge with the plane faces it bounds (this OCP has no TopTools_IndexedDataMapOfShapeListOfShape: the round 4
+    # version of this failed on that import, so case faces never ran)
+    edges = []                                  # [edge, number of plane faces it bounds, of all faces]
+    fx = TopExp_Explorer(shape, TopAbs_FACE)
+    while fx.More():
+        f = TopoDS.Face(fx.Current())
+        fx.Next()
+        plane = 'Plane' in str(BRepAdaptor_Surface(f).GetType())
+        ex = TopExp_Explorer(f, TopAbs_EDGE)
+        while ex.More():
+            e = TopoDS.Edge(ex.Current())
+            ex.Next()
+            row = next((r for r in edges if r[0].IsSame(e)), None)
+            if row is None:
+                row = [e, 0, 0]
+                edges.append(row)
+            row[1] += plane
+            row[2] += 1
     best = None
-    for i in range(1, m.Extent() + 1):
-        fl = m.FindFromIndex(i)
-        fs = [TopoDS.Face(f) for f in fl]
-        if len(fs) != 2 or not all('Plane' in str(BRepAdaptor_Surface(f).GetType()) for f in fs):
+    for e, planes, faces in edges:
+        if faces != 2 or planes != 2:
             continue
-        c = BRepAdaptor_Curve(TopoDS.Edge(m.FindKey(i)))
+        c = BRepAdaptor_Curve(e)
         L = c.LastParameter() - c.FirstParameter()
         if best is None or L > best[0]:
             p = c.Value((c.FirstParameter() + c.LastParameter()) / 2)
@@ -348,7 +362,9 @@ def run_window(args, out, case, stand, steps, extra=(), quit_test=True, minimize
         f.unlink(missing_ok=True)
     script.write_text(json.dumps(dict(out=str(rec), quit=quit_test, steps=steps), indent=1))
     cmd = [str(EXE), '--port', str(args.port), '--home', str(out), '--report', str(rep), '--size', args.size,
-           '--section-test', str(script), '--timeout', str(timeout - 30)] + (['--quit'] if quit_test else []) + list(extra)
+           '--section-test', str(script), '--timeout', str(timeout - 30)] + list(extra)
+    # the script's own "quit" closes the window when its last step is done. Not --quit: that leaves once the result has
+    # settled (3 s), whatever the script still has to do, which cut every longer script short (round 5)
     notes = {}
     proc = subprocess.Popen(cmd)
     t0 = time.time()
@@ -652,6 +668,35 @@ def case_draft(args, out):
     return F.rows
 
 
+def case_focus(args, out):
+    """The section handle held when focus is lost (Alt+Tab mid-drag, round 5): the release goes to another window, so
+    moving the mouse afterwards with no button held must not move the cut; a drag after it still moves it."""
+    housing_session(out, 'section-focus')
+    folder = out / 'section-focus'
+    steps = [dict(waitFor='housing', exact=True, settle=0.5),
+             dict(label='laid', cut=dict(normal='z')), dict(wait=0.5), dict(record='laid'),
+             dict(drag={'from': 'knob', 'by': [0, -40], 'steps': 12, 'up': False}), dict(wait=0.3), dict(record='held'),
+             dict(focus='lost'), dict(wait=0.3), dict(record='cut-off'),
+             dict(drag={'from': 'knob', 'by': [0, 40], 'steps': 12, 'button': 'none'}), dict(wait=0.3), dict(record='moved'),
+             dict(drag={'from': 'knob', 'by': [0, -30], 'steps': 12}), dict(wait=0.3), dict(record='again')]
+    stand = StandIn(args.port, folder)
+    try:
+        code, R, rep, notes = run_window(args, out, 'focus', stand, steps)
+    finally:
+        stand.stop()
+    F = Facts()
+    F.need(code == 0, f'the window ran its script and quit by itself (exit {code}, {notes.get("seconds")} s)')
+    depth = lambda k: ((R.get(k) or {}).get('section') or {}).get('depth')
+    d0, d1, d2, d3, d4 = (depth(k) for k in ('laid', 'held', 'cut-off', 'moved', 'again'))
+    F.need(((R.get('laid') or {}).get('section') or {}).get('on') is True and (R.get('laid') or {}).get('handle'),
+           f"a cut is laid and its handle drawn ({(R.get('laid') or {}).get('handle')})")
+    F.need(finite(d0, d1) and d0 != d1, f'a knob drag, button still held, moves the cut (depth {d0} -> {d1})')
+    F.need(finite(d2, d3) and d2 == d3, f'after focus was lost mid-drag, moving the mouse with no button held does not '
+           f'move the cut (depth {d2} -> {d3})')
+    F.need(finite(d3, d4) and d3 != d4, f'a knob drag after it still moves the cut (depth {d3} -> {d4})')
+    return F.rows
+
+
 def case_none(args, out):
     folder = out / 'section-none'
     folder.mkdir(parents=True, exist_ok=True)
@@ -750,7 +795,7 @@ def case_big(args, out):
     steps = [dict(waitFor='insert', exact=True, settle=0), dict(label='laid', cut=dict(normal='z')), dict(record='laid')]
     stand = StandIn(args.port, out / 'section-big')
     try:
-        code, R, rep, notes = run_window(args, out, 'big', stand, steps, extra=['--spin', '300', '--settle', '8'], quit_test=False)
+        code, R, rep, notes = run_window(args, out, 'big', stand, steps, extra=['--spin', '300', '--settle', '8', '--quit'], quit_test=False)   # --quit: leave after the spin
     finally:
         stand.stop()
     F = Facts()
@@ -859,7 +904,7 @@ def case_space(args, out):
     return F.rows
 
 
-CASES = dict(faces=case_faces, door=case_door, spout=case_spout, draft=case_draft, none=case_none, many=case_many,
+CASES = dict(faces=case_faces, door=case_door, spout=case_spout, draft=case_draft, none=case_none, many=case_many, focus=case_focus,
              sizes=case_sizes, big=case_big, space=case_space)
 
 
