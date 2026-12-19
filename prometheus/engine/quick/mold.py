@@ -146,45 +146,66 @@ def _faces_from_app(tri, faces):
     """Owners and face rows from `engine.read`'s faces (each with kind, point, axis, radius, first, count).
 
     Planes take their outward normal from their own triangles; cylinders and cones their side (inner or outer)
-    and their arc around the axis from their triangles, as the STEP reader would give them."""
-    owners = np.full(len(tri), len(faces), dtype=np.int32)
-    rows = []
+    and their arc around the axis from their triangles, as the STEP reader would give them. All faces at once."""
+    n = len(faces)
+    owners = np.full(len(tri), n, dtype=np.int32)
     for index, face in enumerate(faces):
         first, count = int(face.get('first', 0)), int(face.get('count', 0))
         owners[first:first + count] = index
-        T = np.asarray(tri[first:first + count], dtype=float)
-        twice_normal = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]) if len(T) else np.zeros((0, 3))
-        area = float(np.linalg.norm(twice_normal, axis=1).sum() / 2)
-        row = dict(kind='other', area=area, axis=None, radius=None, point=None, inner=False)
-        kind = face.get('kind')
-        if kind == 'plane' and len(T):
-            total = twice_normal.sum(axis=0)
-            if np.linalg.norm(total) > 1e-12:
-                row.update(kind='plane', axis=total / np.linalg.norm(total))
-        elif kind in ('cylinder', 'cone') and face.get('axis') is not None and len(T):
-            axis = np.asarray(face['axis'], dtype=float)
-            axis = axis / np.linalg.norm(axis)
-            point = np.asarray(face['point'], dtype=float)
-            radial = T.mean(axis=1) - point
-            inner = bool(np.einsum('ij,ij->', twice_normal, radial) < 0)
-            row.update(kind=kind, axis=axis, point=point, radius=float(face.get('radius') or 0.0), inner=inner,
-                       arc=_arc(T, axis, point))
-        rows.append(row)
-    if (owners == len(faces)).any():        # triangles no face claims
-        rows.append(dict(kind='other', area=0.0, axis=None, radius=None, point=None, inner=False))
-    return owners, rows
+    twice = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0])
+    area = np.bincount(owners, weights=np.linalg.norm(twice, axis=1) / 2, minlength=n + 1)
+    normal = np.column_stack([np.bincount(owners, weights=twice[:, k], minlength=n + 1) for k in range(3)])
+    has = np.bincount(owners, minlength=n + 1) > 0
+    rows = [dict(kind='other', area=float(area[i]), axis=None, radius=None, point=None, inner=False) for i in range(n)]
+    for i, face in enumerate(faces):
+        length = np.linalg.norm(normal[i])
+        if face.get('kind') == 'plane' and has[i] and length > 1e-12:
+            rows[i].update(kind='plane', axis=normal[i] / length)
+    round_ = np.array([i for i, face in enumerate(faces)
+                       if face.get('kind') in ('cylinder', 'cone') and face.get('axis') is not None and has[i]], dtype=int)
+    if len(round_):
+        axes = np.array([faces[i]['axis'] for i in round_], dtype=float)
+        axes /= np.linalg.norm(axes, axis=1, keepdims=True)
+        points = np.array([faces[i]['point'] for i in round_], dtype=float)
+        which = np.full(n + 1, -1)
+        which[round_] = np.arange(len(round_))
+        ids = np.flatnonzero(which[owners] >= 0)
+        local = which[owners[ids]]
+        radial = tri[ids].mean(axis=1) - points[local]
+        inner = np.bincount(local, weights=np.einsum('ij,ij->i', twice[ids], radial), minlength=len(round_)) < 0
+        _, span = _spans(tri[ids], local, axes, points)
+        for k, i in enumerate(round_):
+            rows[i].update(kind=faces[i]['kind'], axis=axes[k], point=points[k],
+                           radius=float(faces[i].get('radius') or 0.0), inner=bool(inner[k]), arc=float(span[k]))
+    if not has[n]:
+        return owners, rows
+    rows.append(dict(kind='other', area=float(area[n]), axis=None, radius=None, point=None, inner=False))
+    return owners, rows      # the last row holds triangles no face claims
 
 
-def _arc(T, axis, point):
-    """Angle the face's vertices cover around the axis, in radians (2 pi for a whole turn)."""
-    guide = np.eye(3)[np.argmin(np.abs(axis))]
-    x = guide - (guide @ axis) * axis
-    x /= np.linalg.norm(x)
-    y = np.cross(axis, x)
-    local = T.reshape(-1, 3) - point
-    angles = np.sort(np.arctan2(local @ y, local @ x))
-    gaps = np.diff(np.r_[angles, angles[0] + 2 * np.pi])
-    return float(2 * np.pi - gaps.max()) if len(gaps) else 0.0
+def _spans(tri, face, axes, points):
+    """Where each face starts around its axis and the angle it covers (radians, 2 pi for a whole turn), from
+    its triangles' corners; `face` gives each triangle's row in `axes` and `points`, and every row has some."""
+    count = len(axes)
+    guide = np.eye(3)[np.argmin(np.abs(axes), axis=1)]
+    x = guide - np.einsum('ij,ij->i', guide, axes)[:, None] * axes
+    x /= np.linalg.norm(x, axis=1, keepdims=True)
+    y = np.cross(axes, x)
+    face = np.repeat(face, 3)
+    local = tri.reshape(-1, 3) - points[face]
+    angle = np.arctan2(np.einsum('ij,ij->i', local, y[face]), np.einsum('ij,ij->i', local, x[face])) % (2 * np.pi)
+    order = np.lexsort((angle, face))
+    angle, face = angle[order], face[order]
+    first = np.searchsorted(face, np.arange(count))
+    last = np.searchsorted(face, np.arange(count), side='right') - 1
+    gap = np.r_[np.diff(angle), 0.0]
+    gap[last] = angle[first] + 2 * np.pi - angle[last]    # the gap that wraps round
+    widest = np.maximum.reduceat(gap, first)
+    at_widest = np.flatnonzero(gap == widest[face])
+    _, keep = np.unique(face[at_widest], return_index=True)
+    where = at_widest[keep]
+    start = np.where(where == last, angle[first], angle[np.minimum(where + 1, len(angle) - 1)])
+    return start, 2 * np.pi - widest
 
 
 def _plane_axes(tri):
@@ -701,25 +722,7 @@ def _rounds(part):
     picked = np.unique(part.owners[tri_ids])            # faces that have triangles
     axes = np.array([_axis(np.asarray(part.faces[i]['axis'], dtype=float)) for i in picked])
     points = np.array([np.asarray(part.faces[i]['point'], dtype=float) for i in picked]) - part.center
-    guide = np.eye(3)[np.argmin(np.abs(axes), axis=1)]
-    x = guide - np.einsum('ij,ij->i', guide, axes)[:, None] * axes
-    x /= np.linalg.norm(x, axis=1, keepdims=True)
-    y = np.cross(axes, x)
-    face = np.repeat(np.searchsorted(picked, part.owners[tri_ids]), 3)
-    local = part.tri[tri_ids].reshape(-1, 3) - points[face]
-    angle = np.arctan2(np.einsum('ij,ij->i', local, y[face]), np.einsum('ij,ij->i', local, x[face])) % (2 * np.pi)
-    order = np.lexsort((angle, face))
-    angle, face = angle[order], face[order]
-    first = np.searchsorted(face, np.arange(len(picked)))
-    last = np.searchsorted(face, np.arange(len(picked)), side='right') - 1
-    gap = np.r_[np.diff(angle), 0.0]
-    gap[last] = angle[first] + 2 * np.pi - angle[last]    # the gap that wraps round
-    widest = np.maximum.reduceat(gap, first)
-    at_widest = np.flatnonzero(gap == widest[face])
-    _, keep = np.unique(face[at_widest], return_index=True)
-    where = at_widest[keep]
-    start = np.where(where == last, angle[first], angle[np.minimum(where + 1, len(angle) - 1)])
-    span = 2 * np.pi - widest
+    start, span = _spans(part.tri[tri_ids], np.searchsorted(picked, part.owners[tri_ids]), axes, points)
     centres = (np.arange(72) + 0.5) * np.pi / 36
     covered = ((centres[None] - start[:, None]) % (2 * np.pi)) < span[:, None]
     inner = np.array([bool(part.faces[i]['inner']) for i in picked])
@@ -740,7 +743,7 @@ def _rounds(part):
             kind = 'rounded end' if inner[member] else 'rounded edge'
         else:
             continue                                    # fillets and small blends are not features worth a word
-        k = (kind, float(across[member]), tuple(float(v) for v in np.round(axes[member], 2)))
+        k = (kind, float(across[member]), tuple(float(v) + 0.0 for v in np.round(axes[member], 2)))
         counts[k] = counts.get(k, 0) + 1
     return counts
 
@@ -753,7 +756,8 @@ def _describe(part, grid):
     flat = sum(face['area'] for face in part.faces if face['kind'] == 'plane')
     curved = sum(face['area'] for face in part.faces if face['kind'] in ('cylinder', 'cone', 'torus'))
     total = sum(a for _, a in part.axes) or 1.0
-    axes = [dict(dir=[round(float(v), 4) for v in axis], share=round(float(a / total), 3)) for axis, a in part.axes[:3]]
+    axes = [dict(dir=[round(float(v), 4) + 0.0 for v in axis], share=round(float(a / total), 3))
+            for axis, a in part.axes[:3] if a / total >= 0.01]
     counts = _rounds(part)
     order = {'hole': 0, 'boss': 1, 'rounded end': 2, 'rounded edge': 3}
     found = [dict(kind=k[0], across_mm=k[1], axis=[float(v) for v in k[2]], count=n) for k, n in counts.items()]
