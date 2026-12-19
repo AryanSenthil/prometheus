@@ -562,7 +562,12 @@ private:
     }
     json settingsJson(App& app) const {
         const State& S = app.state;
-        return json{{"labels", S.labels}, {"issues", S.issues}, {"ways", S.ways}, {"all_parts", allPartsFlag_ ? savedAll_() : S.allParts},
+        // a switch a --test caught.<key> forces for this run is the test's, not the user's: the remembered value stays
+        auto own = [&](const char* key, const char* test, bool now) {
+            return app.opt.test.count(test) && saved_.is_object() && saved_.contains(key) ? saved_[key] : json(now);
+        };
+        return json{{"labels", own("labels", "caught.labels", S.labels)}, {"issues", own("issues", "caught.issues", S.issues)},
+                    {"ways", own("ways", "caught.ways", S.ways)}, {"all_parts", allPartsFlag_ ? savedAll_() : S.allParts},
                     {"bar_open", barChoice_}, {"words", words_}};
     }
     bool savedAll_() const { return saved_.is_object() ? saved_.value("all_parts", false) : false; }

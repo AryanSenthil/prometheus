@@ -31,6 +31,7 @@ Cases (one window run each, except `edges`, which runs one window per hovered lu
     section    lumps and a section cut through them (a view call): the window lives and answers "Section on."
     edges      a small window (760 x 480): the card of a lump at each edge of the view (exact, no way out, draft,
                picked) stays inside the window and off the issue list
+    remember   a run with --test caught.issues=0 (and labels, ways): the settings file beside the exe is not changed
 """
 import argparse
 import json
@@ -597,6 +598,31 @@ def case_hostile(out, step, body, port):
     return f
 
 
+def case_remember(out, step, body, port):
+    """A run's --test caught.issues|labels|ways switches are the test's, never remembered as the user's own (round 5):
+    the settings file beside the exe says after the run what it said before."""
+    settings = EXE.parent / 'prometheus-panels.json'
+    kept = settings.read_bytes() if settings.is_file() else None
+    mine = dict(labels=False, issues=True, ways=False)
+    try:
+        settings.write_text(json.dumps(mine), encoding='utf-8')
+        c, lumps = make_exact('remember', out, step, body, 3, ways_of=lambda k: 'one')
+        c.tests = ['caught.issues=0', 'caught.labels=1', 'caught.ways=1']           # each the other way from the file
+        code, rep, shot, posts, sec = run_window(c, port)
+        f = base_facts(code, rep, shot, sec)
+        f.append((f'the run took its switches: Issues off, no pin ({pins_of(rep)})', not pins_of(rep)))
+        time.sleep(1.0)                        # the window writes the file off its thread: time for a late write
+        after = json.loads(settings.read_text(encoding='utf-8')) if settings.is_file() else {}
+        got = {k: after.get(k) for k in mine}
+        f.append((f'the settings file still says {mine} after the run ({got})', got == mine))
+    finally:
+        if kept is None:
+            settings.unlink(missing_ok=True)
+        else:
+            settings.write_bytes(kept)
+    return f
+
+
 def draft_block(c, n, troubles=True, step=1):
     """n draft lumps against the walls, numbered step, 2 step, ... (the draft's own n, gaps and all)."""
     lumps = []
@@ -758,7 +784,7 @@ CASES = dict(none=case_none, one=case_one, kinds=case_kinds, sixty=case_sixty,
              **{'sixty-off': lambda o, s, b, p: case_sixty(o, s, b, p, ways=False, name='sixty-off'),
                 'issues-off': lambda o, s, b, p: case_sixty(o, s, b, p, issues=False, name='issues-off')},
              many=case_many, trouble=case_trouble, nan=case_nan, hostile=case_hostile, draft=case_draft, together=case_together,
-             stale=case_stale, section=case_section, edges=case_edges)
+             stale=case_stale, section=case_section, edges=case_edges, remember=case_remember)
 
 
 def main():
