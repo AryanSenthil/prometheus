@@ -16,11 +16,33 @@ def solids_in(step):
     if reader.ReadFile(str(step)) != IFSelect_RetDone:
         raise ValueError(f'cannot read {step}')
     reader.TransferRoots()
-    found, explorer = [], TopExp_Explorer(reader.OneShape(), TopAbs_SOLID)
+    return _solids(reader.OneShape())
+
+
+def _solids(shape):
+    found, explorer = [], TopExp_Explorer(shape, TopAbs_SOLID)
     while explorer.More():
         found.append(explorer.Current())
         explorer.Next()
     return found
+
+
+def read(step):
+    """(solids, names): what solids_in(step) and names(step, solids) give, from one parse of the file instead of two.
+    The XCAF reader that finds the names holds a plain STEP reader of its own; its shape is the one solids_in reads,
+    so the solids come in the same order with the same geometry. If that route fails in any way, the two parses."""
+    try:
+        document, reader = _document(step)
+        shapes = _solids(reader.ChangeReader().OneShape()) if document is not None else []
+    except Exception:
+        shapes = []
+    if shapes:
+        try:
+            return shapes, _names_in(document, shapes)
+        except Exception:
+            return shapes, [None] * len(shapes)
+    shapes = solids_in(step)
+    return shapes, names(step, shapes)
 
 
 def triangles(shape, accuracy, counts=None):
@@ -88,24 +110,36 @@ def names(step, shapes):
 
 
 def _names(step, shapes):
-    from OCP.BRepGProp import BRepGProp
-    from OCP.GProp import GProp_GProps
-    from OCP.IFSelect import IFSelect_RetDone
+    document, _ = _document(step)
+    if document is None:
+        return [None] * len(shapes)
+    return _names_in(document, shapes)
+
+
+def _document(step):
+    """The file read into an XCAF document with its names: (document, reader), or (None, reader) if it fails."""
     from OCP.STEPCAFControl import STEPCAFControl_Reader
     from OCP.TCollection import TCollection_ExtendedString
-    from OCP.TDataStd import TDataStd_Name
-    from OCP.collections import Sequence_TDF_Label as TDF_LabelSequence
-    from OCP.TDF import TDF_Label
     from OCP.TDocStd import TDocStd_Document
     from OCP.XCAFApp import XCAFApp_Application
-    from OCP.XCAFDoc import XCAFDoc_DocumentTool
 
     document = TDocStd_Document(TCollection_ExtendedString('XmlOcaf'))
     XCAFApp_Application.GetApplication_s().NewDocument(TCollection_ExtendedString('MDTV-XCAF'), document)
     reader = STEPCAFControl_Reader()
     reader.SetNameMode(True)
     if reader.ReadFile(str(step)) != IFSelect_RetDone or not reader.Transfer(document):
-        return [None] * len(shapes)
+        return None, reader
+    return document, reader
+
+
+def _names_in(document, shapes):
+    from OCP.BRepGProp import BRepGProp
+    from OCP.GProp import GProp_GProps
+    from OCP.TDataStd import TDataStd_Name
+    from OCP.collections import Sequence_TDF_Label as TDF_LabelSequence
+    from OCP.TDF import TDF_Label
+    from OCP.XCAFDoc import XCAFDoc_DocumentTool
+
     tool = XCAFDoc_DocumentTool.ShapeTool_s(document.Main())
 
     def label_name(label):

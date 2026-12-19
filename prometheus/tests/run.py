@@ -34,6 +34,7 @@ import checks_r4_app2 as r4_app2_checks  # noqa: E402
 import checks_r4_setup as r4_setup_checks  # noqa: E402
 import checks_r5_disk as r5_disk_checks  # noqa: E402
 import checks_r5_app as r5_app_checks  # noqa: E402
+import checks_r5_open as r5_open_checks  # noqa: E402
 
 # (name, function, needs the app, in quick). Cheap ones first, so a broken window or app fails before the long judging.
 CHECKS = [
@@ -132,6 +133,9 @@ CHECKS = [
     ('r5-app-not-objects', r5_app_checks.not_objects, True, True),
     ('r5-app-comment-surrogate', r5_app_checks.comment_surrogate, False, True),
     ('r5-app-look-and-view', r5_app_checks.look_and_view, True, True),
+    # round 5: open
+    ('r5-open-one-parse', r5_open_checks.one_parse, False, True),
+    ('r5-open-answer-first', r5_open_checks.answer_first, True, True),
 ]
 
 

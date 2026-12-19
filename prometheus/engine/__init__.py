@@ -24,6 +24,8 @@ from zipfile import BadZipFile
 _cache = {}
 _stock = {}
 _labels = {}         # id(tri) -> (tri, face index of every triangle), for triangles from read()
+_unsaved = {}        # id(data) -> (data, key, cache file): solids read with later=True whose cache file finish() writes
+_finishing = threading.Lock()
 _ROOT = Path(__file__).resolve().parents[2]
 TIMEOUT = 'This steel was not worked out within the time budget.'
 IDLE = 2                # workers kept waiting between builds
@@ -145,11 +147,20 @@ def _part_key(tri, pull):
                         + np.asarray(pull, dtype=np.float64).tobytes()).digest()
 
 
-def read(step_path):
+def read(step_path, later=False):
+    """The solids of a STEP file, in file order: per solid `tri` (n, 3, 3) at 0.02 mm, `faces` and `name`. Kept by
+    the file's bytes in memory and in the faces cache (cache/faces-v4-<sha256>.npz); a new file is parsed once.
+
+    With later=True two things a first answer does not need are left for `finish(data)`: the stock fallback of each
+    solid (only a build without a ceiling uses it, and makes it itself when it is not made yet) and the faces cache
+    file. The app's open_file reads this way and calls finish once it has answered."""
     _spare()        # a build usually follows a read: have a worker starting meanwhile
     key = hashlib.sha256(Path(step_path).read_bytes()).digest()
     if key in _cache:
-        return _cache[key]
+        data = _cache[key]
+        if not later:
+            finish(data)
+        return data
     import numpy as np
     store = Path(__file__).with_name('cache') / ('faces-v4-' + key.hex() + '.npz')
     try:
@@ -176,41 +187,62 @@ def read(step_path):
                 data.append(dict(tri=tri, faces=faces, name=name))
     except (OSError, KeyError, ValueError, EOFError, BadZipFile):
         from . import cad
-        shapes = cad.solids_in(step_path)
+        shapes, names = cad.read(step_path)          # the solids and their names from one parse of the file
         data = []
-        for shape, name in zip(shapes, cad.names(step_path, shapes)):
+        for shape, name in zip(shapes, names):
             counts = []
             tri = cad.triangles(shape, 0.02, counts)
             faces = cad.faces(shape)
             if len(counts) != len(faces) or sum(counts) != len(tri):
                 counts = [0] * len(faces)       # never seen; the faces then carry no triangles
             data.append(dict(tri=tri, faces=_face_fields(tri, faces, counts), name=name))
-        temp = None
-        try:
-            store.parent.mkdir(exist_ok=True)
-            with tempfile.NamedTemporaryFile(dir=store.parent, delete=False) as out:
-                temp = Path(out.name)
-                np.savez(out, source=key.hex(), faces=json.dumps([s['faces'] for s in data]),
-                         names=json.dumps([s['name'] for s in data]),
-                         **{f'tri_{i}':s['tri'] for i,s in enumerate(data)})
-            temp.replace(store)
-        except OSError:
-            pass
-        finally:
-            if temp:
-                temp.unlink(missing_ok=True)
-    from .worker import fallback
+        _unsaved[id(data)] = (data, key, store)
     for shape in data:
         tri = shape['tri']
         tri.setflags(write=False)
-        _stock[id(tri)] = (tri, fallback(tri, [0,0,1], []))
         labels = np.full(len(tri), -1, dtype=np.int32)
         for i, face in enumerate(shape['faces']):
             labels[face.get('first', 0):face.get('first', 0) + face.get('count', 0)] = i
         meta = [{k: f[k] for k in ('kind', 'point', 'axis', 'radius') if k in f} for f in shape['faces']]
         _labels[id(tri)] = (tri, (labels, meta) if (labels >= 0).any() else None)
     _cache[key] = data
+    if not later:
+        finish(data)
     return data
+
+
+def finish(data):
+    """What read(..., later=True) left: the faces cache file, if this read made the solids, and the stock fallback of
+    every solid. Safe to call more than once and from any thread; returns the seconds it took."""
+    started = time.perf_counter()
+    with _finishing:
+        saving = _unsaved.pop(id(data), None)
+        if saving is not None and saving[0] is data:
+            _save(*saving)
+        from .worker import fallback
+        for shape in data:
+            tri = shape['tri']
+            if id(tri) not in _stock or _stock[id(tri)][0] is not tri:
+                _stock[id(tri)] = (tri, fallback(tri, [0,0,1], []))
+    return time.perf_counter() - started
+
+
+def _save(data, key, store):
+    import numpy as np
+    temp = None
+    try:
+        store.parent.mkdir(exist_ok=True)
+        with tempfile.NamedTemporaryFile(dir=store.parent, delete=False) as out:
+            temp = Path(out.name)
+            np.savez(out, source=key.hex(), faces=json.dumps([s['faces'] for s in data]),
+                     names=json.dumps([s['name'] for s in data]),
+                     **{f'tri_{i}':s['tri'] for i,s in enumerate(data)})
+        temp.replace(store)
+    except OSError:
+        pass
+    finally:
+        if temp:
+            temp.unlink(missing_ok=True)
 
 
 def _face_fields(tri, faces, counts):
