@@ -14,7 +14,13 @@ picture-during.jpg and picture-after.jpg (the live window through the picture to
 landed), after.png and after.json (the second window), summary.json (every answer, time and count) and prints one
 line per fact. Red pixels are counted in each PNG: pixels whose red is 60 or more above both green and blue (the
 caught colours are #e5483f and #7c1d18), leaving out the axis marker in the top right corner (its X is red: 497 such
-pixels in a 1024x640 shot with nothing caught). Plain standard library."""
+pixels in a 1024x640 shot with nothing caught).
+
+During the wait the part's quick draft stays on screen under the checking line (CONTRACT.md section 3): its lumps are
+drawn striped in the caught red, and the window's report lists them under caught.drafts (named `draft <n>`, with
+`exact_lumps` 0 for the part). Only exact lumps count as caught here. A red pixel cannot tell a striped draft lump from
+caught steel, so during the wait the red count must be 0 when no draft is drawn, and when one is drawn the window's own
+report must say it drew no exact lump and the list must say "draft, not proved". Plain standard library."""
 import base64
 import json
 import shutil
@@ -234,14 +240,25 @@ def main(argv):
             if (out / 'during.json').is_file():
                 during = json.loads((out / 'during.json').read_text(encoding='utf-8'))
                 res = during.get('result') or {}
-                summary['during_window'] = dict(checking=res.get('checking'), lumps=res.get('lumps'), pieces=res.get('pieces'),
+                drafts = (during.get('caught') or {}).get('drafts') or []
+                drafted = sum(len(d.get('lumps') or []) for d in drafts)      # draft lumps drawn (only drawn ones are listed)
+                exact = (res.get('lumps') or 0) - drafted                      # result.lumps counts every lump drawn, draft ones too
+                says = ((during.get('panels') or {}).get('issues') or {}).get('says')
+                draft_ok = not drafted or (all(d.get('exact_lumps') == 0 for d in drafts) and says == 'draft, not proved')
+                summary['during_window'] = dict(checking=res.get('checking'), lumps=res.get('lumps'), exact_lumps=exact,
+                                                draft_lumps=drafted, list_says=says, pieces=res.get('pieces'),
                                                 seconds=during.get('seconds'), problems=during.get('problems'))
-                run.fact(res.get('checking') and res.get('lumps') == 0,
-                         f'the window during the wait: checking {json.dumps(res.get("checking"))[:140]}, caught lumps drawn {res.get("lumps")}')
+                run.fact(res.get('checking') and exact == 0 and draft_ok,
+                         f'the window during the wait: checking {json.dumps(res.get("checking"))[:140]}, caught lumps drawn {exact}'
+                         + (f'; the draft\'s {drafted} lumps drawn striped, the list says {says!r}' if drafted else ''))
             if (out / 'during.png').is_file():
                 w, h, red = png_red(out / 'during.png')
                 summary['during_red_pixels'] = red
-                run.fact(red == 0, f'during.png ({w}x{h}): {red} red pixels')
+                if drafted:
+                    run.fact(exact == 0 and draft_ok, f'during.png ({w}x{h}): {red} red pixels, the {drafted} striped draft lumps; '
+                                                      f'the window drew {exact} exact caught lumps')
+                else:
+                    run.fact(red == 0, f'during.png ({w}x{h}): {red} red pixels')
             stopped = (row.get('checking') or {}).get('stage') == 'stopped'
             body, s = run.call('wait_build', {})
             summary['wait_build'] = dict(seconds=round(s, 2), build_status=body.get('build_status'), say=body.get('say'),

@@ -251,7 +251,9 @@ def meshes_and_card(ctx):
              f'a lump lacks a field: {sorted(lump)}')
         need(all(k in lump['action'] for k in ('kind', 'dir', 'frees')), f"a lump's action lacks a field")
     names = [lump['name'] for lump in r['lumps']]
-    need(len(set(names)) == len(names), f'two lumps share a name: {names}')
+    need(all(n and not n[-1].isdigit() for n in names), f'a lump name carries a number (n is its number): {names}')
+    need([lump['n'] for lump in r['lumps']] == list(range(1, len(names) + 1)),
+         f"the lumps are not numbered 1 to {len(names)} in list order: {[lump['n'] for lump in r['lumps']]}")
     folder = scratch('quick-meshes-')
     write_meshes(r, folder)
     worst = 0.0

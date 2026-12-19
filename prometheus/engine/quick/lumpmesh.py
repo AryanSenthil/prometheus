@@ -290,7 +290,7 @@ def lump_surfaces(result, grid=None, center=None):
     for lump, cells in zip(result['lumps'], kept['cells']):
         volume = len(cells) * kept['pitch'] ** 3
         if abs(volume - lump['mm3']) > 1e-6 * max(1.0, lump['mm3']):
-            raise ValueError(f"{lump['name']}: its cells hold {volume:.4g} mm3, the result says {lump['mm3']:.4g}.")
+            raise ValueError(f"Lump {lump.get('n', '?')} ({lump['name']}): its cells hold {volume:.4g} mm3, the result says {lump['mm3']:.4g}.")
     return [surface(c, kept['pitch'], kept['frame'], kept['origin'], kept['center']) for c in kept['cells']]
 
 

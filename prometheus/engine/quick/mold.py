@@ -801,7 +801,7 @@ def _draft(part, pull, budget, start, read_time):
         low, high = cells.min(axis=0), cells.max(axis=0)
         size = (high - low + 1) * pitch
         middle = grid.points((low + high) / 2) + part.center
-        lumps.append(dict(name=f'{_short(feature)} {n}', at=at.tolist(), mm3=len(cells) * pitch ** 3,
+        lumps.append(dict(name=_short(feature), at=at.tolist(), mm3=len(cells) * pitch ** 3,     # n is its number (CONTRACT.md 2)
                           feature=feature,
                           action=dict(kind=kind, dir=direction.tolist(), frees=frees), as_decision=decision,
                           n=n, size_mm=[round(float(v), 2) for v in size],

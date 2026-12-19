@@ -47,10 +47,12 @@ def short(value, limit=160):
 # ------------------------------------------------------------------ the app on a spare port
 
 class App:
-    """Starts `prometheus/app.py --port N --home <fresh temporary folder>` and stops exactly that process."""
+    """Starts `prometheus/app.py --port N --home <fresh temporary folder>` and stops exactly that process. `extra` are
+    more app options, such as ['--budget', '2'] for a check that needs a shorter answer time."""
 
-    def __init__(self, port):
+    def __init__(self, port, extra=()):
         self.port = port
+        self.extra = [str(a) for a in extra]
         self.home = None
         self.process = None
         self.log = None
@@ -67,7 +69,7 @@ class App:
         if busy:
             raise Fail(f'port {self.port} already answers; something else is using it (the check never takes over a port)')
         self.log = open(self.home / 'app.log', 'ab')
-        self.process = subprocess.Popen([sys.executable, '-B', str(ROOT / 'prometheus' / 'app.py'), '--port', str(self.port), '--home', str(self.home)],
+        self.process = subprocess.Popen([sys.executable, '-B', str(ROOT / 'prometheus' / 'app.py'), '--port', str(self.port), '--home', str(self.home)] + self.extra,
                                         cwd=str(ROOT), stdin=subprocess.DEVNULL, stdout=self.log, stderr=subprocess.STDOUT)
         deadline = time.time() + 40
         while time.time() < deadline:

@@ -1,8 +1,8 @@
 """What only the merged build has: one branch's output reaching another branch's answers (build round 3, job integrate).
 
 merge-piece-note, on the synthetic housing (prometheus/tests/parts/housing.step):
-- the quick mold's lump names ('snap ledge 4', job quick-engine) are counted by kind in the app's words (job
-  quick-app coded them against names without the number);
+- the quick mold's lump names are counted by kind in the app's words (quick-engine first named them 'snap ledge 4';
+  since the polish they are 'snap ledge' with the number in `n`, as CONTRACT.md section 2 shows);
 - a half's note from the exact engine (job graze: a graze, or mesh dust left out) reaches the build answer that every
   door gives, not only mold.json."""
 from harness import ROOT, need, short

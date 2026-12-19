@@ -17,8 +17,17 @@ TIMING_KEYS = {'call_s', 'seconds', 'read_s', 'built_s'}
 
 
 def current_part(app):
+    """(mold.json, the current part's built entry). A part whose exact build is still checking has no built entry (job
+    background): that is refused with the status and what to do, never a StopIteration."""
     mold = app.get('/result/mold.json')
-    return mold, next(p for p in mold['parts'] if p['name'] == mold['current'])
+    entry = next((p for p in mold.get('parts', []) if p['name'] == mold['current']), None)
+    if entry is None:
+        row = next((p for p in mold.get('file_parts', []) if p['name'] == mold['current']), {})
+        words = (row.get('checking') or {}).get('words')
+        need(False, f"{mold['current']} is still checking ({words}), so mold.json has no built entry to read yet: the build "
+                    'tool answered before its exact build finished; call wait_build, then read it again' if words else
+                    f"mold.json has no built entry for {mold['current']} and no checking status (no pull, or it did not build)")
+    return mold, entry
 
 
 def piece_names(app):

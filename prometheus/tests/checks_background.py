@@ -1,16 +1,21 @@
 """The long build: an exact build that needs longer than the tool's answer time goes on in the background.
 
-On the big synthetic housing (examples/housing-big.step, about 19 s of halves on the coordinator's computer) set_pull
-must answer within the budget saying it is still checking; while it checks, nothing of that part is drawn as caught
-(mold.json has no built entry for it, so the window has nothing red to draw) and `caught` says the status; the exact
-result lands later and wait_build returns it; the stock block (the engine's fallback) is never a result. An undo
-during the wait stops the running build; bringing the pull back starts it again."""
+On the big synthetic housing (examples/housing-big.step) set_pull must answer within the budget saying it is still
+checking; while it checks, nothing of that part is drawn as caught (mold.json has no built entry for it, so the window
+has nothing red to draw) and `caught` says the status; the exact result lands later and wait_build returns it; the
+stock block (the engine's fallback) is never a result. An undo during the wait stops the running build; bringing the
+pull back starts it again.
+
+The halves of the big housing took about 19 s before graze's fix and about 7.5 s after it, inside the app's own 8 s
+budget, so on the default budget the long path is never taken. The check therefore runs on its own app on the same
+port with a 2 s answer time (`app.py --budget 2`), well under the 7.5 s the halves take on this computer."""
 import time
 
-from harness import EXAMPLES, need, short
+from harness import EXAMPLES, App, Fail, need, short
+from checks_app import current_part
 
 BIG = EXAMPLES / 'housing-big.step'
-BUDGET_S = 8.0            # app.BUDGET: a build tool answers within this
+BUDGET_S = 2.0            # the answer time this check gives its own app (--budget): a build tool answers within this
 ANSWER_SLACK_S = 1.5      # the answer's own work after the wait (saving, writing mold.json, HTTP)
 LAND_WITHIN_S = 120.0     # app.CEILING
 STOCK_NOTE = 'not worked out within the time budget'      # the engine's note on the stock block and on unfinished steel
@@ -44,8 +49,20 @@ def start_checking(app, what):
 
 
 def long_build(ctx):
-    app = ctx['app']
+    """Stops the shared app (run.py starts it again for the next check that needs it) and runs on its own, started with
+    --budget 2 on the same port, so the big housing is still checking when set_pull answers."""
     need(BIG.is_file(), f'{BIG.name} is missing from examples/')
+    shared = ctx['app']
+    shared.cleanup()
+    app = App(shared.port, extra=['--budget', f'{BUDGET_S:g}'])
+    try:
+        app.start()
+        return checked(app)
+    finally:
+        app.cleanup()
+
+
+def checked(app):
     opened = app.tool('open_file', {'path': str(BIG)})
     need('error' not in opened, f'open_file refused {BIG.name}: {short(opened.get("say"))}')
 
@@ -65,6 +82,11 @@ def long_build(ctx):
     need(answer.get('build_status') == 'checking' and not answer.get('lumps'), f'caught during the wait: {short(answer.get("say"))}')
     refused = app.tool('free_lump', {'lump': 'caught-1', 'way': 1})
     need('error' in refused and 'wait_build' in (refused.get('do') or ''), f'free_lump during the wait: {short(refused.get("say"))}')
+    try:                                    # the checks' own reader of mold.json says checking, not a StopIteration
+        current_part(app)
+        need(False, 'current_part read a built entry while the part is still checking')
+    except Fail as said:
+        need('still checking' in str(said) and 'wait_build' in str(said), f'current_part during the wait: {said}')
     polls = 0
     while True:
         entry, row = drawn(app)
@@ -90,5 +112,6 @@ def long_build(ctx):
     rows = after.get('decisions') or []
     need(rows and (rows[-1].get('result') or {}).get('built') is True,
          f'the decision that started the build did not get its outcome when it landed: {short(rows[-1:] if rows else rows)}')
-    return (f'set_pull said checking within the budget; nothing drawn while checking ({polls} looks at mold.json); landed '
-            f'{landed:.1f} s after the pull was brought back, {len(entry.get("caught", []))} lumps, {len(entry["pieces"])} pieces')
+    return (f'own app with --budget {BUDGET_S:g}: set_pull said checking within the budget; nothing drawn while checking '
+            f'({polls} looks at mold.json); landed {landed:.1f} s after the pull was brought back, '
+            f'{len(entry.get("caught", []))} lumps, {len(entry["pieces"])} pieces')
