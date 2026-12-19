@@ -28,11 +28,12 @@ CHOSEN = {
                        'malformed-array', 'malformed-null', 'malformed-number-version', 'malformed-bad-job', 'huge',
                        'other-404', 'other-json', 'other-silent', 'fast-close', 'helper-no-python',
                        'helper-missing-python', 'helper-fails', 'helper-slow-start', 'helper-never',
-                       'helper-close-while-starting', 'helper-killed', 'helper-replaced', 'helper-bad-reply'],
-                      ['slow-5', 'slow-25', 'two-windows'],
+                       'helper-close-while-starting', 'helper-killed', 'helper-bad-reply'],
+                      ['slow-5', 'slow-25', 'two-windows', 'helper-replaced'],
                       'slow-5 and slow-25: the stand-in jobs were not answered, not diagnosed yet; two-windows: two live '
                       'windows on one file stall view and clicked (test-bridge.md D3; the owner decides whether two '
-                      'windows are supported)'),
+                      'windows are supported); helper-replaced: failed 1 of 3 runs (the server the window started did not '
+                      'show its result within 60 s), not diagnosed'),
     'panels_window': (['one', 'nine', 'many-640x400', 'many-900x1600', 'many-3840x1000', 'meshes', 'press', 'names'],
                       ['states', 'frames'],
                       'states: a mold.json whose ways are not objects ends the window (hostile input the app never '

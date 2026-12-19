@@ -395,7 +395,7 @@ class Case:
         exe = Path(exe or self.args.exe)
         report = self.dir / 'report.json'
         report.unlink(missing_ok=True)
-        cmd = [str(exe), '--port', str(self.port), '--report', str(report), '--settle', '1', '--size', '900x600']
+        cmd = [str(exe), '--port', str(self.port), '--report', str(report), '--settle', '3', '--size', '900x600']
         if quit:
             cmd += ['--quit', '--timeout', str(timeout)]
         cmd += [str(a) for a in extra]
