@@ -105,7 +105,7 @@ def point_triangle_distance(p, T):
     d20, d21 = (v2 * v0).sum(1), (v2 * v1).sum(1)
     den = np.maximum(d00 * d11 - d01 * d01, 1e-300)
     v, w = (d11 * d20 - d01 * d21) / den, (d00 * d21 - d01 * d20) / den
-    inside = (v >= 0) & (w >= 0) & (v + w <= 1)
+    inside = (nn > 0) & (v >= 0) & (w >= 0) & (v + w <= 1)
     best = np.where(inside, np.linalg.norm(p - q, axis=1), np.inf)
 
     def segment(x, y):

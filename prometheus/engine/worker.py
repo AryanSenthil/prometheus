@@ -26,7 +26,7 @@ PROOF_EVERY = 1.5   # seconds between full proofs while guessing
 SCORE_MARGIN = 0.5  # seconds kept free before the deadline when measuring the demolding score
 from .chosen import column, contact
 from . import facts
-from .geometry import Mold, DOWN, UP, TOL, arrays, depth, faces_of, frame, lumps_of, sweep, turned, union
+from .geometry import Mold, DOWN, UP, TOL, arrays, closed_part, depth, faces_of, frame, lumps_of, sweep, turned, union
 
 
 def planes(cut, R):
@@ -152,7 +152,12 @@ def judged(path, obstacle):
 
 def triangles(body):
     v, t = arrays(body)
-    return v[t].astype('<f4')
+    if not np.isfinite(v).all() or np.abs(v).max(initial=0.) > np.finfo(np.float32).max:
+        raise ValueError('Mesh coordinates exceed STL range.')
+    rounded = v.astype('<f4')
+    if np.any(np.abs(v - rounded) > strict.PART_LIMIT):
+        raise ValueError(f'Mesh coordinates lose more than {strict.PART_LIMIT:g} mm at STL precision.')
+    return rounded[t]
 
 
 CHORD = 0.05        # mm, the shortest chord point_in() takes: a thinner one runs through a fin, not the body
@@ -214,7 +219,8 @@ def rejected(d, reason, left=0., by=None):
 
 def fallback(tri, pull, decisions):
     """Two stationary pieces of stock surrounding the original part."""
-    body = solids.from_triangles(np.round(tri, 9))
+    body = closed_part(tri)
+    part_mesh = triangles(body)
     lo, hi = np.asarray(body.bounding_box()).reshape(2, 3)
     pad = max(hi-lo)*.25
     lo, hi = lo-pad, hi+pad
@@ -224,7 +230,7 @@ def fallback(tri, pull, decisions):
     for s in (lower-body, (box-lower)-body):
         caught.append(dict(name=f'caught-{len(caught)+1}', solid=triangles(s), at=point_in(s).tolist(),
                            ways=[], note=TIMEOUT, mm3=s.volume(), score=facts.pending()))
-    return dict(part=triangles(body), block=triangles(box), pull=np.asarray(pull,float).tolist(), caught=caught,
+    return dict(part=part_mesh, block=triangles(box), pull=np.asarray(pull,float).tolist(), caught=caught,
                 pieces=[], decisions=[rejected(d, TIMEOUT, by=ident(d, i)) for i, d in enumerate(decisions)])
 
 
@@ -1226,9 +1232,12 @@ class Memo:
 MEMOS = OrderedDict()
 
 
-def memo_for(tri, pull):
-    key = hashlib.sha1(np.ascontiguousarray(tri, dtype=np.float64).tobytes()
-                       + np.asarray(pull, dtype=np.float64).tobytes()).digest()
+def memo_for(tri, pull, labels=None):
+    geometry = hashlib.sha1(np.ascontiguousarray(tri, dtype=np.float64).tobytes()
+                            + np.asarray(pull, dtype=np.float64).tobytes()).digest()
+    # The same triangles can be supplied directly or with different STEP face numbering.
+    face_key = None if labels is None else hashlib.sha256(pickle.dumps(labels, protocol=5)).digest()
+    key = geometry, face_key
     if key not in MEMOS:
         MEMOS[key] = Memo()
         while len(MEMOS) > 4:
@@ -1549,7 +1558,7 @@ def serve():
                     kept[token] = (state, result)
                     if len(kept) > 8:
                         kept.popitem(last=False)
-                run(tri, pull, decisions, guess, time.perf_counter() + seconds, emit, memo_for(tri, pull),
+                run(tri, pull, decisions, guess, time.perf_counter() + seconds, emit, memo_for(tri, pull, labels),
                     labels, with_ways, retain if token is not None else None)
             send_frame(out, DONE, None)
         except Exception as error:      # reported to the caller; what this process remembers may be suspect

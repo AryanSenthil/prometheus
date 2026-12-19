@@ -26,6 +26,7 @@ import checks_background as background_checks  # noqa: E402
 import checks_quick as quick_checks  # noqa: E402
 import checks_draft as draft_checks  # noqa: E402
 import checks_merge as merge_checks  # noqa: E402
+import checks_r4_engine as r4_engine_checks  # noqa: E402
 
 # (name, function, needs the app, in quick). Cheap ones first, so a broken window or app fails before the long judging.
 CHECKS = [
@@ -69,6 +70,22 @@ CHECKS = [
     ('quick-cold', quick_checks.cold, False, True),
     ('quick-meshes-card', quick_checks.meshes_and_card, False, True),
     ('quick-pictures', quick_checks.pictures, False, True),
+    # round 4: engine
+    ('engine-r4-mesh', r4_engine_checks.mesh_rejection, False, True),
+    ('engine-r4-scale', r4_engine_checks.pulls_and_scale, False, True),
+    ('engine-r4-budget', r4_engine_checks.deadline_edges, False, True),
+    ('engine-r4-late-frames', r4_engine_checks.late_frames, False, True),
+    ('engine-r4-cancel', r4_engine_checks.cancel_during_finish, False, True),
+    ('engine-r4-worker-pool', r4_engine_checks.worker_pool, False, True),
+    ('engine-r4-faces-cache', r4_engine_checks.faces_cache, False, False),
+    ('engine-r4-memo', r4_engine_checks.build_memo, False, True),
+    ('engine-r4-face-distance', r4_engine_checks.chosen_distance, False, True),
+    ('engine-r4-tilted', r4_engine_checks.tilted, False, False),
+    ('engine-r4-worker-exit', r4_engine_checks.worker_exit, False, False),
+    ('engine-r4-grazes', r4_engine_checks.grazes, False, True),
+    ('engine-r4-rebuild', r4_engine_checks.decision_rebuilds, False, False),
+    ('engine-r4-ways', r4_engine_checks.deferred_ways, False, False),
+    ('engine-r4-facts', r4_engine_checks.measured_facts, False, True),
 ]
 
 
