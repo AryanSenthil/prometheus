@@ -125,4 +125,11 @@ Run folders are scratch; the commands name what to run again.
 
 ## Final runs
 
-(being run; filled in below)
+- `python -B prometheus\native\tests\run_all.py --ports 8881-8884` on 32010ba (the CHOSEN above), 23:57 to 00:10, machine shared with other agents: **8/8 scripts passed in 813.5 s**, exit 0 (bridge 317.4 s, caught 186.2, draft 27.2, globe 25.2, life 56.1, panels 90.5, section 49.1, resize 61.4).
+- **Not done** (stopped on the coordinator's word, token budget): the second `run_all.py` run, and `python -B prometheus\tests\run.py quick --port 8881 --only window-ids,window-files,window-scripts`. No Python of the app changed; the window and its tests did.
+- Each case taken back into the gate passed twice in a row in separate runs before (table above); the run_all run is one more for each of them.
+
+## Left half done
+
+- panels `frames` (0.1 mm case, and the target about a fifth of the view height off the middle), section `faces`, `spout`, `many`, `sizes`, `space`, bridge `slow-25`, and `door` once failing after `big`: classified as far as the table says, not diagnosed further.
+- `build\prometheus-panels.json` in this worktree was written by test runs before fix 4; it holds the defaults (issues, labels, ways true).
