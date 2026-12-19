@@ -1,0 +1,1066 @@
+[
+ {
+  "name": "front-shell",
+  "step": "front-shell.step",
+  "family": "clamshell front shell",
+  "expect": "pull +Z; caught: 4 snap-hook lumps (lifters inward), the 2 button holes (+Y slider, one or two lumps) and the USB slot (-X slider); the lens window, grille, bosses and tongue pull straight",
+  "parts": [
+   {
+    "solid": 0,
+    "name": "part",
+    "pull": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   }
+  ],
+  "undercuts": [
+   {
+    "kind": "snap hook",
+    "at": [
+     45.0,
+     5.2,
+     9.9
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "lifter",
+     "dir": [
+      0,
+      1,
+      0
+     ]
+    },
+    "why": "the barb overhangs inward 1.2 mm above the rim; the air under it reaches the floor"
+   },
+   {
+    "kind": "snap hook",
+    "at": [
+     45.0,
+     68.8,
+     9.9
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "lifter",
+     "dir": [
+      0,
+      -1,
+      0
+     ]
+    },
+    "why": "the barb overhangs inward 1.2 mm above the rim; the air under it reaches the floor"
+   },
+   {
+    "kind": "snap hook",
+    "at": [
+     115.0,
+     5.2,
+     9.9
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "lifter",
+     "dir": [
+      0,
+      1,
+      0
+     ]
+    },
+    "why": "the barb overhangs inward 1.2 mm above the rim; the air under it reaches the floor"
+   },
+   {
+    "kind": "snap hook",
+    "at": [
+     115.0,
+     68.8,
+     9.9
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "lifter",
+     "dir": [
+      0,
+      -1,
+      0
+     ]
+    },
+    "why": "the barb overhangs inward 1.2 mm above the rim; the air under it reaches the floor"
+   },
+   {
+    "kind": "button holes (2)",
+    "at": [
+     76.0,
+     73.1,
+     9.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      1,
+      0
+     ]
+    },
+    "why": "two round holes through the +Y wall, one slider frees both (they may show as two lumps)"
+   },
+   {
+    "kind": "USB-C slot",
+    "at": [
+     0.9,
+     37.0,
+     8.6
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      -1,
+      0,
+      0
+     ]
+    },
+    "why": "a slot through the -X wall"
+   }
+  ],
+  "expected_lumps": {
+   "low": 7,
+   "high": 8
+  },
+  "faces": 288,
+  "mm3": 30345.7,
+  "bytes": 1048578,
+  "triangles": 41028,
+  "made_seconds": 6.7
+ },
+ {
+  "name": "connector-insert",
+  "step": "connector-insert.step",
+  "family": "connector insert",
+  "expect": "pull +Z; caught: 50 lance-window lumps, 25 along each long wall; a comb slider -Y frees the row at y = 3.5 and a comb slider +Y the row at y = 10.5; seats, bores, ears and standoffs pull straight",
+  "parts": [
+   {
+    "solid": 0,
+    "name": "part",
+    "pull": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   }
+  ],
+  "undercuts": [
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     4.5,
+     1.325,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      -1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     7.04,
+     1.325,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      -1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     9.58,
+     1.325,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      -1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     12.12,
+     1.325,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      -1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     14.66,
+     1.325,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      -1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     17.2,
+     1.325,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      -1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     19.74,
+     1.325,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      -1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     22.28,
+     1.325,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      -1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     24.82,
+     1.325,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      -1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     27.36,
+     1.325,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      -1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     29.9,
+     1.325,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      -1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     32.44,
+     1.325,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      -1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     34.98,
+     1.325,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      -1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     37.52,
+     1.325,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      -1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     40.06,
+     1.325,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      -1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     42.6,
+     1.325,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      -1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     45.14,
+     1.325,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      -1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     47.68,
+     1.325,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      -1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     50.22,
+     1.325,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      -1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     52.76,
+     1.325,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      -1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     55.3,
+     1.325,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      -1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     57.84,
+     1.325,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      -1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     60.38,
+     1.325,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      -1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     62.92,
+     1.325,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      -1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     65.46,
+     1.325,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      -1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     4.5,
+     12.675,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     7.04,
+     12.675,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     9.58,
+     12.675,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     12.12,
+     12.675,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     14.66,
+     12.675,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     17.2,
+     12.675,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     19.74,
+     12.675,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     22.28,
+     12.675,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     24.82,
+     12.675,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     27.36,
+     12.675,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     29.9,
+     12.675,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     32.44,
+     12.675,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     34.98,
+     12.675,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     37.52,
+     12.675,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     40.06,
+     12.675,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     42.6,
+     12.675,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     45.14,
+     12.675,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     47.68,
+     12.675,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     50.22,
+     12.675,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     52.76,
+     12.675,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     55.3,
+     12.675,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     57.84,
+     12.675,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     60.38,
+     12.675,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     62.92,
+     12.675,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     65.46,
+     12.675,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   }
+  ],
+  "expected_lumps": {
+   "low": 50,
+   "high": 50
+  },
+  "faces": 486,
+  "mm3": 10777.8,
+  "bytes": 1618651,
+  "triangles": 75948,
+  "made_seconds": 6.7
+ }
+]
