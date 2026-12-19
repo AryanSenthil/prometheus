@@ -36,6 +36,7 @@ Cases (one window run each, except `edges`, which runs one window per hovered lu
 import argparse
 import json
 import math
+import os
 import struct
 import subprocess
 import sys
@@ -287,7 +288,10 @@ def run_window(case, port, tag=None, extra_tests=()):
         for k, v in keys.items():
             cmd += ['--test', f'{k}={v}']
         cmd += case.args
-        proc = subprocess.Popen(cmd)
+        env = dict(os.environ)
+        if getattr(case, 'ui_scale', None):      # a fixed screen scale, so the layout is the same on any screen
+            env['PROMETHEUS_UI_SCALE'] = case.ui_scale
+        proc = subprocess.Popen(cmd, env=env)
         try:
             code = proc.wait(timeout=180)
         except subprocess.TimeoutExpired:
@@ -750,6 +754,9 @@ def case_section(out, step, body, port):
 def case_edges(out, step, body, port):
     """A small window: the card of the lump at each edge of the view (by the pins' places) stays in the window."""
     c, lumps = make_exact('edges', out, step, body, 60, size='760x480', ways_of=lambda k: 'none' if k % 2 else 'one')
+    # at 100%: at this machine's 150% a 760 x 480 window has no room beside the issue list for a 361 px card, so
+    # the facts depended on the screen's scaling (round 5; at 150% the card runs 18 px under the list)
+    c.ui_scale = '1'
     c.tests = ['caught.ways=1', 'caught.labels=1']
     code, rep, shot, posts, sec = run_window(c, port, tag='edges-pins')
     f = base_facts(code, rep, shot, sec)
@@ -769,6 +776,7 @@ def case_edges(out, step, body, port):
     # a draft lump at the right edge
     d = Case('edges-draft', out)
     d.size = '760x480'
+    d.ui_scale = '1'
     d.write_session(step, 'bodies/box-0.stl', body)
     d.stages.append(mold(d, 'a quick draft, by hand', built=False, draft=draft_block(d, 12, troubles=False)))
     d.tests = ['caught.ways=1']
