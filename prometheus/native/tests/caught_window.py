@@ -564,8 +564,12 @@ def case_trouble(out, step, body, port):
     st = stripes_of(rep)
     good = [k for k in (1, 2, 3, 10, 11, 12) if st.get(f'caught-{k}', {}).get('triangles') == expected_held(5)]
     f.append((f'the six good lumps keep exactly their {expected_held(5)} striped triangles ({good})', len(good) == 6))
-    bad = {k: st.get(f'caught-{k}', {}).get('triangles') for k in range(4, 10)}
+    bad = {k: st.get(f'caught-{k}', {}).get('triangles') for k in (4, 5, 6, 7, 9)}
     f.append((f'the troubled lumps claim no face of the part ({bad})', all(v == 0 for v in bad.values())))
+    # lump 8 is a cube against the wall with one NaN corner: its good triangles do hold it, so its stripes are right
+    # (round 4's tester: the test's own error); the NaN triangle is skipped, nothing more is claimed
+    n8 = st.get('caught-8', {}).get('triangles')
+    f.append((f'the cube with a NaN corner claims exactly its wall ({n8} == {expected_held(5)})', n8 == expected_held(5)))
     f.append((f'pins {pins_of(rep)} == 1..12', pins_of(rep) == list(range(1, 13))))
     f.append(('the card of the meshless lump is drawn', bool((rep.get('caught', {}).get('card') or '').startswith('Issue 4'))))
     return f

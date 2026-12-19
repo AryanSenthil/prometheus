@@ -490,7 +490,9 @@ def case_join(c):
 def case_slow(c, delay):
     folder = make_result(c.dir / 'result', 'bridge-slow')
     server, log = c.stand_in(version='s1', folder=str(folder), jobs=JOBS, delay=delay, wait=0.5)
-    w = c.window(timeout=60 + 4 * delay)
+    # each job comes in a /bridge/next answer held `delay` s, after the result's: the window must stay past the 3 s
+    # it lets a result settle before --quit, or it leaves before the jobs arrive (round 5: why slow-5 and slow-25 failed)
+    w = c.window('--settle', str(3 * delay + 3), timeout=60 + 4 * delay)
     c.need(w.returncode == 0, f'the window quit by itself (exit {w.returncode})')
     answered(c, log, 's1')
     nexts = [e for e in events(log) if e['event'] == 'next']
