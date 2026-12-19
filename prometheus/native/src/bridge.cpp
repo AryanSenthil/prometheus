@@ -87,11 +87,20 @@ void Bridge::pollLoop() {
             std::this_thread::sleep_for(std::chrono::milliseconds(std::min(5000, 500 * failures)));
             continue;
         }
+        json msg;
+        try { msg = json::parse(r->body); } catch (...) { msg = json(); }
+        // A reply that is not the bridge's (not an object with a text version: another program on the port, a
+        // broken answer) counts as a failure, as the browser window counts it: wait before asking again, and
+        // never read a field of the wrong type, which throws here and would end the window.
+        if (!msg.is_object() || !msg.contains("version") || !msg["version"].is_string()) {
+            ++failures;
+            if (connected.exchange(false) || failures == 3) wake(WM_APP_STATUS);
+            std::this_thread::sleep_for(std::chrono::milliseconds(std::min(5000, 500 * failures)));
+            continue;
+        }
         failures = 0;
         if (!connected.exchange(true)) wake(WM_APP_STATUS);
-        json msg;
-        try { msg = json::parse(r->body); } catch (...) { continue; }
-        std::string v = msg.value("version", std::string());
+        std::string v = msg["version"].get<std::string>();
         if (v != have) {
             have = v;                      // as the browser does: the next wait says which result this window has
             lastVersionAt_ = nowSeconds();
@@ -110,7 +119,8 @@ void Bridge::pollLoop() {
             if (!problem.empty()) logLine("result " + v + ": " + problem);
             wake(got ? WM_APP_RESULT : WM_APP_STATUS);
         }
-        if (msg.contains("job") && msg["job"].is_object()) {
+        if (msg.contains("job") && msg["job"].is_object() && msg["job"].contains("n") && msg["job"]["n"].is_number_integer()
+            && msg["job"].contains("call") && msg["job"]["call"].is_string()) {
             const json& j = msg["job"];
             Job job;
             job.n = j.value("n", 0LL);
