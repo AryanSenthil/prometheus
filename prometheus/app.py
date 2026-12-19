@@ -1871,7 +1871,8 @@ class Tools:
                 raise Refusal('Another file was opened meanwhile.', 'Call look again for the file open now.')
             state = s.fold()[0]
             block = s.draft_block(name, state, meshes=False)
-            pics = [str(Path(f).resolve()) for f in (d.pictures or {}).get('paths', [])]
+            drawn = [str(Path(f).resolve()) for f in (d.pictures or {}).get('paths', [])]
+            pics = [f for f in drawn if Path(f).is_file()]      # never a picture that is no longer on disk
             n = len(block['lumps'])
             lead = f"Card and {plural(len(pics), 'picture')} of {name}"
             if block['status'] == 'draft':
@@ -1883,7 +1884,11 @@ class Tools:
             else:
                 say = (f"{lead}: a draft for pull {block['pull_words']}, but the pull in force is "
                        f"{dir_words(state[name]['pull']['dir'])}, so its lumps do not apply now.")
-            if not pics:
+            if not pics and not d.drawn.is_set():
+                say += ' The pictures are still being drawn; call look again in a few seconds.'
+            elif not pics and drawn:
+                say += ' The pictures are no longer on disk; open the file again to draw them again.'
+            elif not pics:
                 say += ' The pictures could not be drawn' + (f': {d.picture_error}.' if d.picture_error else '.')
             return self.answer(say, part=name, status=block['status'], card=d.card, draft=block, pictures=pics,
                                legend=(d.pictures or {}).get('legend', []), seconds=dict(draft=d.seconds, pictures=d.picture_seconds))
