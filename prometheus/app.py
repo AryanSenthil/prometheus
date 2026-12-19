@@ -1840,9 +1840,9 @@ class Tools:
                                   'Call look for the numbers.')
                 n = int(one)
             elif isinstance(one, str):
-                m = re.fullmatch(r'\s*(?:draft\s*lump|draft|lump|balloon|no\.?|#)?\s*-?\s*(\d+)\s*', one, re.I)
-                if m:
-                    n = int(m.group(1))
+                m = re.fullmatch(r'\s*(?:draft\s*lump|draft|lump|balloon|no\.?|#)?\s*(-?)\s*(\d+)\s*', one, re.I)
+                if m:                               # "-1" is -1, refused below as the number -1 is, never lump 1
+                    n = -int(m.group(2)) if m.group(1) else int(m.group(2))
                 else:
                     same = [k for k, l in enumerate(lumps, 1) if (l.get('name') or '').lower() == one.strip().lower()]
                     if len(same) > 1:
