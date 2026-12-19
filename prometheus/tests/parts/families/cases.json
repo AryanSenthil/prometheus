@@ -1,0 +1,1259 @@
+[
+ {
+  "name": "front-shell",
+  "step": "front-shell.step",
+  "family": "clamshell front shell",
+  "expect": "pull +Z; caught: 4 snap-hook lumps (lifters inward), the 2 button holes (+Y slider, one or two lumps) and the USB slot (-X slider); the lens window, grille, bosses and tongue pull straight",
+  "parts": [
+   {
+    "solid": 0,
+    "name": "part",
+    "pull": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   }
+  ],
+  "undercuts": [
+   {
+    "kind": "snap hook",
+    "at": [
+     45.0,
+     5.2,
+     9.9
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "lifter",
+     "dir": [
+      0,
+      1,
+      0
+     ]
+    },
+    "why": "the barb overhangs inward 1.2 mm above the rim; the air under it reaches the floor"
+   },
+   {
+    "kind": "snap hook",
+    "at": [
+     45.0,
+     68.8,
+     9.9
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "lifter",
+     "dir": [
+      0,
+      -1,
+      0
+     ]
+    },
+    "why": "the barb overhangs inward 1.2 mm above the rim; the air under it reaches the floor"
+   },
+   {
+    "kind": "snap hook",
+    "at": [
+     115.0,
+     5.2,
+     9.9
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "lifter",
+     "dir": [
+      0,
+      1,
+      0
+     ]
+    },
+    "why": "the barb overhangs inward 1.2 mm above the rim; the air under it reaches the floor"
+   },
+   {
+    "kind": "snap hook",
+    "at": [
+     115.0,
+     68.8,
+     9.9
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "lifter",
+     "dir": [
+      0,
+      -1,
+      0
+     ]
+    },
+    "why": "the barb overhangs inward 1.2 mm above the rim; the air under it reaches the floor"
+   },
+   {
+    "kind": "button holes (2)",
+    "at": [
+     76.0,
+     73.1,
+     9.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      1,
+      0
+     ]
+    },
+    "why": "two round holes through the +Y wall, one slider frees both (they may show as two lumps)"
+   },
+   {
+    "kind": "USB-C slot",
+    "at": [
+     0.9,
+     37.0,
+     8.6
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      -1,
+      0,
+      0
+     ]
+    },
+    "why": "a slot through the -X wall"
+   }
+  ],
+  "expected_lumps": {
+   "low": 7,
+   "high": 8
+  },
+  "faces": 288,
+  "mm3": 30345.7,
+  "bytes": 1048578,
+  "triangles": 41028,
+  "made_seconds": 6.7
+ },
+ {
+  "name": "connector-insert",
+  "step": "connector-insert.step",
+  "family": "connector insert",
+  "expect": "pull +Z; caught: 50 lance-window lumps, 25 along each long wall; a comb slider -Y frees the row at y = 3.5 and a comb slider +Y the row at y = 10.5; seats, bores, ears and standoffs pull straight",
+  "parts": [
+   {
+    "solid": 0,
+    "name": "part",
+    "pull": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   }
+  ],
+  "undercuts": [
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     4.5,
+     1.325,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      -1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     7.04,
+     1.325,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      -1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     9.58,
+     1.325,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      -1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     12.12,
+     1.325,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      -1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     14.66,
+     1.325,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      -1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     17.2,
+     1.325,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      -1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     19.74,
+     1.325,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      -1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     22.28,
+     1.325,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      -1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     24.82,
+     1.325,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      -1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     27.36,
+     1.325,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      -1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     29.9,
+     1.325,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      -1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     32.44,
+     1.325,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      -1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     34.98,
+     1.325,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      -1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     37.52,
+     1.325,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      -1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     40.06,
+     1.325,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      -1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     42.6,
+     1.325,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      -1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     45.14,
+     1.325,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      -1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     47.68,
+     1.325,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      -1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     50.22,
+     1.325,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      -1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     52.76,
+     1.325,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      -1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     55.3,
+     1.325,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      -1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     57.84,
+     1.325,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      -1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     60.38,
+     1.325,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      -1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     62.92,
+     1.325,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      -1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     65.46,
+     1.325,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      -1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     4.5,
+     12.675,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     7.04,
+     12.675,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     9.58,
+     12.675,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     12.12,
+     12.675,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     14.66,
+     12.675,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     17.2,
+     12.675,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     19.74,
+     12.675,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     22.28,
+     12.675,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     24.82,
+     12.675,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     27.36,
+     12.675,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     29.9,
+     12.675,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     32.44,
+     12.675,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     34.98,
+     12.675,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     37.52,
+     12.675,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     40.06,
+     12.675,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     42.6,
+     12.675,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     45.14,
+     12.675,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     47.68,
+     12.675,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     50.22,
+     12.675,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     52.76,
+     12.675,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     55.3,
+     12.675,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     57.84,
+     12.675,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     60.38,
+     12.675,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     62.92,
+     12.675,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   },
+   {
+    "kind": "lance window (retention ledge)",
+    "at": [
+     65.46,
+     12.675,
+     5.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      1,
+      0
+     ]
+    },
+    "mm3_about": 6.4
+   }
+  ],
+  "expected_lumps": {
+   "low": 50,
+   "high": 50
+  },
+  "faces": 486,
+  "mm3": 10777.8,
+  "bytes": 1618651,
+  "triangles": 75948,
+  "made_seconds": 6.7
+ },
+ {
+  "name": "flip-cap",
+  "step": "flip-cap.step",
+  "family": "threaded cap with living-hinge lid",
+  "expect": "pull along Z (+Z); caught: 3 thread annuli inside the body and 1 bead annulus inside the lid, none of them freed by a straight slider or lifter; spout, plug, ribs, hinge and tab pull straight",
+  "parts": [
+   {
+    "solid": 0,
+    "name": "part",
+    "pull": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   }
+  ],
+  "undercuts": [
+   {
+    "kind": "thread (closed ring model)",
+    "at": [
+     0.0,
+     12.75,
+     4.5
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "collapsible or unscrewing core, or strip-off",
+     "dir": null
+    },
+    "why": "annulus between two thread rings (or the top ring and the deck), all round the bore"
+   },
+   {
+    "kind": "thread (closed ring model)",
+    "at": [
+     0.0,
+     12.75,
+     7.5
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "collapsible or unscrewing core, or strip-off",
+     "dir": null
+    },
+    "why": "annulus between two thread rings (or the top ring and the deck), all round the bore"
+   },
+   {
+    "kind": "thread (closed ring model)",
+    "at": [
+     0.0,
+     12.75,
+     12.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "collapsible or unscrewing core, or strip-off",
+     "dir": null
+    },
+    "why": "annulus between two thread rings (or the top ring and the deck), all round the bore"
+   },
+   {
+    "kind": "lid snap bead",
+    "at": [
+     45.25,
+     0.0,
+     17.3
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "strip-off (bump-off) from the core",
+     "dir": null
+    },
+    "why": "0.5 mm bead inside the lid skirt; the annulus under it has the lid plate below"
+   }
+  ],
+  "expected_lumps": {
+   "low": 4,
+   "high": 4
+  },
+  "faces": 185,
+  "mm3": 5501.6,
+  "bytes": 564599,
+  "triangles": 5680,
+  "made_seconds": 4.9
+ },
+ {
+  "name": "pump-housing",
+  "step": "pump-housing.step",
+  "family": "gear-pump housing",
+  "expect": "pull +Z; caught: inlet port (-Y slider) and, as one region, the outlet port (+Y slider) with the relief bore (+X slider) that breaks 1 mm into it; gear chamber, shaft bores, bolt, dowel and flange holes pull straight",
+  "parts": [
+   {
+    "solid": 0,
+    "name": "part",
+    "pull": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   }
+  ],
+  "undercuts": [
+   {
+    "kind": "inlet port",
+    "at": [
+     45.0,
+     -4.0,
+     29.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      -1,
+      0
+     ]
+    },
+    "why": "12 mm bore with a 17 mm counterbore through the -Y boss into the chamber"
+   },
+   {
+    "kind": "outlet port",
+    "at": [
+     45.0,
+     74.0,
+     29.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      0,
+      1,
+      0
+     ]
+    },
+    "why": "the same on the +Y face; the relief bore breaks 1 mm into it"
+   },
+   {
+    "kind": "relief-valve bore",
+    "at": [
+     62.5,
+     58.0,
+     20.0
+    ],
+    "caught_on": "+Z",
+    "way_out": {
+     "tool": "slider",
+     "dir": [
+      1,
+      0,
+      0
+     ]
+    },
+    "why": "8 mm blind bore 55 mm deep from the +X face, breaking 1 mm into the outlet bore"
+   }
+  ],
+  "expected_lumps": {
+   "low": 2,
+   "high": 3
+  },
+  "faces": 61,
+  "mm3": 213751.5,
+  "bytes": 376785,
+  "triangles": 6944,
+  "made_seconds": 1.2
+ },
+ {
+  "name": "tray",
+  "step": "tray.step",
+  "family": "thin-wall tray with draft",
+  "expect": "pull +Z; nothing caught: every wall, rib and the rim lean 1 degree toward +Z",
+  "parts": [
+   {
+    "solid": 0,
+    "name": "part",
+    "pull": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   }
+  ],
+  "undercuts": [],
+  "expected_lumps": {
+   "low": 0,
+   "high": 0
+  },
+  "faces": 74,
+  "mm3": 82956.1,
+  "bytes": 284159,
+  "triangles": 2868,
+  "made_seconds": 0.9
+ }
+]

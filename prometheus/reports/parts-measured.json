@@ -1,0 +1,2743 @@
+{
+ "quick": {
+  "front-shell": {
+   "source": "incoming/sol/quickmold.py",
+   "cold_seconds": 3.15,
+   "seconds": {
+    "read": 2.741,
+    "rank": 0.092,
+    "lumps": 0.314,
+    "total": 3.146
+   },
+   "triangles": 19120,
+   "pull": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "pull_is_engineers": true,
+   "pulls": [
+    {
+     "dir": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "caught_mm3": 637.4021170646197,
+     "lumps": 7,
+     "note": "Coarse estimate of steel blocked along this pull."
+    },
+    {
+     "dir": [
+      -0.0,
+      1.0,
+      0.0
+     ],
+     "caught_mm3": 30322.18718391146,
+     "lumps": 9,
+     "note": "Coarse estimate of steel blocked along this pull."
+    },
+    {
+     "dir": [
+      1.0,
+      0.0,
+      -0.0
+     ],
+     "caught_mm3": 49255.62478219109,
+     "lumps": 9,
+     "note": "Coarse estimate of steel blocked along this pull."
+    }
+   ],
+   "engineer_rank": 1,
+   "lumps": 7,
+   "lump_list": [
+    {
+     "name": "lump-1",
+     "at": [
+      45.14,
+      68.51,
+      9.71
+     ],
+     "mm3": 175.8,
+     "feature": "snap ledge, 8.3 mm wide, at the +Y wall",
+     "action": "lifter",
+     "dir": [
+      0.0,
+      -1.0,
+      -0.0
+     ]
+    },
+    {
+     "name": "lump-2",
+     "at": [
+      115.35,
+      68.51,
+      9.71
+     ],
+     "mm3": 162.28,
+     "feature": "snap ledge, 7.7 mm wide, at the +Y wall",
+     "action": "lifter",
+     "dir": [
+      0.0,
+      -1.0,
+      -0.0
+     ]
+    },
+    {
+     "name": "lump-3",
+     "at": [
+      45.14,
+      5.32,
+      9.71
+     ],
+     "mm3": 87.9,
+     "feature": "snap ledge, 8.3 mm wide, at the -Y wall",
+     "action": "lifter",
+     "dir": [
+      -0.0,
+      1.0,
+      0.0
+     ]
+    },
+    {
+     "name": "lump-4",
+     "at": [
+      115.35,
+      5.32,
+      9.71
+     ],
+     "mm3": 81.14,
+     "feature": "snap ledge, 7.7 mm wide, at the -Y wall",
+     "action": "lifter",
+     "dir": [
+      -0.0,
+      1.0,
+      0.0
+     ]
+    },
+    {
+     "name": "lump-5",
+     "at": [
+      1.1,
+      37.24,
+      8.43
+     ],
+     "mm3": 57.73,
+     "feature": "side hole, 3.2 mm across, in the -X wall; joined to side hole, 3.2 mm across, in the -X wall",
+     "action": "slider",
+     "dir": [
+      -1.0,
+      -0.0,
+      -0.0
+     ]
+    },
+    {
+     "name": "lump-6",
+     "at": [
+      82.16,
+      72.98,
+      9.07
+     ],
+     "mm3": 36.67,
+     "feature": "side hole, 5 mm across, in the +Y wall",
+     "action": "slider",
+     "dir": [
+      -0.0,
+      1.0,
+      -0.0
+     ]
+    },
+    {
+     "name": "lump-7",
+     "at": [
+      70.03,
+      72.98,
+      9.07
+     ],
+     "mm3": 35.89,
+     "feature": "side hole, 5 mm across, in the +Y wall",
+     "action": "slider",
+     "dir": [
+      -0.0,
+      1.0,
+      -0.0
+     ]
+    }
+   ]
+  },
+  "connector-insert": {
+   "source": "incoming/sol/quickmold.py",
+   "cold_seconds": 4.62,
+   "seconds": {
+    "read": 3.639,
+    "rank": 0.162,
+    "lumps": 0.815,
+    "total": 4.616
+   },
+   "triangles": 28340,
+   "pull": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "pull_is_engineers": true,
+   "pulls": [
+    {
+     "dir": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "caught_mm3": 315.85666636322253,
+     "lumps": 51,
+     "note": "Coarse estimate of steel blocked along this pull."
+    },
+    {
+     "dir": [
+      -0.0,
+      1.0,
+      0.0
+     ],
+     "caught_mm3": 843.3963399603906,
+     "lumps": 32,
+     "note": "Coarse estimate of steel blocked along this pull."
+    },
+    {
+     "dir": [
+      1.0,
+      0.0,
+      -0.0
+     ],
+     "caught_mm3": 1329.9711514760006,
+     "lumps": 27,
+     "note": "Coarse estimate of steel blocked along this pull."
+    }
+   ],
+   "engineer_rank": 1,
+   "lumps": 51,
+   "lump_list": [
+    {
+     "name": "lump-1",
+     "at": [
+      53.34,
+      1.55,
+      4.83
+     ],
+     "mm3": 7.82,
+     "feature": "side window, 3.3 by 2 mm, in the +X wall",
+     "action": "lifter",
+     "dir": [
+      0.0,
+      -1.0,
+      -0.0
+     ]
+    },
+    {
+     "name": "lump-2",
+     "at": [
+      24.23,
+      1.55,
+      4.83
+     ],
+     "mm3": 7.82,
+     "feature": "side window, 3.3 by 2 mm, in the -X wall",
+     "action": "slider",
+     "dir": [
+      0.0,
+      -1.0,
+      -0.0
+     ]
+    },
+    {
+     "name": "lump-3",
+     "at": [
+      9.01,
+      1.55,
+      4.83
+     ],
+     "mm3": 7.82,
+     "feature": "side window, 3.3 by 2 mm, in the -X wall",
+     "action": "slider",
+     "dir": [
+      0.0,
+      -1.0,
+      -0.0
+     ]
+    },
+    {
+     "name": "lump-4",
+     "at": [
+      65.91,
+      0.89,
+      4.83
+     ],
+     "mm3": 6.95,
+     "feature": "side window, 2.6 by 2 mm, in the +X wall",
+     "action": "none",
+     "dir": [
+      1.0,
+      0.0,
+      -0.0
+     ]
+    },
+    {
+     "name": "lump-5",
+     "at": [
+      63.26,
+      0.89,
+      4.83
+     ],
+     "mm3": 6.95,
+     "feature": "side window, 2.6 by 2 mm, in the +X wall",
+     "action": "none",
+     "dir": [
+      1.0,
+      0.0,
+      -0.0
+     ]
+    },
+    {
+     "name": "lump-6",
+     "at": [
+      60.61,
+      0.89,
+      4.83
+     ],
+     "mm3": 6.95,
+     "feature": "side window, 2.6 by 2 mm, in the +X wall",
+     "action": "none",
+     "dir": [
+      1.0,
+      0.0,
+      -0.0
+     ]
+    },
+    {
+     "name": "lump-7",
+     "at": [
+      57.97,
+      0.89,
+      4.83
+     ],
+     "mm3": 6.95,
+     "feature": "side window, 2.6 by 2 mm, in the +X wall",
+     "action": "none",
+     "dir": [
+      1.0,
+      0.0,
+      -0.0
+     ]
+    },
+    {
+     "name": "lump-8",
+     "at": [
+      50.69,
+      0.89,
+      4.83
+     ],
+     "mm3": 6.95,
+     "feature": "side window, 2.6 by 2 mm, in the +X wall",
+     "action": "none",
+     "dir": [
+      1.0,
+      0.0,
+      -0.0
+     ]
+    },
+    {
+     "name": "lump-9",
+     "at": [
+      48.04,
+      0.89,
+      4.83
+     ],
+     "mm3": 6.95,
+     "feature": "side window, 2.6 by 2 mm, in the +X wall",
+     "action": "none",
+     "dir": [
+      1.0,
+      0.0,
+      -0.0
+     ]
+    },
+    {
+     "name": "lump-10",
+     "at": [
+      45.4,
+      0.89,
+      4.83
+     ],
+     "mm3": 6.95,
+     "feature": "side window, 2.6 by 2 mm, in the +X wall",
+     "action": "none",
+     "dir": [
+      1.0,
+      0.0,
+      -0.0
+     ]
+    },
+    {
+     "name": "lump-11",
+     "at": [
+      42.75,
+      0.89,
+      4.83
+     ],
+     "mm3": 6.95,
+     "feature": "side window, 2.6 by 2 mm, in the +X wall",
+     "action": "none",
+     "dir": [
+      1.0,
+      0.0,
+      -0.0
+     ]
+    },
+    {
+     "name": "lump-12",
+     "at": [
+      35.47,
+      0.89,
+      4.83
+     ],
+     "mm3": 6.95,
+     "feature": "side window, 2.6 by 2 mm, in the +X wall",
+     "action": "none",
+     "dir": [
+      1.0,
+      0.0,
+      -0.0
+     ]
+    },
+    {
+     "name": "lump-13",
+     "at": [
+      32.83,
+      0.89,
+      4.83
+     ],
+     "mm3": 6.95,
+     "feature": "side window, 2.6 by 2 mm, in the -X wall",
+     "action": "none",
+     "dir": [
+      -1.0,
+      -0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "lump-14",
+     "at": [
+      30.18,
+      0.89,
+      4.83
+     ],
+     "mm3": 6.95,
+     "feature": "side window, 2.6 by 2 mm, in the -X wall",
+     "action": "none",
+     "dir": [
+      -1.0,
+      -0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "lump-15",
+     "at": [
+      27.54,
+      0.89,
+      4.83
+     ],
+     "mm3": 6.95,
+     "feature": "side window, 2.6 by 2 mm, in the -X wall",
+     "action": "none",
+     "dir": [
+      -1.0,
+      -0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "lump-16",
+     "at": [
+      20.26,
+      0.89,
+      4.83
+     ],
+     "mm3": 6.95,
+     "feature": "side window, 2.6 by 2 mm, in the -X wall",
+     "action": "none",
+     "dir": [
+      -1.0,
+      -0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "lump-17",
+     "at": [
+      17.61,
+      0.89,
+      4.83
+     ],
+     "mm3": 6.95,
+     "feature": "side window, 2.6 by 2 mm, in the -X wall",
+     "action": "none",
+     "dir": [
+      -1.0,
+      -0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "lump-18",
+     "at": [
+      14.97,
+      0.89,
+      4.83
+     ],
+     "mm3": 6.95,
+     "feature": "side window, 2.6 by 2 mm, in the -X wall",
+     "action": "none",
+     "dir": [
+      -1.0,
+      -0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "lump-19",
+     "at": [
+      12.32,
+      0.89,
+      4.83
+     ],
+     "mm3": 6.95,
+     "feature": "side window, 2.6 by 2 mm, in the -X wall",
+     "action": "none",
+     "dir": [
+      -1.0,
+      -0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "lump-20",
+     "at": [
+      5.04,
+      0.89,
+      4.83
+     ],
+     "mm3": 6.95,
+     "feature": "side window, 2.6 by 2 mm, in the -X wall",
+     "action": "none",
+     "dir": [
+      -1.0,
+      -0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "lump-21",
+     "at": [
+      65.91,
+      12.13,
+      4.83
+     ],
+     "mm3": 6.95,
+     "feature": "side window, 2.6 by 2 mm, in the +X wall",
+     "action": "none",
+     "dir": [
+      1.0,
+      0.0,
+      -0.0
+     ]
+    },
+    {
+     "name": "lump-22",
+     "at": [
+      63.26,
+      12.13,
+      4.83
+     ],
+     "mm3": 6.95,
+     "feature": "side window, 2.6 by 2 mm, in the +X wall",
+     "action": "none",
+     "dir": [
+      1.0,
+      0.0,
+      -0.0
+     ]
+    },
+    {
+     "name": "lump-23",
+     "at": [
+      60.61,
+      12.13,
+      4.83
+     ],
+     "mm3": 6.95,
+     "feature": "side window, 2.6 by 2 mm, in the +X wall",
+     "action": "none",
+     "dir": [
+      1.0,
+      0.0,
+      -0.0
+     ]
+    },
+    {
+     "name": "lump-24",
+     "at": [
+      57.97,
+      12.13,
+      4.83
+     ],
+     "mm3": 6.95,
+     "feature": "side window, 2.6 by 2 mm, in the +X wall",
+     "action": "none",
+     "dir": [
+      1.0,
+      0.0,
+      -0.0
+     ]
+    },
+    {
+     "name": "lump-25",
+     "at": [
+      53.34,
+      12.13,
+      4.83
+     ],
+     "mm3": 6.95,
+     "feature": "side window, 2.6 by 2 mm, in the +X wall",
+     "action": "none",
+     "dir": [
+      1.0,
+      0.0,
+      -0.0
+     ]
+    },
+    {
+     "name": "lump-26",
+     "at": [
+      50.69,
+      12.13,
+      4.83
+     ],
+     "mm3": 6.95,
+     "feature": "side window, 2.6 by 2 mm, in the +X wall",
+     "action": "none",
+     "dir": [
+      1.0,
+      0.0,
+      -0.0
+     ]
+    },
+    {
+     "name": "lump-27",
+     "at": [
+      48.04,
+      12.13,
+      4.83
+     ],
+     "mm3": 6.95,
+     "feature": "side window, 2.6 by 2 mm, in the +X wall",
+     "action": "none",
+     "dir": [
+      1.0,
+      0.0,
+      -0.0
+     ]
+    },
+    {
+     "name": "lump-28",
+     "at": [
+      45.4,
+      12.13,
+      4.83
+     ],
+     "mm3": 6.95,
+     "feature": "side window, 2.6 by 2 mm, in the +X wall",
+     "action": "none",
+     "dir": [
+      1.0,
+      0.0,
+      -0.0
+     ]
+    },
+    {
+     "name": "lump-29",
+     "at": [
+      42.75,
+      12.13,
+      4.83
+     ],
+     "mm3": 6.95,
+     "feature": "side window, 2.6 by 2 mm, in the +X wall",
+     "action": "none",
+     "dir": [
+      1.0,
+      0.0,
+      -0.0
+     ]
+    },
+    {
+     "name": "lump-30",
+     "at": [
+      35.47,
+      12.13,
+      4.83
+     ],
+     "mm3": 6.95,
+     "feature": "side window, 2.6 by 2 mm, in the +X wall",
+     "action": "none",
+     "dir": [
+      1.0,
+      0.0,
+      -0.0
+     ]
+    },
+    {
+     "name": "lump-31",
+     "at": [
+      32.83,
+      12.13,
+      4.83
+     ],
+     "mm3": 6.95,
+     "feature": "side window, 2.6 by 2 mm, in the -X wall",
+     "action": "none",
+     "dir": [
+      -1.0,
+      -0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "lump-32",
+     "at": [
+      30.18,
+      12.13,
+      4.83
+     ],
+     "mm3": 6.95,
+     "feature": "side window, 2.6 by 2 mm, in the -X wall",
+     "action": "none",
+     "dir": [
+      -1.0,
+      -0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "lump-33",
+     "at": [
+      27.54,
+      12.13,
+      4.83
+     ],
+     "mm3": 6.95,
+     "feature": "side window, 2.6 by 2 mm, in the -X wall",
+     "action": "none",
+     "dir": [
+      -1.0,
+      -0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "lump-34",
+     "at": [
+      24.89,
+      12.13,
+      4.83
+     ],
+     "mm3": 6.95,
+     "feature": "side window, 2.6 by 2 mm, in the -X wall",
+     "action": "none",
+     "dir": [
+      -1.0,
+      -0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "lump-35",
+     "at": [
+      20.26,
+      12.13,
+      4.83
+     ],
+     "mm3": 6.95,
+     "feature": "side window, 2.6 by 2 mm, in the -X wall",
+     "action": "none",
+     "dir": [
+      -1.0,
+      -0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "lump-36",
+     "at": [
+      17.61,
+      12.13,
+      4.83
+     ],
+     "mm3": 6.95,
+     "feature": "side window, 2.6 by 2 mm, in the -X wall",
+     "action": "none",
+     "dir": [
+      -1.0,
+      -0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "lump-37",
+     "at": [
+      14.97,
+      12.13,
+      4.83
+     ],
+     "mm3": 6.95,
+     "feature": "side window, 2.6 by 2 mm, in the -X wall",
+     "action": "none",
+     "dir": [
+      -1.0,
+      -0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "lump-38",
+     "at": [
+      12.32,
+      12.13,
+      4.83
+     ],
+     "mm3": 6.95,
+     "feature": "side window, 2.6 by 2 mm, in the -X wall",
+     "action": "none",
+     "dir": [
+      -1.0,
+      -0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "lump-39",
+     "at": [
+      9.67,
+      12.13,
+      4.83
+     ],
+     "mm3": 6.95,
+     "feature": "side window, 2.6 by 2 mm, in the -X wall",
+     "action": "none",
+     "dir": [
+      -1.0,
+      -0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "lump-40",
+     "at": [
+      5.04,
+      12.13,
+      4.83
+     ],
+     "mm3": 6.95,
+     "feature": "side window, 2.6 by 2 mm, in the -X wall",
+     "action": "none",
+     "dir": [
+      -1.0,
+      -0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "lump-41",
+     "at": [
+      55.32,
+      0.89,
+      4.83
+     ],
+     "mm3": 3.47,
+     "feature": "side window, 2.6 by 2 mm, in the +X wall",
+     "action": "none",
+     "dir": [
+      1.0,
+      0.0,
+      -0.0
+     ]
+    },
+    {
+     "name": "lump-42",
+     "at": [
+      40.11,
+      0.89,
+      4.83
+     ],
+     "mm3": 3.47,
+     "feature": "side window, 2.6 by 2 mm, in the +X wall",
+     "action": "none",
+     "dir": [
+      1.0,
+      0.0,
+      -0.0
+     ]
+    },
+    {
+     "name": "lump-43",
+     "at": [
+      37.46,
+      0.89,
+      4.83
+     ],
+     "mm3": 3.47,
+     "feature": "side window, 2.6 by 2 mm, in the +X wall",
+     "action": "none",
+     "dir": [
+      1.0,
+      0.0,
+      -0.0
+     ]
+    },
+    {
+     "name": "lump-44",
+     "at": [
+      22.24,
+      0.89,
+      4.83
+     ],
+     "mm3": 3.47,
+     "feature": "side window, 2.6 by 2 mm, in the -X wall",
+     "action": "none",
+     "dir": [
+      -1.0,
+      -0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "lump-45",
+     "at": [
+      7.03,
+      0.89,
+      4.83
+     ],
+     "mm3": 3.47,
+     "feature": "side window, 2.6 by 2 mm, in the -X wall",
+     "action": "none",
+     "dir": [
+      -1.0,
+      -0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "lump-46",
+     "at": [
+      55.32,
+      12.13,
+      4.83
+     ],
+     "mm3": 3.47,
+     "feature": "side window, 2.6 by 2 mm, in the +X wall",
+     "action": "none",
+     "dir": [
+      1.0,
+      0.0,
+      -0.0
+     ]
+    },
+    {
+     "name": "lump-47",
+     "at": [
+      40.11,
+      12.13,
+      4.83
+     ],
+     "mm3": 3.47,
+     "feature": "side window, 2.6 by 2 mm, in the +X wall",
+     "action": "none",
+     "dir": [
+      1.0,
+      0.0,
+      -0.0
+     ]
+    },
+    {
+     "name": "lump-48",
+     "at": [
+      37.46,
+      12.13,
+      4.83
+     ],
+     "mm3": 3.47,
+     "feature": "side window, 2.6 by 2 mm, in the +X wall",
+     "action": "none",
+     "dir": [
+      1.0,
+      0.0,
+      -0.0
+     ]
+    },
+    {
+     "name": "lump-49",
+     "at": [
+      22.24,
+      12.13,
+      4.83
+     ],
+     "mm3": 3.47,
+     "feature": "side window, 2.6 by 2 mm, in the -X wall",
+     "action": "none",
+     "dir": [
+      -1.0,
+      -0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "lump-50",
+     "at": [
+      7.03,
+      12.13,
+      4.83
+     ],
+     "mm3": 3.47,
+     "feature": "side window, 2.6 by 2 mm, in the -X wall",
+     "action": "none",
+     "dir": [
+      -1.0,
+      -0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "lump-51",
+     "at": [
+      9.01,
+      2.87,
+      6.81
+     ],
+     "mm3": 0.58,
+     "feature": "curved undercut",
+     "action": "lifter",
+     "dir": [
+      0.662,
+      0.74,
+      -0.121
+     ]
+    }
+   ]
+  },
+  "flip-cap": {
+   "source": "incoming/sol/quickmold.py",
+   "cold_seconds": 2.93,
+   "seconds": {
+    "read": 2.445,
+    "rank": 0.023,
+    "lumps": 0.464,
+    "total": 2.932
+   },
+   "triangles": 2908,
+   "pull": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "pull_is_engineers": true,
+   "pulls": [
+    {
+     "dir": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "caught_mm3": 777.9778696454259,
+     "lumps": 49,
+     "note": "Coarse estimate of steel blocked along this pull."
+    },
+    {
+     "dir": [
+      -0.643,
+      0.766,
+      -0.0
+     ],
+     "caught_mm3": 10196.432204183633,
+     "lumps": 3,
+     "note": "Coarse estimate of steel blocked along this pull."
+    },
+    {
+     "dir": [
+      1.0,
+      0.0,
+      -0.0
+     ],
+     "caught_mm3": 10871.373342994844,
+     "lumps": 4,
+     "note": "Coarse estimate of steel blocked along this pull."
+    }
+   ],
+   "engineer_rank": 1,
+   "lumps": 49,
+   "lump_list": [
+    {
+     "name": "lump-1",
+     "at": [
+      0.14,
+      12.74,
+      11.73
+     ],
+     "mm3": 360.14,
+     "feature": "curved undercut",
+     "action": "none",
+     "dir": [
+      0.146,
+      0.183,
+      0.972
+     ]
+    },
+    {
+     "name": "lump-2",
+     "at": [
+      12.27,
+      -0.4,
+      4.65
+     ],
+     "mm3": 159.67,
+     "feature": "curved undercut",
+     "action": "none",
+     "dir": [
+      0.235,
+      0.0,
+      -0.972
+     ]
+    },
+    {
+     "name": "lump-3",
+     "at": [
+      0.14,
+      12.74,
+      7.18
+     ],
+     "mm3": 153.61,
+     "feature": "curved undercut",
+     "action": "none",
+     "dir": [
+      -0.643,
+      0.766,
+      -0.0
+     ]
+    },
+    {
+     "name": "lump-4",
+     "at": [
+      31.98,
+      -13.03,
+      17.29
+     ],
+     "mm3": 8.39,
+     "feature": "side slot, 6.6 by 2.5 mm, in the -Y wall",
+     "action": "lifter",
+     "dir": [
+      0.0,
+      1.0,
+      -0.0
+     ]
+    },
+    {
+     "name": "lump-5",
+     "at": [
+      45.12,
+      -0.4,
+      17.29
+     ],
+     "mm3": 7.74,
+     "feature": "side window, 6.1 by 2.5 mm, in the +X wall",
+     "action": "lifter",
+     "dir": [
+      -1.0,
+      -0.0,
+      0.0
+     ]
+    },
+    {
+     "name": "lump-6",
+     "at": [
+      18.84,
+      0.11,
+      17.29
+     ],
+     "mm3": 7.1,
+     "feature": "side window, 5.6 by 2.5 mm, in the +X wall",
+     "action": "lifter",
+     "dir": [
+      1.0,
+      0.0,
+      -0.0
+     ]
+    },
+    {
+     "name": "lump-7",
+     "at": [
+      31.98,
+      13.25,
+      17.29
+     ],
+     "mm3": 5.81,
+     "feature": "side window, 4.5 by 2.5 mm, in the +Y wall",
+     "action": "lifter",
+     "dir": [
+      -0.0,
+      -1.0,
+      0.0
+     ]
+    },
+    {
+     "name": "lump-8",
+     "at": [
+      38.04,
+      11.73,
+      17.29
+     ],
+     "mm3": 5.16,
+     "feature": "side window, 3 by 2.5 mm, in the +Y wall",
+     "action": "none",
+     "dir": [
+      -0.0,
+      1.0,
+      0.0
+     ]
+    },
+    {
+     "name": "lump-9",
+     "at": [
+      21.87,
+      8.2,
+      17.29
+     ],
+     "mm3": 3.87,
+     "feature": "side window, 2 by 2.5 mm, in the +X wall",
+     "action": "lifter",
+     "dir": [
+      1.0,
+      0.0,
+      -0.0
+     ]
+    },
+    {
+     "name": "lump-10",
+     "at": [
+      23.39,
+      10.22,
+      17.29
+     ],
+     "mm3": 3.87,
+     "feature": "side window, 2 by 2.5 mm, in the +Y wall",
+     "action": "none",
+     "dir": [
+      -0.0,
+      1.0,
+      0.0
+     ]
+    },
+    {
+     "name": "lump-11",
+     "at": [
+      26.42,
+      12.24,
+      17.29
+     ],
+     "mm3": 3.23,
+     "feature": "side window, 2 by 2.5 mm, in the +Y wall",
+     "action": "none",
+     "dir": [
+      -0.0,
+      1.0,
+      0.0
+     ]
+    },
+    {
+     "name": "lump-12",
+     "at": [
+      38.04,
+      -12.02,
+      17.29
+     ],
+     "mm3": 3.23,
+     "feature": "side window, 2 by 2.5 mm, in the -Y wall",
+     "action": "none",
+     "dir": [
+      0.0,
+      -1.0,
+      -0.0
+     ]
+    },
+    {
+     "name": "lump-13",
+     "at": [
+      19.34,
+      -3.93,
+      17.29
+     ],
+     "mm3": 2.58,
+     "feature": "side window, 2 by 2.5 mm, in the +X wall",
+     "action": "lifter",
+     "dir": [
+      1.0,
+      0.0,
+      -0.0
+     ]
+    },
+    {
+     "name": "lump-14",
+     "at": [
+      20.35,
+      6.68,
+      17.29
+     ],
+     "mm3": 2.58,
+     "feature": "side window, 1.5 by 2.5 mm, in the +X wall",
+     "action": "lifter",
+     "dir": [
+      1.0,
+      0.0,
+      -0.0
+     ]
+    },
+    {
+     "name": "lump-15",
+     "at": [
+      20.86,
+      -7.47,
+      17.29
+     ],
+     "mm3": 2.58,
+     "feature": "side window, 1.5 by 2.5 mm, in the +X wall",
+     "action": "lifter",
+     "dir": [
+      1.0,
+      0.0,
+      -0.0
+     ]
+    },
+    {
+     "name": "lump-16",
+     "at": [
+      24.4,
+      -11.01,
+      17.29
+     ],
+     "mm3": 2.58,
+     "feature": "side window, 1.5 by 2.5 mm, in the -Y wall",
+     "action": "none",
+     "dir": [
+      0.0,
+      -1.0,
+      -0.0
+     ]
+    },
+    {
+     "name": "lump-17",
+     "at": [
+      28.44,
+      12.74,
+      17.29
+     ],
+     "mm3": 2.58,
+     "feature": "side window, 2 by 2.5 mm, in the +Y wall",
+     "action": "none",
+     "dir": [
+      -0.0,
+      1.0,
+      0.0
+     ]
+    },
+    {
+     "name": "lump-18",
+     "at": [
+      35.01,
+      12.74,
+      17.29
+     ],
+     "mm3": 2.58,
+     "feature": "side window, 2 by 2.5 mm, in the +Y wall",
+     "action": "none",
+     "dir": [
+      -0.0,
+      1.0,
+      0.0
+     ]
+    },
+    {
+     "name": "lump-19",
+     "at": [
+      40.06,
+      10.22,
+      17.29
+     ],
+     "mm3": 2.58,
+     "feature": "side window, 1.5 by 2.5 mm, in the +Y wall",
+     "action": "none",
+     "dir": [
+      -0.0,
+      1.0,
+      0.0
+     ]
+    },
+    {
+     "name": "lump-20",
+     "at": [
+      42.08,
+      8.2,
+      17.29
+     ],
+     "mm3": 2.58,
+     "feature": "side window, 1.5 by 2.5 mm, in the +X wall",
+     "action": "none",
+     "dir": [
+      1.0,
+      0.0,
+      -0.0
+     ]
+    },
+    {
+     "name": "lump-21",
+     "at": [
+      42.59,
+      -7.47,
+      17.29
+     ],
+     "mm3": 2.58,
+     "feature": "side window, 1.5 by 2.5 mm, in the +X wall",
+     "action": "none",
+     "dir": [
+      1.0,
+      0.0,
+      -0.0
+     ]
+    },
+    {
+     "name": "lump-22",
+     "at": [
+      44.61,
+      3.65,
+      17.29
+     ],
+     "mm3": 2.58,
+     "feature": "side window, 2 by 2.5 mm, in the +X wall",
+     "action": "none",
+     "dir": [
+      1.0,
+      0.0,
+      -0.0
+     ]
+    },
+    {
+     "name": "lump-23",
+     "at": [
+      19.34,
+      3.65,
+      17.29
+     ],
+     "mm3": 1.94,
+     "feature": "side window, 1.5 by 2.5 mm, in the +X wall",
+     "action": "lifter",
+     "dir": [
+      1.0,
+      0.0,
+      -0.0
+     ]
+    },
+    {
+     "name": "lump-24",
+     "at": [
+      19.85,
+      5.16,
+      17.29
+     ],
+     "mm3": 1.94,
+     "feature": "side window, 1.5 by 2.5 mm, in the +X wall",
+     "action": "lifter",
+     "dir": [
+      1.0,
+      0.0,
+      -0.0
+     ]
+    },
+    {
+     "name": "lump-25",
+     "at": [
+      27.93,
+      -12.52,
+      17.29
+     ],
+     "mm3": 1.94,
+     "feature": "side window, 1.5 by 2.5 mm, in the -Y wall",
+     "action": "none",
+     "dir": [
+      0.0,
+      -1.0,
+      -0.0
+     ]
+    },
+    {
+     "name": "lump-26",
+     "at": [
+      36.02,
+      -12.52,
+      17.29
+     ],
+     "mm3": 1.94,
+     "feature": "side window, 1.5 by 2.5 mm, in the -Y wall",
+     "action": "none",
+     "dir": [
+      0.0,
+      -1.0,
+      -0.0
+     ]
+    },
+    {
+     "name": "lump-27",
+     "at": [
+      44.61,
+      -3.93,
+      17.29
+     ],
+     "mm3": 1.94,
+     "feature": "side window, 1.5 by 2.5 mm, in the +X wall",
+     "action": "none",
+     "dir": [
+      1.0,
+      0.0,
+      -0.0
+     ]
+    },
+    {
+     "name": "lump-28",
+     "at": [
+      19.85,
+      -5.45,
+      17.29
+     ],
+     "mm3": 1.29,
+     "feature": "side window, 1 by 2.5 mm, in the +X wall",
+     "action": "lifter",
+     "dir": [
+      1.0,
+      0.0,
+      -0.0
+     ]
+    },
+    {
+     "name": "lump-29",
+     "at": [
+      20.35,
+      -6.46,
+      17.29
+     ],
+     "mm3": 1.29,
+     "feature": "side window, 1 by 2.5 mm, in the +X wall",
+     "action": "lifter",
+     "dir": [
+      1.0,
+      0.0,
+      -0.0
+     ]
+    },
+    {
+     "name": "lump-30",
+     "at": [
+      24.9,
+      11.23,
+      17.29
+     ],
+     "mm3": 1.29,
+     "feature": "side window, 1 by 2.5 mm, in the +Y wall",
+     "action": "none",
+     "dir": [
+      -0.0,
+      1.0,
+      0.0
+     ]
+    },
+    {
+     "name": "lump-31",
+     "at": [
+      25.41,
+      -11.51,
+      17.29
+     ],
+     "mm3": 1.29,
+     "feature": "side window, 1 by 2.5 mm, in the -Y wall",
+     "action": "none",
+     "dir": [
+      0.0,
+      -1.0,
+      -0.0
+     ]
+    },
+    {
+     "name": "lump-32",
+     "at": [
+      26.42,
+      -12.02,
+      17.29
+     ],
+     "mm3": 1.29,
+     "feature": "side window, 1 by 2.5 mm, in the -Y wall",
+     "action": "none",
+     "dir": [
+      0.0,
+      -1.0,
+      -0.0
+     ]
+    },
+    {
+     "name": "lump-33",
+     "at": [
+      39.05,
+      -11.01,
+      17.29
+     ],
+     "mm3": 1.29,
+     "feature": "side window, 1 by 2.5 mm, in the -Y wall",
+     "action": "none",
+     "dir": [
+      0.0,
+      -1.0,
+      -0.0
+     ]
+    },
+    {
+     "name": "lump-34",
+     "at": [
+      43.6,
+      -6.46,
+      17.29
+     ],
+     "mm3": 1.29,
+     "feature": "side window, 1 by 2.5 mm, in the +X wall",
+     "action": "none",
+     "dir": [
+      1.0,
+      0.0,
+      -0.0
+     ]
+    },
+    {
+     "name": "lump-35",
+     "at": [
+      43.6,
+      6.17,
+      17.29
+     ],
+     "mm3": 1.29,
+     "feature": "side window, 1 by 2.5 mm, in the +X wall",
+     "action": "none",
+     "dir": [
+      1.0,
+      0.0,
+      -0.0
+     ]
+    },
+    {
+     "name": "lump-36",
+     "at": [
+      44.11,
+      -5.45,
+      17.29
+     ],
+     "mm3": 1.29,
+     "feature": "side window, 1 by 2.5 mm, in the +X wall",
+     "action": "none",
+     "dir": [
+      1.0,
+      0.0,
+      -0.0
+     ]
+    },
+    {
+     "name": "lump-37",
+     "at": [
+      44.11,
+      5.16,
+      17.29
+     ],
+     "mm3": 1.29,
+     "feature": "side window, 1 by 2.5 mm, in the +X wall",
+     "action": "none",
+     "dir": [
+      1.0,
+      0.0,
+      -0.0
+     ]
+    },
+    {
+     "name": "lump-38",
+     "at": [
+      21.87,
+      -8.48,
+      17.29
+     ],
+     "mm3": 0.65,
+     "feature": "curved undercut",
+     "action": "lifter",
+     "dir": [
+      0.766,
+      0.643,
+      0.0
+     ]
+    },
+    {
+     "name": "lump-39",
+     "at": [
+      22.37,
+      -8.99,
+      17.29
+     ],
+     "mm3": 0.65,
+     "feature": "curved undercut",
+     "action": "lifter",
+     "dir": [
+      0.766,
+      0.643,
+      0.0
+     ]
+    },
+    {
+     "name": "lump-40",
+     "at": [
+      22.88,
+      -9.49,
+      17.29
+     ],
+     "mm3": 0.65,
+     "feature": "curved undercut",
+     "action": "lifter",
+     "dir": [
+      0.688,
+      0.72,
+      0.087
+     ]
+    },
+    {
+     "name": "lump-41",
+     "at": [
+      23.39,
+      -10.0,
+      17.29
+     ],
+     "mm3": 0.65,
+     "feature": "curved undercut",
+     "action": "lifter",
+     "dir": [
+      0.643,
+      0.766,
+      0.0
+     ]
+    },
+    {
+     "name": "lump-42",
+     "at": [
+      40.06,
+      -10.5,
+      17.29
+     ],
+     "mm3": 0.65,
+     "feature": "curved undercut",
+     "action": "lifter",
+     "dir": [
+      -0.551,
+      0.835,
+      0.008
+     ]
+    },
+    {
+     "name": "lump-43",
+     "at": [
+      40.57,
+      -10.0,
+      17.29
+     ],
+     "mm3": 0.65,
+     "feature": "curved undercut",
+     "action": "lifter",
+     "dir": [
+      -0.691,
+      0.723,
+      0.0
+     ]
+    },
+    {
+     "name": "lump-44",
+     "at": [
+      41.07,
+      -9.49,
+      17.29
+     ],
+     "mm3": 0.65,
+     "feature": "curved undercut",
+     "action": "lifter",
+     "dir": [
+      -0.691,
+      0.723,
+      0.0
+     ]
+    },
+    {
+     "name": "lump-45",
+     "at": [
+      41.07,
+      9.71,
+      17.29
+     ],
+     "mm3": 0.65,
+     "feature": "curved undercut",
+     "action": "lifter",
+     "dir": [
+      -0.691,
+      -0.723,
+      0.0
+     ]
+    },
+    {
+     "name": "lump-46",
+     "at": [
+      41.58,
+      -8.99,
+      17.29
+     ],
+     "mm3": 0.65,
+     "feature": "curved undercut",
+     "action": "lifter",
+     "dir": [
+      -0.691,
+      0.723,
+      -0.0
+     ]
+    },
+    {
+     "name": "lump-47",
+     "at": [
+      41.58,
+      9.21,
+      17.29
+     ],
+     "mm3": 0.65,
+     "feature": "curved undercut",
+     "action": "lifter",
+     "dir": [
+      -0.691,
+      -0.723,
+      0.0
+     ]
+    },
+    {
+     "name": "lump-48",
+     "at": [
+      42.08,
+      -8.48,
+      17.29
+     ],
+     "mm3": 0.65,
+     "feature": "curved undercut",
+     "action": "lifter",
+     "dir": [
+      -0.809,
+      0.588,
+      -0.0
+     ]
+    },
+    {
+     "name": "lump-49",
+     "at": [
+      43.1,
+      7.19,
+      17.29
+     ],
+     "mm3": 0.65,
+     "feature": "curved undercut",
+     "action": "lifter",
+     "dir": [
+      -0.809,
+      -0.588,
+      -0.0
+     ]
+    }
+   ]
+  },
+  "pump-housing": {
+   "source": "incoming/sol/quickmold.py",
+   "cold_seconds": 2.75,
+   "seconds": {
+    "read": 2.381,
+    "rank": 0.037,
+    "lumps": 0.335,
+    "total": 2.753
+   },
+   "triangles": 4364,
+   "pull": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "pull_is_engineers": true,
+   "pulls": [
+    {
+     "dir": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "caught_mm3": 9926.08605029714,
+     "lumps": 2,
+     "note": "Coarse estimate of steel blocked along this pull."
+    },
+    {
+     "dir": [
+      -0.0,
+      1.0,
+      0.0
+     ],
+     "caught_mm3": 40931.56762913411,
+     "lumps": 13,
+     "note": "Coarse estimate of steel blocked along this pull."
+    },
+    {
+     "dir": [
+      1.0,
+      0.0,
+      -0.0
+     ],
+     "caught_mm3": 47040.756827512334,
+     "lumps": 13,
+     "note": "Coarse estimate of steel blocked along this pull."
+    }
+   ],
+   "engineer_rank": 1,
+   "lumps": 2,
+   "lump_list": [
+    {
+     "name": "lump-1",
+     "at": [
+      52.59,
+      60.5,
+      23.03
+     ],
+     "mm3": 6301.13,
+     "feature": "side hole, 8 mm across, in the +X wall; joined to side hole, 12 mm across, in the +Y wall",
+     "action": "none",
+     "dir": [
+      1.0,
+      -0.0,
+      -0.0
+     ]
+    },
+    {
+     "name": "lump-2",
+     "at": [
+      45.1,
+      5.73,
+      29.12
+     ],
+     "mm3": 3624.95,
+     "feature": "side hole, 12 mm across, in the -Y wall",
+     "action": "slider",
+     "dir": [
+      -0.0,
+      -1.0,
+      -0.0
+     ]
+    }
+   ]
+  },
+  "tray": {
+   "source": "incoming/sol/quickmold.py",
+   "cold_seconds": 1.75,
+   "seconds": {
+    "read": 1.692,
+    "rank": 0.012,
+    "lumps": 0.045,
+    "total": 1.749
+   },
+   "triangles": 1260,
+   "pull": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "pull_is_engineers": true,
+   "pulls": [
+    {
+     "dir": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "caught_mm3": 0,
+     "lumps": 0,
+     "note": "Coarse estimate of steel blocked along this pull."
+    },
+    {
+     "dir": [
+      0.0,
+      1.0,
+      -0.017
+     ],
+     "caught_mm3": 10477.221587192946,
+     "lumps": 3,
+     "note": "Coarse estimate of steel blocked along this pull."
+    },
+    {
+     "dir": [
+      1.0,
+      0.0,
+      0.017
+     ],
+     "caught_mm3": 320146.07917557994,
+     "lumps": 4,
+     "note": "Coarse estimate of steel blocked along this pull."
+    }
+   ],
+   "engineer_rank": 1,
+   "lumps": 0,
+   "lump_list": []
+  }
+ },
+ "exact": {
+  "front-shell": {
+   "budget": 120.0,
+   "read_seconds": 5.4,
+   "build_seconds": 12.74,
+   "triangles": 41028,
+   "pull": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "timed_out": false,
+   "lumps": 8,
+   "caught_mm3": 1930040.9,
+   "lump_list": [
+    {
+     "name": "caught-1",
+     "at": [
+      43.67,
+      5.25,
+      13.0
+     ],
+     "mm3": 147.84,
+     "note": "Part faces above and below hold this steel along the pull."
+    },
+    {
+     "name": "caught-2",
+     "at": [
+      43.67,
+      68.75,
+      13.0
+     ],
+     "mm3": 147.84,
+     "note": "Part faces above and below hold this steel along the pull."
+    },
+    {
+     "name": "caught-3",
+     "at": [
+      113.67,
+      5.25,
+      13.0
+     ],
+     "mm3": 147.84,
+     "note": "Part faces above and below hold this steel along the pull."
+    },
+    {
+     "name": "caught-4",
+     "at": [
+      113.67,
+      68.75,
+      13.0
+     ],
+     "mm3": 147.84,
+     "note": "Part faces above and below hold this steel along the pull."
+    },
+    {
+     "name": "caught-5",
+     "at": [
+      0.9,
+      35.87,
+      8.07
+     ],
+     "mm3": 53.62,
+     "note": "Part faces above and below hold this steel along the pull."
+    },
+    {
+     "name": "caught-6",
+     "at": [
+      69.7,
+      73.1,
+      10.07
+     ],
+     "mm3": 35.28,
+     "note": "Part faces above and below hold this steel along the pull."
+    },
+    {
+     "name": "caught-7",
+     "at": [
+      83.66,
+      73.1,
+      7.81
+     ],
+     "mm3": 35.28,
+     "note": "Part faces above and below hold this steel along the pull."
+    },
+    {
+     "name": "caught-8",
+     "at": [
+      37.5,
+      61.83,
+      30.15
+     ],
+     "mm3": 1929325.31,
+     "note": "Move 1 bites part by 0.0250 mm."
+    }
+   ]
+  },
+  "connector-insert": {
+   "budget": 120.0,
+   "read_seconds": 3.37,
+   "build_seconds": 6.77,
+   "triangles": 75948,
+   "pull": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "timed_out": false,
+   "lumps": 50,
+   "caught_mm3": 327.5,
+   "lump_list": [
+    {
+     "name": "caught-1",
+     "at": [
+      4.5,
+      13.03,
+      5.33
+     ],
+     "mm3": 6.55,
+     "note": "Part faces above and below hold this steel along the pull."
+    },
+    {
+     "name": "caught-2",
+     "at": [
+      14.66,
+      1.93,
+      5.33
+     ],
+     "mm3": 6.55,
+     "note": "Part faces above and below hold this steel along the pull."
+    },
+    {
+     "name": "caught-3",
+     "at": [
+      17.2,
+      1.93,
+      5.33
+     ],
+     "mm3": 6.55,
+     "note": "Part faces above and below hold this steel along the pull."
+    },
+    {
+     "name": "caught-4",
+     "at": [
+      12.12,
+      1.93,
+      5.33
+     ],
+     "mm3": 6.55,
+     "note": "Part faces above and below hold this steel along the pull."
+    },
+    {
+     "name": "caught-5",
+     "at": [
+      9.58,
+      13.03,
+      5.33
+     ],
+     "mm3": 6.55,
+     "note": "Part faces above and below hold this steel along the pull."
+    },
+    {
+     "name": "caught-6",
+     "at": [
+      19.74,
+      1.93,
+      5.33
+     ],
+     "mm3": 6.55,
+     "note": "Part faces above and below hold this steel along the pull."
+    },
+    {
+     "name": "caught-7",
+     "at": [
+      24.82,
+      1.93,
+      5.33
+     ],
+     "mm3": 6.55,
+     "note": "Part faces above and below hold this steel along the pull."
+    },
+    {
+     "name": "caught-8",
+     "at": [
+      22.28,
+      1.93,
+      5.33
+     ],
+     "mm3": 6.55,
+     "note": "Part faces above and below hold this steel along the pull."
+    },
+    {
+     "name": "caught-9",
+     "at": [
+      27.36,
+      1.93,
+      5.33
+     ],
+     "mm3": 6.55,
+     "note": "Part faces above and below hold this steel along the pull."
+    },
+    {
+     "name": "caught-10",
+     "at": [
+      62.92,
+      13.03,
+      5.33
+     ],
+     "mm3": 6.55,
+     "note": "Part faces above and below hold this steel along the pull."
+    },
+    {
+     "name": "caught-11",
+     "at": [
+      14.66,
+      13.03,
+      5.33
+     ],
+     "mm3": 6.55,
+     "note": "Part faces above and below hold this steel along the pull."
+    },
+    {
+     "name": "caught-12",
+     "at": [
+      19.74,
+      13.03,
+      5.33
+     ],
+     "mm3": 6.55,
+     "note": "Part faces above and below hold this steel along the pull."
+    },
+    {
+     "name": "caught-13",
+     "at": [
+      57.84,
+      1.93,
+      5.33
+     ],
+     "mm3": 6.55,
+     "note": "Part faces above and below hold this steel along the pull."
+    },
+    {
+     "name": "caught-14",
+     "at": [
+      7.04,
+      13.03,
+      5.33
+     ],
+     "mm3": 6.55,
+     "note": "Part faces above and below hold this steel along the pull."
+    },
+    {
+     "name": "caught-15",
+     "at": [
+      24.82,
+      13.03,
+      5.33
+     ],
+     "mm3": 6.55,
+     "note": "Part faces above and below hold this steel along the pull."
+    },
+    {
+     "name": "caught-16",
+     "at": [
+      9.58,
+      1.93,
+      5.33
+     ],
+     "mm3": 6.55,
+     "note": "Part faces above and below hold this steel along the pull."
+    },
+    {
+     "name": "caught-17",
+     "at": [
+      29.9,
+      1.93,
+      5.33
+     ],
+     "mm3": 6.55,
+     "note": "Part faces above and below hold this steel along the pull."
+    },
+    {
+     "name": "caught-18",
+     "at": [
+      4.5,
+      1.93,
+      5.33
+     ],
+     "mm3": 6.55,
+     "note": "Part faces above and below hold this steel along the pull."
+    },
+    {
+     "name": "caught-19",
+     "at": [
+      22.28,
+      13.03,
+      5.33
+     ],
+     "mm3": 6.55,
+     "note": "Part faces above and below hold this steel along the pull."
+    },
+    {
+     "name": "caught-20",
+     "at": [
+      42.6,
+      13.03,
+      5.33
+     ],
+     "mm3": 6.55,
+     "note": "Part faces above and below hold this steel along the pull."
+    },
+    {
+     "name": "caught-21",
+     "at": [
+      32.44,
+      0.97,
+      4.67
+     ],
+     "mm3": 6.55,
+     "note": "Part faces above and below hold this steel along the pull."
+    },
+    {
+     "name": "caught-22",
+     "at": [
+      47.68,
+      1.93,
+      5.33
+     ],
+     "mm3": 6.55,
+     "note": "Part faces above and below hold this steel along the pull."
+    },
+    {
+     "name": "caught-23",
+     "at": [
+      65.46,
+      1.93,
+      5.33
+     ],
+     "mm3": 6.55,
+     "note": "Part faces above and below hold this steel along the pull."
+    },
+    {
+     "name": "caught-24",
+     "at": [
+      12.12,
+      13.03,
+      5.33
+     ],
+     "mm3": 6.55,
+     "note": "Part faces above and below hold this steel along the pull."
+    },
+    {
+     "name": "caught-25",
+     "at": [
+      45.14,
+      1.93,
+      5.33
+     ],
+     "mm3": 6.55,
+     "note": "Part faces above and below hold this steel along the pull."
+    },
+    {
+     "name": "caught-26",
+     "at": [
+      42.6,
+      1.93,
+      5.33
+     ],
+     "mm3": 6.55,
+     "note": "Part faces above and below hold this steel along the pull."
+    },
+    {
+     "name": "caught-27",
+     "at": [
+      60.38,
+      13.03,
+      5.33
+     ],
+     "mm3": 6.55,
+     "note": "Part faces above and below hold this steel along the pull."
+    },
+    {
+     "name": "caught-28",
+     "at": [
+      7.04,
+      1.93,
+      5.33
+     ],
+     "mm3": 6.55,
+     "note": "Part faces above and below hold this steel along the pull."
+    },
+    {
+     "name": "caught-29",
+     "at": [
+      29.9,
+      13.03,
+      5.33
+     ],
+     "mm3": 6.55,
+     "note": "Part faces above and below hold this steel along the pull."
+    },
+    {
+     "name": "caught-30",
+     "at": [
+      45.14,
+      13.03,
+      5.33
+     ],
+     "mm3": 6.55,
+     "note": "Part faces above and below hold this steel along the pull."
+    },
+    {
+     "name": "caught-31",
+     "at": [
+      50.22,
+      1.93,
+      5.33
+     ],
+     "mm3": 6.55,
+     "note": "Part faces above and below hold this steel along the pull."
+    },
+    {
+     "name": "caught-32",
+     "at": [
+      37.52,
+      13.03,
+      5.33
+     ],
+     "mm3": 6.55,
+     "note": "Part faces above and below hold this steel along the pull."
+    },
+    {
+     "name": "caught-33",
+     "at": [
+      32.44,
+      13.03,
+      5.33
+     ],
+     "mm3": 6.55,
+     "note": "Part faces above and below hold this steel along the pull."
+    },
+    {
+     "name": "caught-34",
+     "at": [
+      27.36,
+      13.03,
+      5.33
+     ],
+     "mm3": 6.55,
+     "note": "Part faces above and below hold this steel along the pull."
+    },
+    {
+     "name": "caught-35",
+     "at": [
+      40.06,
+      1.93,
+      5.33
+     ],
+     "mm3": 6.55,
+     "note": "Part faces above and below hold this steel along the pull."
+    },
+    {
+     "name": "caught-36",
+     "at": [
+      52.76,
+      1.93,
+      5.33
+     ],
+     "mm3": 6.55,
+     "note": "Part faces above and below hold this steel along the pull."
+    },
+    {
+     "name": "caught-37",
+     "at": [
+      47.68,
+      13.03,
+      5.33
+     ],
+     "mm3": 6.55,
+     "note": "Part faces above and below hold this steel along the pull."
+    },
+    {
+     "name": "caught-38",
+     "at": [
+      34.98,
+      13.03,
+      5.33
+     ],
+     "mm3": 6.55,
+     "note": "Part faces above and below hold this steel along the pull."
+    },
+    {
+     "name": "caught-39",
+     "at": [
+      65.46,
+      13.03,
+      4.67
+     ],
+     "mm3": 6.55,
+     "note": "Part faces above and below hold this steel along the pull."
+    },
+    {
+     "name": "caught-40",
+     "at": [
+      34.98,
+      1.93,
+      5.33
+     ],
+     "mm3": 6.55,
+     "note": "Part faces above and below hold this steel along the pull."
+    },
+    {
+     "name": "caught-41",
+     "at": [
+      62.92,
+      1.93,
+      5.33
+     ],
+     "mm3": 6.55,
+     "note": "Part faces above and below hold this steel along the pull."
+    },
+    {
+     "name": "caught-42",
+     "at": [
+      37.52,
+      1.93,
+      5.33
+     ],
+     "mm3": 6.55,
+     "note": "Part faces above and below hold this steel along the pull."
+    },
+    {
+     "name": "caught-43",
+     "at": [
+      50.22,
+      13.03,
+      5.33
+     ],
+     "mm3": 6.55,
+     "note": "Part faces above and below hold this steel along the pull."
+    },
+    {
+     "name": "caught-44",
+     "at": [
+      40.06,
+      13.03,
+      5.33
+     ],
+     "mm3": 6.55,
+     "note": "Part faces above and below hold this steel along the pull."
+    },
+    {
+     "name": "caught-45",
+     "at": [
+      60.38,
+      1.93,
+      5.33
+     ],
+     "mm3": 6.55,
+     "note": "Part faces above and below hold this steel along the pull."
+    },
+    {
+     "name": "caught-46",
+     "at": [
+      17.2,
+      13.03,
+      5.33
+     ],
+     "mm3": 6.55,
+     "note": "Part faces above and below hold this steel along the pull."
+    },
+    {
+     "name": "caught-47",
+     "at": [
+      57.84,
+      13.03,
+      5.33
+     ],
+     "mm3": 6.55,
+     "note": "Part faces above and below hold this steel along the pull."
+    },
+    {
+     "name": "caught-48",
+     "at": [
+      52.76,
+      13.03,
+      5.33
+     ],
+     "mm3": 6.55,
+     "note": "Part faces above and below hold this steel along the pull."
+    },
+    {
+     "name": "caught-49",
+     "at": [
+      55.3,
+      13.03,
+      5.33
+     ],
+     "mm3": 6.55,
+     "note": "Part faces above and below hold this steel along the pull."
+    },
+    {
+     "name": "caught-50",
+     "at": [
+      55.3,
+      1.93,
+      5.33
+     ],
+     "mm3": 6.55,
+     "note": "Part faces above and below hold this steel along the pull."
+    }
+   ]
+  },
+  "flip-cap": {
+   "budget": 120.0,
+   "read_seconds": 0.78,
+   "build_seconds": 0.78,
+   "triangles": 5680,
+   "pull": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "timed_out": false,
+   "lumps": 4,
+   "caught_mm3": 806.2,
+   "lump_list": [
+    {
+     "name": "caught-1",
+     "at": [
+      -6.73,
+      -10.82,
+      11.0
+     ],
+     "mm3": 370.9,
+     "note": "Part faces above and below hold this steel along the pull."
+    },
+    {
+     "name": "caught-2",
+     "at": [
+      12.67,
+      -1.37,
+      7.08
+     ],
+     "mm3": 165.28,
+     "note": "Part faces above and below hold this steel along the pull."
+    },
+    {
+     "name": "caught-3",
+     "at": [
+      12.67,
+      1.37,
+      4.92
+     ],
+     "mm3": 165.28,
+     "note": "Part faces above and below hold this steel along the pull."
+    },
+    {
+     "name": "caught-4",
+     "at": [
+      26.91,
+      12.22,
+      17.73
+     ],
+     "mm3": 104.68,
+     "note": "Part faces above and below hold this steel along the pull."
+    }
+   ]
+  },
+  "pump-housing": {
+   "budget": 120.0,
+   "read_seconds": 0.45,
+   "build_seconds": 3.99,
+   "triangles": 6944,
+   "pull": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "timed_out": false,
+   "lumps": 3,
+   "caught_mm3": 1349581.9,
+   "lump_list": [
+    {
+     "name": "caught-1",
+     "at": [
+      62.5,
+      57.16,
+      19.52
+     ],
+     "mm3": 6333.4,
+     "note": "Part faces above and below hold this steel along the pull."
+    },
+    {
+     "name": "caught-2",
+     "at": [
+      42.75,
+      15.37,
+      30.36
+     ],
+     "mm3": 3596.23,
+     "note": "Part faces above and below hold this steel along the pull."
+    },
+    {
+     "name": "caught-3",
+     "at": [
+      17.5,
+      58.5,
+      53.75
+     ],
+     "mm3": 1339652.23,
+     "note": "Move 1 bites part by 1.0000 mm."
+    }
+   ]
+  },
+  "tray": {
+   "budget": 120.0,
+   "read_seconds": 0.31,
+   "build_seconds": 0.32,
+   "triangles": 2868,
+   "pull": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "timed_out": false,
+   "lumps": 0,
+   "caught_mm3": 0,
+   "lump_list": []
+  }
+ }
+}
