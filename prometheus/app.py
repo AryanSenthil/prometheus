@@ -2604,7 +2604,7 @@ class Tools:
                             pass
                 raise Refusal('The comment was not saved: the feedback folder could not be written.',
                               'Free some disk space, or put the Prometheus folder somewhere you can write to (your Documents '
-                              'folder, for example), then save again. Your words are not lost: they are still in the card or the chat.')
+                              'folder, for example), then save again. Your words are not lost: they are still in the chat.')
         say = f'Comment {number} saved with a picture.' if picture else f'Comment {number} saved, without a picture: {why_none}.'
         return self.answer(say, number=number, file=note.name, picture=jpg.name if picture else None, folder=folder.name)
 

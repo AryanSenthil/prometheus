@@ -35,7 +35,7 @@ not connected, or that this folder's copy is not running, run `./run start`.
 
 What the person can do in the window by hand, when they ask: left drag turns, right or middle drag pans, the wheel
 zooms at the cursor; the bar at the bottom opens the mold (drag it, Space plays, the arrow keys step); S and then a
-click on any face lays a section there; C opens the Comment card.
+click on any face lays a section there.
 
 The port is this copy's own, in `.prometheus-port` beside `.mcp.json`; setup chose it. If setup, `./run start` or a
 tool says the port is held by another program, tell the person which program, and run setup again to pick another.

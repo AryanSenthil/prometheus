@@ -20,7 +20,7 @@ def main():
     notes = [p for p in files if p.suffix.lower() == '.md']
     if not notes:
         print('There is no comment yet, so there is nothing to send.')
-        print('Tell Claude "add a comment", or press C (the Comment button) in the window; each comment is saved in the folder "feedback".')
+        print('Tell Claude "add a comment"; each comment is saved in the folder "feedback".')
         return
     target = ROOT / f'Prometheus-feedback-{datetime.date.today().isoformat()}.zip'
     with zipfile.ZipFile(target, 'w', zipfile.ZIP_DEFLATED) as z:

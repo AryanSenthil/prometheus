@@ -63,11 +63,7 @@ void icon(ImDrawList* dl, const std::string& id, float x, float y, float size, I
     else if (id == "i-home") { p.line({2.5f, 8, 8, 3, 13.5f, 8}, 1.4f); p.line({4.2f, 7, 4.2f, 13, 11.8f, 13, 11.8f, 7}, 1.4f); }
     else if (id == "i-eye") { p.eyeShape(1.3f, 1); p.dot(8, 8, 2.1f); }
     else if (id == "i-eye-off") { p.eyeShape(1.3f, .55f); p.line({3, 13, 13, 3}, 1.5f); }
-    else if (id == "i-comment") {        // a speech bubble (not in the browser window: the Comment button is new here)
-        p.rect(2, 2.5f, 12, 8.6f, 2.4f, 1.3f);
-        p.line({5.2f, 11.1f, 5.2f, 14, 8.6f, 11.1f}, 1.3f);
-        p.line({5, 5.6f, 11, 5.6f}, 1.1f, false, .7f); p.line({5, 8, 9, 8}, 1.1f, false, .7f);
-    } else if (id == "i-panel") { p.rect(2, 2.5f, 12, 11, 2.2f, 1.3f); p.line({6, 2.8f, 6, 13.2f}, 1.3f); }
+    else if (id == "i-panel") { p.rect(2, 2.5f, 12, 11, 2.2f, 1.3f); p.line({6, 2.8f, 6, 13.2f}, 1.3f); }
     else if (id == "i-part") {
         p.line({8, 1.8f, 13.6f, 5, 13.6f, 11, 8, 14.2f, 2.4f, 11, 2.4f, 5}, 1.3f, true);
         p.line({2.6f, 5.1f, 8, 8.2f, 13.4f, 5.1f}, 1.1f);
