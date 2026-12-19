@@ -3057,14 +3057,18 @@ def make_handler(tools, bridge, port):
                 return
             if (self.headers.get('Content-Type') or '').split(';')[0].strip().lower() != 'application/json':
                 return self.send(415, {'error': 'Send JSON (Content-Type: application/json).'})
+            path = urlsplit(self.path).path
+            unread = object()                   # a body that is not JSON; null is JSON, and a tool refuses it in words
             try:
                 size = int(self.headers.get('Content-Length') or 0)
-                body = json.loads(self.rfile.read(size) or b'{}') if 0 <= size < 64_000_000 else None
+                body = json.loads(self.rfile.read(size) or b'{}') if 0 <= size < 64_000_000 else unread
             except ValueError:
-                body = None
-            if body is None:
+                body = unread
+            if body is unread:
+                if path.startswith('/tool/'):   # every tool answer starts with say, this one too
+                    return self.send(400, dict(say='The body is not JSON. Send the arguments as a JSON object, such as {}.',
+                                               error='The body is not JSON.', do='Send the arguments as a JSON object, such as {}.'))
                 return self.send(400, {'error': 'The body is not JSON.'})
-            path = urlsplit(self.path).path
             if path == '/bridge/done' or path == '/bridge/click':
                 bridge.last_seen = time.time()
                 if isinstance(body, dict) and path == '/bridge/done':

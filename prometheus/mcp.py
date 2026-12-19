@@ -53,7 +53,8 @@ def main(argv):
                 reply(message_id, dict(tools=listed['tools']))
             elif method == 'tools/call':
                 ensure_app(port)
-                answer = ask(port, f"/tool/{params.get('name')}", params.get('arguments') or {})
+                arguments = params.get('arguments')         # only a missing one is {}: [] or 5 is refused by the app with a do
+                answer = ask(port, f"/tool/{params.get('name')}", {} if arguments is None else arguments)
                 image = answer.pop('image', None)
                 content = [dict(type='text', text=json.dumps(answer, ensure_ascii=False))]
                 if image:
