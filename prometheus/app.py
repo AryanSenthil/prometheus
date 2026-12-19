@@ -93,6 +93,15 @@ def dot(a, b):
     return sum(x * y for x, y in zip(a, b))
 
 
+def finite(x):
+    """A plain number (not true or false) that is neither NaN nor infinite."""
+    return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
+
+
+def finite3(v):
+    return isinstance(v, (list, tuple)) and len(v) == 3 and all(finite(c) for c in v)
+
+
 PENDING = dict(value=None, band=None, because=[])     # a demolding score while the ways are still searched
 
 
@@ -1221,8 +1230,9 @@ class Tools:
 
     # ---- building and telling
 
-    def publish(self, s, said):
-        s.write(said)
+    def publish(self, s, said, written=False):
+        if not written:
+            s.write(said)
         self.published_builds = dict(s.built)
         self.bridge.published()
         for name, b in s.built.items():
@@ -1486,7 +1496,7 @@ class Tools:
         doc = {}
         if source.suffix.lower() == '.json':
             try:
-                doc = json.loads(source.read_text(encoding='utf-8'))
+                doc = json.loads(source.read_text(encoding='utf-8-sig'))     # an old Notepad's save starts with a byte-order mark
             except (ValueError, UnicodeDecodeError):
                 doc = {}
             if not isinstance(doc, dict) or doc.get('format') != 'prometheus-session-2':
@@ -1533,8 +1543,11 @@ class Tools:
         try:
             return self.open_session(folder, file, parts, solids, log, doc, started)
         except BaseException:
-            for s in self.opening:            # its drafts stop and write nothing more
+            for s in self.opening:            # its drafts and builds stop and write nothing more
+                if s is self.session:
+                    continue
                 s.closed = True
+                s.stop_all()
                 s.drafting.shutdown(wait=False, cancel_futures=True)
             if self.session is None or self.session.folder != folder:    # nothing half-made is left behind
                 import shutil
@@ -1555,14 +1568,58 @@ class Tools:
         names, seen = {p['name'] for p in parts}, set()
         for d in log:
             if not (isinstance(d, dict) and isinstance(d.get('id'), str) and d.get('kind') in (*PIECE_KINDS, 'pull', 'guess', 'order', 'undo')
-                    and d.get('part') in names and d['id'] not in seen):
+                    and isinstance(d.get('part'), str) and d['part'] in names and d['id'] not in seen):
                 raise Refusal(f"The list of decisions in that session.json is damaged at {str(d.get('id') if isinstance(d, dict) else d)[:20]}.",
                               damaged)
-            if d['kind'] == 'undo' and d.get('undoes') not in seen:
-                raise Refusal(f"The list of decisions in that session.json is damaged: {d['id']} undoes "
+            if d['kind'] == 'undo' and (not isinstance(d.get('undoes'), str) or d['undoes'] not in seen):
+                raise Refusal(f"The list of decisions in that session.json is damaged: {d['id'][:20]} undoes "
                               f"{str(d.get('undoes'))[:20]}, which is not above it.", damaged)
+            problem = Tools.entry_problem(d)
+            if problem:
+                raise Refusal(f"The list of decisions in that session.json is damaged at {d['id'][:20]}: {problem}.", damaged)
             seen.add(d['id'])
+        book = doc.get('lump_book')
+        for name, known in (book.items() if isinstance(book, dict) else []):
+            if not (isinstance(known, dict) and isinstance(known.get('pull'), str) and type(known.get('next')) is int
+                    and known['next'] >= 1 and isinstance(known.get('known'), dict)
+                    and all(isinstance(k, str) and finite3(v) for k, v in known['known'].items())):
+                raise Refusal(f'The lump names in that session.json are damaged at {str(name)[:20]}.', damaged)
         return parts, log
+
+    @staticmethod
+    def entry_problem(d):
+        """What is damaged in one saved decision, in words, or None: every direction three finite numbers with a length,
+        every point three finite numbers, a step a whole number, and the entry readable as words."""
+        items = d.get('items') if d['kind'] == 'keep' else [d]
+        if not isinstance(items, list) or not items:
+            return 'its kept pieces are not a list'
+        for item in items:
+            if not isinstance(item, dict):
+                return 'a kept piece is not a decision'
+            kind = item.get('kind') if d['kind'] == 'keep' else d['kind']
+            if d['kind'] == 'keep' and kind not in ('slider', 'lifter', 'ejector', 'pin', 'order'):
+                return 'a kept piece is not a slider, lifter or pin'
+            if kind in ('pull', 'slider', 'lifter', 'ejector', 'pin') and not (finite3(item.get('dir')) and any(item['dir'])):
+                return 'its direction is not three numbers with a length'
+            if item.get('at') is not None and not finite3(item['at']):
+                return 'its point is not three numbers'
+            if item.get('step') is not None and (type(item['step']) is not int or item['step'] < 0):
+                return 'its step is not a whole number'
+            if item.get('diameter_mm') is not None and not (finite(item['diameter_mm']) and item['diameter_mm'] > 0):
+                return 'its diameter is not a number above 0'
+            cut = item.get('cut')
+            if cut is not None and not (isinstance(cut, list) and all(isinstance(c, dict) and finite3(c.get('at')) and finite3(c.get('normal'))
+                                                                      and any(c['normal']) for c in cut)):
+                return 'its cut is not a list of planes'
+            faces = item.get('faces')
+            if faces is not None and not (isinstance(faces, list) and all((type(f) is int and f >= 0) or (isinstance(f, dict) and finite3(f.get('at')))
+                                                                          for f in faces)):
+                return 'its faces are not face numbers or points'
+        try:
+            Session.words(d)
+        except Exception:
+            return 'it cannot be read'
+        return None
 
     @staticmethod
     def session_step(source, stored):
@@ -1593,8 +1650,6 @@ class Tools:
         drafting = time.perf_counter()
         read_s = round(time.perf_counter() - started, 2)
         say = first = f"Opened {file.name}: {plural(len(parts), 'part')}, read in {read_s} s. "
-        if self.session is not None:            # the file open until now: its builds in the background end here
-            self.session.stop_all()
         if log:
             state = s.fold()[0]
             built = [p['name'] for p in parts if state[p['name']]['pull'] and self.rebuild(s, p['name'])[0]]
@@ -1624,12 +1679,14 @@ class Tools:
         self.wait_drafts(s, drafting + DRAFT_WAIT)
         words = self.draft_words(s, s.current)
         say = first + (words + ' ' if words else '') + say[len(first):]
+        s.write(say)                            # anything wrong in the new session fails here, while the open one is untouched
         old, self.session = self.session, s
-        if old is not None and old is not s:    # the file open until now: drafts still being worked out are dropped
+        if old is not None and old is not s:    # the file open until now: its builds end, its drafts are dropped
+            old.stop_all()
             old.closed = True
             if getattr(old, 'drafting', None):
                 old.drafting.shutdown(wait=False, cancel_futures=True)
-        self.publish(s, say)
+        self.publish(s, say, written=True)
         for name, rec in list(s.running.items()):
             self.follow(s, name, rec)
         state = s.fold()[0]
