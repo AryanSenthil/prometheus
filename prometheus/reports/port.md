@@ -182,3 +182,21 @@ it: case 7's rule); **not run**, because the main checkout is off limits.
 - 23bb159 A port of its own: setup chooses one per copy and every start uses it
 - 247354f Where the port lives, in the docs; plainer setup notes
 - (this report's final state: the commit after 247354f)
+
+## Fixes after the check (job `port-fix`)
+
+The check (`prometheus/reports/check-port.md`, commit 74ba055) found one regression and two weaknesses. This section
+is kept current while they are fixed; until each item below says "proved", it is not.
+
+Plan, in this order:
+
+1. The regression: `./run start <port>` wrote the port into `.mcp.json` but not `.prometheus-port`, so `./run
+   decisions` (which reads `.prometheus-port`) could not reach the window. One source of truth: decide which file
+   every reader uses, and make `./run start <port>` agree with it.
+2. The book: re-enter this copy at every start (and at setup's "ready" path) when no other copy holds that entry;
+   when choosing, a port held by a live Prometheus of another copy is taken even if the book does not know it.
+3. A `.prometheus-port` with a byte-order mark (UTF-8 or UTF-16) or surrounding whitespace still reads as its port.
+4. The wording: no "run setup again" advice for a port given on the command line; a checkout's own ready-built app
+   is not called "another copy"; `tool.ensure_app` no longer names this very copy as "another copy" when its app is
+   slow to answer.
+5. Rerun the failing scenario and the ones these changes touch, and `run.py quick --port 8789`.
