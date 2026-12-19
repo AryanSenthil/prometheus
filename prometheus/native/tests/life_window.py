@@ -16,6 +16,7 @@ Cases (default: all):
             partly and fully off-screen at negative coordinates, a DPI change (WM_DPICHANGED as Windows sends it)
   focus     a left drag cut off by focus loss (as Alt+Tab does): the view must not keep turning when the mouse then
             moves with no button held; a click still picks after it, and a drag still turns and stops
+  minimized 20 s minimized: the window's CPU stays under a quarter of the time; restored, a picture at its size
 
 Every window and server started here is stopped by its process id. Nothing touches any other port.
 """
@@ -663,7 +664,35 @@ def case_focus(args, out):
     return f
 
 
-CASES = dict(resize=case_resize, focus=case_focus)
+def case_minimized(args, out):
+    """Minimized, the window waits (round 5): over 20 s minimized it uses under a quarter of that in CPU (a loop that
+    spins takes a whole core, about 20 s); restored, it draws and answers a picture at the window's size."""
+    f = Facts('minimized')
+    stand, win = start_case(args, out, 'minimized', size='1000x700')
+    pics = []
+    try:
+        f.need(win.find(), 'the window opened')
+        f.need(stand.wait_shown(60), 'the window showed the result')
+        time.sleep(1.0)
+        user32.ShowWindow(win.hwnd, SW_MINIMIZE)
+        time.sleep(1.0)
+        f.need(bool(user32.IsIconic(win.hwnd)), 'the window is minimized')
+        c0, t0 = win.counters()['cpu_s'], time.time()
+        time.sleep(20)
+        c1, secs = win.counters()['cpu_s'], time.time() - t0
+        f.need(c1 - c0 < secs * 0.25, f'minimized for {secs:.1f} s, the window used {c1 - c0:.2f} s of CPU '
+               f'(ceiling a quarter of the time)')
+        user32.ShowWindow(win.hwnd, SW_RESTORE)
+        time.sleep(0.8)
+        rec = take_picture(stand, win, 'restored', out, pics)
+        f.need(rec.get('size') == expected_size(win.inside()), f"restored, a picture at the window's size "
+               f"({rec.get('size')} for inside {win.inside()})")
+    finally:
+        end_case(f, stand, win)
+    return f
+
+
+CASES = dict(resize=case_resize, focus=case_focus, minimized=case_minimized)
 
 
 def main():
