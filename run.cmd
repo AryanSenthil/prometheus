@@ -2,7 +2,7 @@
 rem Prometheus: one command for the window and the tools, the same in a checkout and in the shared folder.
 rem PowerShell and cmd run this file for ./run; Git Bash runs the file "run" beside it, which does the same.
 rem   ./run start [port] [none]        start the window; it opens the nine-part demo unless "none"
-rem                                    (the port: this copy's own, in .prometheus-port, which setup writes)
+rem                                    (the port: this copy's own, in .prometheus-port; a port given here becomes it)
 rem   ./run TOOL [value] [name=value]  call one tool, for example:  ./run open_file 'C:\My parts\lid.step'
 rem   ./run tools                      list the tools
 rem   ./run feedback                   put the saved comments in one zip, ready to send

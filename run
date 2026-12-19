@@ -2,7 +2,7 @@
 # Prometheus from Git Bash: the same command as run.cmd, which PowerShell and cmd run for ./run.
 # (A .cmd file cannot take a quoted path from Git Bash when this folder's path has a space, so this one runs Python itself.)
 #   ./run start [port] [none]        start the window; it opens the nine-part demo unless "none"
-#                                    (the port: this copy's own, in .prometheus-port, which setup writes)
+#                                    (the port: this copy's own, in .prometheus-port; a port given here becomes it)
 #   ./run TOOL [value] [name=value]  call one tool, for example:  ./run open_file 'C:\My parts\lid.step'
 #   ./run tools                      list the tools
 #   ./run feedback                   put the saved comments in one zip, ready to send

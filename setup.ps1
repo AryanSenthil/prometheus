@@ -11,7 +11,8 @@ Prometheus setup. Checks what this PC has, gets what is missing, connects Claude
 
 The port: setup chooses one once for this copy, free and not written down by another copy on this PC, and writes it
 in .prometheus-port and .mcp.json here (see prometheus\ports.py). Running setup again keeps it while it is free or
-this copy's own; when another program holds it, setup says which and chooses another.
+this copy's own, and puts this copy back in the book of ports; when another program holds it, setup says which and
+chooses another.
 
 Easiest: ./setup.bat (PowerShell, cmd) or ./setup.sh (Git Bash) with the same options; both run this file with Windows PowerShell.
 Written for Windows PowerShell 5.1; also runs in PowerShell 7. Needs no administrator rights except to install
@@ -829,6 +830,8 @@ function Main {
         Test-Zip (Find-Zip) $false
     }
     if ($state.ready) {
+        # put this copy back in the book of ports, in case its folder moved or the book was lost (no change otherwise)
+        Port-Step $state.app 'enlist' | Out-Null
         Show-State $state
         Say "Ready. $AppName is set up $($state.app.words); nothing to do."
         Say-Next

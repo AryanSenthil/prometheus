@@ -2275,8 +2275,13 @@ def main(argv):
     if kind != 'free':
         # never share a port: a program on 0.0.0.0 does not stop this one binding 127.0.0.1, and the tools would
         # then reach whichever answers
+        own = ports.recorded(HERE.parent)
+        if '--port' in argv and port != own:     # a port given here: this copy's own is fine, so no "run setup again"
+            again = f'leave out --port to use this copy\'s own port, {own}' if own else 'give another --port'
+        else:
+            again = ports.AGAIN
         words = (f'This copy\'s tool server is already running on port {port} ({holder["name"]}, process {holder["pid"]}).'
-                 if kind == 'ours' else ports.taken_words(port, kind, holder))
+                 if kind == 'ours' else ports.taken_words(port, kind, holder, again))
         print(f'Prometheus did not start: {words}', flush=True)
         sys.exit(2)
     engine = Engine(options['engine'])

@@ -5,8 +5,11 @@ and so does ./run start in a checkout, with PROMETHEUS_APP naming the ready-buil
 
 "none" after the port starts the window with nothing open (the port may be "" for this copy's own).
 
-The port: the one given, else this copy's own, in .prometheus-port at the top of the folder (setup writes it; see
-prometheus/ports.py). A shared folder's first start, which had no setup, chooses one the same way and writes it down.
+The port: this copy's own, in .prometheus-port at the top of the folder (setup writes it; see prometheus/ports.py).
+A shared folder's first start, which had no setup, chooses one the same way and writes it down. A port given here
+becomes this copy's own: it is written in .prometheus-port, the book and .mcp.json before the window starts, so the
+window, both doors and Claude Code all use it; a port another copy wrote down is refused. Every start puts this copy
+back in the book under its port, so a copy whose folder moved, or a lost book, is known again.
 If another program holds the port, this says which one and what to do, and stops: it never moves to a port that
 .mcp.json does not know. If this copy's own tool server holds it, the window joins it. If this folder's own window is
 already running, the session opens in it instead of in a second window. The window starts the tool server itself,
@@ -70,14 +73,24 @@ def pick_port(asked):
     """(port, running): the port to use, and whether this folder's window is already on it. Stops, saying who holds
     the port and what to do, when another program has it."""
     table, family = ports.listeners(), ports.parents()
+    own = ports.recorded(ROOT)
     running = our_window(table, family)
     if running:
-        mine = asked or ports.recorded(ROOT)
-        if mine and mine != running:
-            say(f'This folder\'s window is already open on port {running}, not {mine}; it stays there until it is closed.')
+        if own and own != running:
+            # the port file was changed while the window ran: the doors read the file, so they would miss the window
+            raise SystemExit(f'This folder\'s window is open on port {running}, but this copy\'s port is {own} '
+                             f'({ports.FILE}), so the tools cannot reach it. Close the window, then start again.')
+        if asked and asked != running:
+            say(f'This folder\'s window is already open on port {running}, not {asked}; it stays there until it is closed.')
+        if own is None and not ports.booked_by(running, ROOT):
+            ports.remember(ROOT, running)     # the port file was deleted while the window ran: write it back
+        else:
+            ports.enlist(ROOT, running)
         return running, True
-    port = asked or ports.recorded(ROOT)
-    if not asked and (port is None or ports.booked_by(port, ROOT)):
+    if asked and asked != own:
+        return take(asked, own, table), False
+    port = own
+    if port is None or ports.booked_by(port, ROOT):
         # the first start of a copy that had no setup (a shared folder), or a folder copied with another's port file
         try:
             port, words = ports.choose(ROOT, APP)
@@ -87,8 +100,30 @@ def pick_port(asked):
         table = ports.listeners()
     kind, holder = ports.state(port, APP, table)
     if kind in ('free', 'ours'):
+        ports.enlist(ROOT, port)          # a copy whose folder moved, or a lost book: known again from now on
         return port, False
     raise SystemExit(f'Prometheus did not start. {ports.taken_words(port, kind, holder)}')
+
+
+def take(asked, own, table):
+    """A port given on the command line that is not this copy's: it becomes this copy's port, written in
+    .prometheus-port, the book and .mcp.json at once, so every door agrees. Refused, with what to do, when another
+    copy wrote it down or another program holds it; then nothing changes."""
+    keep = (f'start without a port to use this copy\'s own, {own}' if own else
+            'start without a port and this copy chooses its own')
+    other = ports.booked_by(asked, ROOT)
+    if other:
+        raise SystemExit(f'Prometheus did not start. Port {asked} is written down by another copy, in {other}; two '
+                         f'copies on one port would answer each other\'s tools. Give a port no other copy uses, or {keep}.')
+    kind, holder = ports.state(asked, APP, table)
+    if kind not in ('free', 'ours'):
+        raise SystemExit(f'Prometheus did not start. {ports.taken_words(asked, kind, holder, keep)}')
+    ports.remember(ROOT, asked)
+    write_mcp(asked)
+    was = f' (it was {own})' if own else ''
+    say(f'This copy now uses port {asked}{was}: written in {ports.FILE} and .mcp.json. If Claude Code is open in '
+        f'this folder, restart it so its tools use port {asked}.')
+    return asked
 
 
 def write_mcp(port):

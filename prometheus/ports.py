@@ -8,11 +8,14 @@ second copy on the same PC never takes the first one's port, running or not.
 
     python -B prometheus/ports.py choose [--root <copy>] [--app <app folder>] [--range 8765-8799] [--again <words>]
     python -B prometheus/ports.py check  [--root <copy>] [--app <app folder>] [--again <words>]
+    python -B prometheus/ports.py enlist [--root <copy>]
     python -B prometheus/ports.py who <port>
 
 choose is setup's port step: it keeps the recorded port while it is free or held by this copy's own tool server,
 and otherwise takes the first free port of the range that no other copy wrote down (8765 first when it is in the
-range), then writes it down. check changes nothing. Each prints one JSON line: {"ok": ..., "port": ..., "say": ...}.
+range), then writes it down. check changes nothing. enlist puts this copy back in the book under the port it has
+written down, unless another copy holds that entry (every start does the same, so a copy whose folder moved, or a
+lost book, is known again at its next start). Each prints one JSON line: {"ok": ..., "port": ..., "say": ...}.
 
 For tests, two environment variables: PROMETHEUS_PORT_RANGE=8787-8789 (the range to choose from; --range wins) and
 PROMETHEUS_PORT_BOOK=<file> (the book, instead of the one in %LOCALAPPDATA%). Standard library only.
@@ -44,11 +47,19 @@ def same(a, b):
     return bool(a) and bool(b) and os.path.normcase(os.path.abspath(str(a))) == os.path.normcase(os.path.abspath(str(b)))
 
 
+def text_of(path):
+    """A small text file as text, whatever wrote it: UTF-8 with or without a byte-order mark (Notepad, PowerShell 7,
+    Out-File -Encoding utf8), or UTF-16 with its mark (Windows PowerShell's `>`)."""
+    data = Path(path).read_bytes()
+    if data[:2] in (b'\xff\xfe', b'\xfe\xff'):
+        return data.decode('utf-16')
+    return data.decode('utf-8-sig')
+
+
 def recorded(root):
-    """The port in <root>/.prometheus-port, or None."""
+    """The port in <root>/.prometheus-port, or None. Whitespace around it and a byte-order mark are fine."""
     try:
-        text = (Path(root) / FILE).read_text(encoding='utf-8').split()
-        port = int(text[0])
+        port = int(text_of(Path(root) / FILE).split()[0])
         return port if 0 < port < 65536 else None
     except (OSError, ValueError, IndexError):
         return None
@@ -57,7 +68,7 @@ def recorded(root):
 def mcp_port(root):
     """The port in <root>/.mcp.json (the prometheus entry's --port), or None."""
     try:
-        args = json.loads((Path(root) / '.mcp.json').read_text(encoding='utf-8'))['mcpServers']['prometheus']['args']
+        args = json.loads(text_of(Path(root) / '.mcp.json'))['mcpServers']['prometheus']['args']
         return int(args[args.index('--port') + 1])
     except (OSError, ValueError, KeyError, TypeError, IndexError, AttributeError):
         return None
@@ -87,7 +98,7 @@ def read_book():
     """{port: copy folder}. An entry whose folder no longer has that port written down is dropped (a deleted or
     re-set-up copy)."""
     try:
-        raw = json.loads(book_path().read_text(encoding='utf-8'))
+        raw = json.loads(text_of(book_path()))
     except (OSError, ValueError):
         return {}
     out = {}
@@ -107,17 +118,41 @@ def booked_by(port, root):
     return None if folder is None or same(folder, root) else folder
 
 
+def write_book(book):
+    path = book_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temp = path.with_name(path.name + f'.{os.getpid()}.tmp')
+    temp.write_text(json.dumps({str(p): f for p, f in sorted(book.items())}, indent=1) + '\n', encoding='utf-8')
+    os.replace(temp, path)
+
+
 def remember(root, port):
     """Write the port into <root>/.prometheus-port and into the book (this copy's earlier entry goes)."""
     root = Path(root).resolve()
     (root / FILE).write_text(f'{port}\n', encoding='utf-8')
     book = {p: f for p, f in read_book().items() if not same(f, root)}
     book[port] = str(root)
-    path = book_path()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temp = path.with_name(path.name + f'.{os.getpid()}.tmp')
-    temp.write_text(json.dumps({str(p): f for p, f in sorted(book.items())}, indent=1) + '\n', encoding='utf-8')
-    os.replace(temp, path)
+    write_book(book)
+
+
+def enlist(root, port=None):
+    """Put this copy in the book under its port (the one written down, unless given), and drop its other entries,
+    unless another copy holds that entry. Every start calls this, so a copy whose folder moved, or a lost book, is
+    known again at its next start. Returns True when the book has this copy under the port; writes only on a change."""
+    root = Path(root).resolve()
+    port = port or recorded(root)
+    if not port:
+        return False
+    book = read_book()
+    holder = book.get(port)
+    if holder is not None and not same(holder, root):
+        return False
+    if holder is not None and not any(same(f, root) for p, f in book.items() if p != port):
+        return True                                      # already known, under this folder name: nothing to write
+    book = {p: f for p, f in book.items() if not same(f, root)}
+    book[port] = str(root)
+    write_book(book)
+    return True
 
 
 # ---------------------------------------------------------------- who holds a port (Windows)
@@ -280,10 +315,23 @@ def answers_tools(port, timeout=3):
         return 'none'
 
 
+def copy_of(folder):
+    """The copy an app folder belongs to: a checkout runs the ready-built app in <checkout>\\runtime\\<name>."""
+    folder = Path(folder)
+    return folder.parent.parent if folder.parent.name.lower() == 'runtime' else folder
+
+
+def own(kind, holder):
+    """True when the holder is this copy's own Prometheus: its tool server ('ours'), or the other app of the same
+    folder (a checkout's prometheus\\app.py and its ready-built app in runtime\\)."""
+    return kind == 'ours' or (kind == 'copy' and bool(holder and holder.get('mine')))
+
+
 def state(port, app=None, table=None):
     """(kind, holder) for a port. kind: 'free'; 'ours' (this copy's own tool server: its command line runs
     <app>/prometheus/app.py); 'copy' (the tool server of another Prometheus copy); 'other' (any other program);
-    'reserved' (nothing listens, but Windows refuses the port). holder: {pid, name, line, folder} or None."""
+    'reserved' (nothing listens, but Windows refuses the port). holder: {pid, name, line, folder, mine} or None;
+    mine is True when the holder is a Prometheus of the same folder as app (a checkout and its runtime\\<name>)."""
     table = listeners() if table is None else table
     pids = [p for p in table.get(port, []) if p != os.getpid()] or table.get(port, [])
     if not pids:
@@ -298,6 +346,7 @@ def state(port, app=None, table=None):
     pid = pids[0]
     line = command_line(pid) or ''
     holder = dict(pid=pid, name=name_of(pid), line=line, folder=app_folder_in(line))
+    holder['mine'] = bool(app and holder['folder'] and same(copy_of(holder['folder']), copy_of(app)))
     if app and holder['folder'] and same(holder['folder'], app):
         return 'ours', holder
     if holder['folder'] or answers_tools(port) == 'prometheus':
@@ -315,6 +364,9 @@ def taken_words(port, kind, holder, again=AGAIN):
     if kind == 'ours':
         who = f'Port {port} is held by this copy\'s own Prometheus tool server, {name}'
         return who if again is None else who + '.'
+    if kind == 'copy' and holder.get('mine'):
+        who = f'Port {port} is held by this folder\'s own Prometheus, run from {holder["folder"]}: {name}'
+        return who if again is None else f'{who}. It is running already: use it (./run start joins it), or close its window first.'
     if kind == 'copy':
         where = f', from the copy in {holder["folder"]}' if holder.get('folder') else ''
         who = f'Port {port} is held by another copy of Prometheus: {name}{where}'
@@ -405,6 +457,11 @@ def main(argv):
         if argv[:1] == ['choose']:
             port, words = choose(root, app, port_range(span), again)
             out = dict(ok=True, port=port, say=words)
+        elif argv[:1] == ['enlist']:
+            port = recorded(root)
+            ok = enlist(root, port)
+            out = dict(ok=ok, port=port, say=f'This copy is in the book under port {port}.' if ok else
+                       'Nothing written down to enlist.' if not port else f'Port {port} is in the book under another copy.')
         elif argv[:1] == ['check']:
             ok, port, words = check(root, app, again)
             out = dict(ok=ok, port=port, say=words)
