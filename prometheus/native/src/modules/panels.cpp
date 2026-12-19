@@ -854,8 +854,11 @@ private:
         if (th.released) {
             if (down_.on && !down_.scrub && down_.mk >= 0) {           // a click on a marker picks it out; the playhead stays
                 std::string nm = markerName(p, down_.mk);
-                pick(app, nm);
-                if (down_.mk >= 1000 && hasScore(p, p.caught[down_.mk - 1000]) && S.highlighted == nm) { open_.insert(p.name + "/" + nm); issuesShut_ = false; }
+                // a newer result may have come while the button was held: that marker may be gone (empty name)
+                if (!nm.empty()) {
+                    pick(app, nm);
+                    if (down_.mk >= 1000 && hasScore(p, p.caught[down_.mk - 1000]) && S.highlighted == nm) { open_.insert(p.name + "/" + nm); issuesShut_ = false; }
+                }
             }
             down_ = Down{};
             scrub_ = false;
