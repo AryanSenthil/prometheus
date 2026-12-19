@@ -161,7 +161,17 @@ def _part_image(screen, camera_normal, topology, width, height):
                                   depth[y, x - 1], depth[y, x + 1]))
         visible = (points[:, 2] - bottom + 1.25) * resolution + 1 >= near
         grey[y[visible], x[visible]] = 55
-    return np.repeat(grey[:, :, None], 3, axis=2)
+    return np.repeat(grey[:, :, None], 3, axis=2), depth, resolution, bottom
+
+
+def _hidden(marks, depth, resolution, bottom, slack):
+    """True where more of the part lies in front of an anchor than its slack (screen units)."""
+    x, y = np.rint(marks[:, :2]).astype(int).T
+    height, width = depth.shape
+    inside = (x >= 0) & (x < width) & (y >= 0) & (y < height)
+    found = np.zeros(len(marks), dtype=np.int64)
+    found[inside] = depth[y[inside], x[inside]]
+    return (found > 0) & ((found - 1) / resolution + bottom - marks[:, 2] > slack)
 
 
 def _text(image, x, y, text, scale, ink):
@@ -172,12 +182,13 @@ def _text(image, x, y, text, scale, ink):
         image[y:y + 7 * scale, left:left + 5 * scale][stamp] = ink
 
 
-def _disk(image, point, radius, ink, blend=False):
+def _disk(image, point, radius, ink, blend=False, hole=0):
     x, y = np.rint(point).astype(int)
     h, w = image.shape[:2]
     x0, x1 = max(0, x - radius), min(w, x + radius + 1)
     y0, y1 = max(0, y - radius), min(h, y + radius + 1)
-    mask = (np.arange(y0, y1)[:, None] - y)**2 + (np.arange(x0, x1) - x)**2 <= radius**2
+    distance = (np.arange(y0, y1)[:, None] - y)**2 + (np.arange(x0, x1) - x)**2
+    mask = (distance <= radius**2) & (distance >= hole**2)
     patch = image[y0:y1, x0:x1]
     patch[mask] = (patch[mask].astype(int) + ink) // 2 if blend else ink
 
@@ -270,7 +281,7 @@ def _projection(triangles, points, camera, width, height, top, side, bottom):
     center = np.r_[(high + low) / 2, 0]
     multiplier = scale * np.array([1, -1, 1])
     offset = np.r_[origin, 0]
-    return (projected - center) * multiplier + offset, (marks - center) * multiplier + offset
+    return (projected - center) * multiplier + offset, (marks - center) * multiplier + offset, scale
 
 
 def _write_png(path, image):
@@ -307,7 +318,9 @@ def draw(triangles, pull, lumps, out_dir, size=900, views=None) -> dict:
 
     The default order is `pull-iso`, `opposite-iso`, `parting`, and `across-pull`.
     Pass a sequence of view names to choose the output order and subset.
-    The longest side is `size`. Every supplied lump is drawn as draft caught steel.
+    The longest side is `size`, grown only when the gutters cannot hold every balloon.
+    Every supplied lump is drawn as draft caught steel: a filled dot when its anchor is in sight,
+    a ring when the part lies in front of it. `hidden` lists those ringed balloon numbers per view.
     """
     global np
     import numpy as np
@@ -344,39 +357,50 @@ def draw(triangles, pull, lumps, out_dir, size=900, views=None) -> dict:
         legend.append(dict(n=i, name=lump["name"], feature=lump.get("feature"),
                            mm3=float(lump["mm3"]), action=_action_words(kind, direction)))
 
-    width, height = size, round(.72 * size)
-    margin = max(6, size // 45)
-    font = max(1, size // 450)
-    title_font = min(font, max(1, (width - 2 * margin - 56) // (6 * 23)))
-    header = margin + max(29, 20 * title_font)
-    digits = len(str(len(lumps)))
-    label_font = font
-    radius = 3 + int(np.ceil(np.hypot((6 * digits - 1) / 2, 3.5) * label_font))
-    if len(lumps) > 2 * ((height - margin - header - 2 * radius - 1) // (2 * radius + 5) + 1):
-        label_font = 1
-        radius = 3 + int(np.ceil(np.hypot((6 * digits - 1) / 2, 3.5)))
+    # Grow the image past `size` only when its two gutters cannot hold every balloon.
+    while True:
+        width, height = size, round(.72 * size)
+        margin = max(6, size // 45)
+        font = max(1, size // 450)
+        title_font = min(font, max(1, (width - 2 * margin - 56) // (6 * 23)))
+        header = margin + max(29, 20 * title_font)
+        digits = len(str(len(lumps)))
+        label_font = font
+        radius = 3 + int(np.ceil(np.hypot((6 * digits - 1) / 2, 3.5) * label_font))
+        if len(lumps) > 2 * ((height - margin - header - 2 * radius - 1) // (2 * radius + 5) + 1):
+            label_font = 1
+            radius = 3 + int(np.ceil(np.hypot((6 * digits - 1) / 2, 3.5)))
+        if len(lumps) <= 2 * ((height - margin - header - 2 * radius - 1) // (2 * radius + 5) + 1):
+            break
+        size += max(10, size // 10)
     move_length = max(13, round(.043 * size))
     inset = margin + 2 * radius + 12 + move_length
     frame = _pull_frame(pull)
-    paths = []
+    # An anchor is hidden when the part lies in front of it by more than 1 % of the part's size.
+    slack_mm = .01 * np.ptp(tri.reshape(-1, 3), axis=0).max() if len(tri) else 0.
+    dot = max(4, round(.009 * size))
+    paths, hidden = [], {}
     out_dir = Path(out_dir)
     if names:
         out_dir.mkdir(parents=True, exist_ok=True)
     for name in names:
         title, direction = _VIEWS[name]
         camera = _camera(frame, np.asarray(direction))
-        screen, marks = _projection(tri, points, camera, width, height,
-                                    header + move_length, inset, margin + move_length)
+        screen, marks, scale = _projection(tri, points, camera, width, height,
+                                           header + move_length, inset, margin + move_length)
         camera_normal = normal @ camera.T
-        image = _part_image(screen, camera_normal, topology, width, height)
+        image, depth, resolution, bottom = _part_image(screen, camera_normal, topology, width, height)
+        behind = _hidden(marks, depth, resolution, bottom, slack_mm * scale)
+        hidden[name] = [int(i) for i in np.flatnonzero(behind) + 1]
         centers, leaders = _balloons(marks[:, :2], width, height, header, radius, margin)
         display_axes = camera * np.array([1, -1, 1])[:, None]
 
         for a, elbow, point in leaders:
             _line(image, a, elbow, 86)
             _line(image, elbow, point, 86)
-        for point in marks[:, :2]:
-            _disk(image, point, max(4, round(.009 * size)), [215, 35, 35], blend=True)
+        # A filled dot is caught steel in sight; a ring is caught steel with the part in front of it.
+        for point, back in zip(marks[:, :2], behind):
+            _disk(image, point, dot, [215, 35, 35], blend=True, hole=dot - max(2, size // 300) if back else 0)
         for point, action in zip(marks[:, :2], actions):
             if np.any(action):
                 _arrow(image, point, display_axes @ action, move_length)
@@ -392,10 +416,12 @@ def draw(triangles, pull, lumps, out_dir, size=900, views=None) -> dict:
         _text(image, margin, margin, title, title_font, 35)
         if lumps:
             _text(image, margin, margin + 7 * title_font + 6, "DRAFT CAUGHT STEEL", 1, 82)
+            if behind.any() and margin + 7 * title_font + 24 < header:
+                _text(image, margin, margin + 7 * title_font + 17, "RINGS ARE HIDDEN", 1, 82)
         pull_origin = np.array([width - margin - 11, margin + 22])
         _text(image, int(pull_origin[0] - 31), margin + 2, "PULL", 1, 55)
         _arrow(image, pull_origin, display_axes @ pull, 22)
         path = out_dir / f"{name}.png"
         _write_png(path, image)
         paths.append(str(path))
-    return dict(paths=paths, legend=legend)
+    return dict(paths=paths, legend=legend, hidden=hidden)

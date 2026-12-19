@@ -104,6 +104,9 @@ def check(triangles, pull, lumps, out_dir):
         assert (row["n"], row["name"], row["mm3"], row["feature"]) == (
             i, lump["name"], lump["mm3"], lump["feature"])
         assert row["action"].split()[0] == lump["action"]["kind"]
+    # Ringed (hidden) balloons are named per view with numbers from the legend.
+    assert list(result["hidden"]) == [path.stem for path in paths]
+    assert all(set(rings) <= set(range(1, len(lumps) + 1)) for rings in result["hidden"].values())
     geometry = {}
     for path, layout in zip(paths, layouts):
         assert len(layout[0]) == len(lumps)
@@ -115,7 +118,7 @@ def check(triangles, pull, lumps, out_dir):
         assert np.any(red) == bool(lumps), f"Wrong caught marker colour in {path}"
     assert elapsed < 3., f"Four views in {elapsed:.3f} s (limit 3 s)"
     return dict(triangles=len(triangles), import_s=round(_import_seconds, 4),
-                draw_s=round(elapsed, 4), geometry=geometry)
+                draw_s=round(elapsed, 4), geometry=geometry, hidden=result["hidden"])
 
 
 def _step_input(path, mesh):
