@@ -33,6 +33,7 @@ import checks_r4_selfcheck as r4_selfcheck_checks  # noqa: E402
 import checks_r4_app2 as r4_app2_checks  # noqa: E402
 import checks_r4_setup as r4_setup_checks  # noqa: E402
 import checks_r5_disk as r5_disk_checks  # noqa: E402
+import checks_r5_app as r5_app_checks  # noqa: E402
 
 # (name, function, needs the app, in quick). Cheap ones first, so a broken window or app fails before the long judging.
 CHECKS = [
@@ -123,6 +124,15 @@ CHECKS = [
     ('setup-feedback-non-ascii', r4_setup_checks.feedback_non_ascii, False, True),
     # round 5: disk
     ('r5-proved-on-disk', r5_disk_checks.proved_on_disk, True, False),
+    # round 5: app
+    ('r5-app-damaged-sessions', r5_app_checks.damaged_sessions, True, True),
+    ('r5-app-window-waits', r5_app_checks.window_waits, True, True),
+    ('r5-app-wrong-numbers', r5_app_checks.wrong_numbers, True, True),
+    ('r5-app-minus-lump', r5_app_checks.minus_lump, True, True),
+    ('r5-app-not-objects', r5_app_checks.not_objects, True, True),
+    ('r5-app-comment-surrogate', r5_app_checks.comment_surrogate, False, True),
+    ('r5-app-look-and-view', r5_app_checks.look_and_view, True, True),
+    ('r5-app-ways-ceiling', r5_app_checks.ways_ceiling, False, True),
 ]
 
 

@@ -36,6 +36,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 BUDGET = 8.0                       # seconds a build tool waits for the exact build before it answers (the answer time)
 CEILING = 120.0                    # seconds the exact build may go on in the background after that, before it is stopped
+WAYS_CEILING = 60.0                # seconds the app's own background search for ways out may take, before it is stopped
 PROGRESS_EVERY = 1.5               # seconds between window updates of a build still checking
 QUICK = 'prometheus.engine.quick'  # the quick mold: a draft pull, caught lumps and proposals in about a second, nothing proved
 DRAFT_WAIT = 2.0                   # seconds open_file waits for the drafts of the file before it answers
@@ -45,6 +46,7 @@ NO_WINDOW = 'The window is not connected.'
 NO_WINDOW_DO = 'Open the window beside the chat, then ask again. Everything that does not need it still works.'
 FEEDBACK = HERE.parent / 'feedback'      # comments: beside the prometheus folder, in a checkout and in a shared copy
 COMMENT_MOST = 4000                      # characters in one comment
+WINDOW_TOOLS = ('view', 'clicked', 'picture')   # they wait for the window without holding the tools lock, so a silent window holds up no other tool
 
 
 class Refusal(Exception):
@@ -92,6 +94,15 @@ def unit(v):
 
 def dot(a, b):
     return sum(x * y for x, y in zip(a, b))
+
+
+def finite(x):
+    """A plain number (not true or false) that is neither NaN nor infinite."""
+    return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
+
+
+def finite3(v):
+    return isinstance(v, (list, tuple)) and len(v) == 3 and all(finite(c) for c in v)
 
 
 PENDING = dict(value=None, band=None, because=[])     # a demolding score while the ways are still searched
@@ -969,7 +980,7 @@ class Tools:
             raise Refusal(f"The call to {name} needs {' and '.join(missing)}.", send_hint(name))
         if name == 'comment':           # never waits for a build: a comment only reads what is on screen
             return self.comment(**args)
-        if name in ('wait_build', 'look', 'try'):   # these wait (for a build, a draft) without holding the session
+        if name in ('wait_build', 'look', 'try', *WINDOW_TOOLS):   # these wait (for a build, a draft, the window) without holding the session
             try:
                 return getattr(self, 'try_' if name == 'try' else name)(**args)
             except Refusal as refusal:
@@ -1059,6 +1070,8 @@ class Tools:
 
     def point(self, spec):
         if isinstance(spec, (list, tuple)) and len(spec) == 3 and all(isinstance(x, (int, float)) for x in spec):
+            if not finite3(spec):
+                raise Refusal('A point is three numbers in millimetres, none of them NaN or infinite.', 'Use [x, y, z] in millimetres.')
             return [float(x) for x in spec]
         if isinstance(spec, str) and spec.strip().lower() == 'clicked':
             click = self.bridge.call('clicked')
@@ -1142,7 +1155,7 @@ class Tools:
             faces = [faces]                       # one point given bare
         out = []
         for f in faces:
-            if isinstance(f, str) and f.strip().isdigit():
+            if isinstance(f, str) and f.strip().isdecimal():     # not isdigit: a superscript 2 is a digit int() refuses
                 f = int(f)
             if isinstance(f, bool):
                 raise Refusal('A face is a number or a point.')
@@ -1150,9 +1163,9 @@ class Tools:
                 if not 0 <= f < n:
                     raise Refusal(f'{s.current} has faces 0 to {n - 1}; there is no face {f}.', 'Call faces to see them.')
                 item = f
-            elif isinstance(f, (list, tuple)) and len(f) == 3 and all(isinstance(x, (int, float)) for x in f):
+            elif finite3(f):
                 item = dict(at=[float(x) for x in f])
-            elif isinstance(f, dict) and isinstance(f.get('at'), (list, tuple)) and len(f['at']) == 3:
+            elif isinstance(f, dict) and finite3(f.get('at')):
                 item = dict(at=[float(x) for x in f['at']])
             else:
                 raise Refusal('A face is a number from the faces tool, or an [x, y, z] point on it.')
@@ -1186,7 +1199,7 @@ class Tools:
     def check_step(step):
         if step is None:
             return None
-        if isinstance(step, bool) or not isinstance(step, (int, float)) or step != int(step) or step < 1:
+        if not finite(step) or step != int(step) or step < 1:
             raise Refusal('step is a whole number from 1: pieces with the same step move together, lower steps first.')
         return int(step)
 
@@ -1198,7 +1211,7 @@ class Tools:
             cut = [cut]
         out = []
         for c in cut if isinstance(cut, list) else [None]:
-            ok = isinstance(c, dict) and all(isinstance(c.get(k), (list, tuple)) and len(c[k]) == 3 for k in ('at', 'normal'))
+            ok = isinstance(c, dict) and all(finite3(c.get(k)) for k in ('at', 'normal'))
             if not ok:
                 raise Refusal('cut is a list of planes, each {"at": [x, y, z], "normal": [x, y, z]}; only steel on the side the normal '
                               'points to is used.')
@@ -1263,8 +1276,9 @@ class Tools:
 
     # ---- building and telling
 
-    def publish(self, s, said):
-        s.write(said)
+    def publish(self, s, said, written=False):
+        if not written:
+            s.write(said)
         self.published_builds = dict(s.built)
         self.bridge.published()
         for name, b in s.built.items():
@@ -1281,14 +1295,14 @@ class Tools:
         eng = self.engine.get()
         retained = b.pop('retained', None)
         if retained is not None:
-            answer = eng.ways(retained, budget=BUDGET)
+            answer = eng.ways(retained, budget=WAYS_CEILING)     # in the background: not cut at a tool's answer time
             if answer['status'] != 'unavailable':
                 return answer
         if not current():
             return None
         # The worker may have evicted this build. Prove once with ways enabled.
         # Only attach offers if the full rebuild reproduced the same moving and stationary steel.
-        full = eng.build(b['tri'], b['entry']['pull'], **b['args'], ways=True)
+        full = eng.build(b['tri'], b['entry']['pull'], **dict(b['args'], budget=WAYS_CEILING), ways=True)
         with tempfile.TemporaryDirectory(dir=s.folder) as temp:
             fresh = eng.save(full, temp, safe_name(name))
             old = s.cache[b['key']]
@@ -1537,7 +1551,7 @@ class Tools:
         doc = {}
         if source.suffix.lower() == '.json':
             try:
-                doc = json.loads(source.read_text(encoding='utf-8'))
+                doc = json.loads(source.read_text(encoding='utf-8-sig'))     # an old Notepad's save starts with a byte-order mark
             except (ValueError, UnicodeDecodeError):
                 doc = {}
             if not isinstance(doc, dict) or doc.get('format') != 'prometheus-session-2':
@@ -1584,8 +1598,11 @@ class Tools:
         try:
             return self.open_session(folder, file, parts, solids, log, doc, started)
         except BaseException:
-            for s in self.opening:            # its drafts stop and write nothing more
+            for s in self.opening:            # its drafts and builds stop and write nothing more
+                if s is self.session:
+                    continue
                 s.closed = True
+                s.stop_all()
                 s.drafting.shutdown(wait=False, cancel_futures=True)
             if self.session is None or self.session.folder != folder:    # nothing half-made is left behind
                 import shutil
@@ -1606,14 +1623,58 @@ class Tools:
         names, seen = {p['name'] for p in parts}, set()
         for d in log:
             if not (isinstance(d, dict) and isinstance(d.get('id'), str) and d.get('kind') in (*PIECE_KINDS, 'pull', 'guess', 'order', 'undo')
-                    and d.get('part') in names and d['id'] not in seen):
+                    and isinstance(d.get('part'), str) and d['part'] in names and d['id'] not in seen):
                 raise Refusal(f"The list of decisions in that session.json is damaged at {str(d.get('id') if isinstance(d, dict) else d)[:20]}.",
                               damaged)
-            if d['kind'] == 'undo' and d.get('undoes') not in seen:
-                raise Refusal(f"The list of decisions in that session.json is damaged: {d['id']} undoes "
+            if d['kind'] == 'undo' and (not isinstance(d.get('undoes'), str) or d['undoes'] not in seen):
+                raise Refusal(f"The list of decisions in that session.json is damaged: {d['id'][:20]} undoes "
                               f"{str(d.get('undoes'))[:20]}, which is not above it.", damaged)
+            problem = Tools.entry_problem(d)
+            if problem:
+                raise Refusal(f"The list of decisions in that session.json is damaged at {d['id'][:20]}: {problem}.", damaged)
             seen.add(d['id'])
+        book = doc.get('lump_book')
+        for name, known in (book.items() if isinstance(book, dict) else []):
+            if not (isinstance(known, dict) and isinstance(known.get('pull'), str) and type(known.get('next')) is int
+                    and known['next'] >= 1 and isinstance(known.get('known'), dict)
+                    and all(isinstance(k, str) and finite3(v) for k, v in known['known'].items())):
+                raise Refusal(f'The lump names in that session.json are damaged at {str(name)[:20]}.', damaged)
         return parts, log
+
+    @staticmethod
+    def entry_problem(d):
+        """What is damaged in one saved decision, in words, or None: every direction three finite numbers with a length,
+        every point three finite numbers, a step a whole number, and the entry readable as words."""
+        items = d.get('items') if d['kind'] == 'keep' else [d]
+        if not isinstance(items, list) or not items:
+            return 'its kept pieces are not a list'
+        for item in items:
+            if not isinstance(item, dict):
+                return 'a kept piece is not a decision'
+            kind = item.get('kind') if d['kind'] == 'keep' else d['kind']
+            if d['kind'] == 'keep' and kind not in ('slider', 'lifter', 'ejector', 'pin', 'order'):
+                return 'a kept piece is not a slider, lifter or pin'
+            if kind in ('pull', 'slider', 'lifter', 'ejector', 'pin') and not (finite3(item.get('dir')) and any(item['dir'])):
+                return 'its direction is not three numbers with a length'
+            if item.get('at') is not None and not finite3(item['at']):
+                return 'its point is not three numbers'
+            if item.get('step') is not None and (type(item['step']) is not int or item['step'] < 0):
+                return 'its step is not a whole number'
+            if item.get('diameter_mm') is not None and not (finite(item['diameter_mm']) and item['diameter_mm'] > 0):
+                return 'its diameter is not a number above 0'
+            cut = item.get('cut')
+            if cut is not None and not (isinstance(cut, list) and all(isinstance(c, dict) and finite3(c.get('at')) and finite3(c.get('normal'))
+                                                                      and any(c['normal']) for c in cut)):
+                return 'its cut is not a list of planes'
+            faces = item.get('faces')
+            if faces is not None and not (isinstance(faces, list) and all((type(f) is int and f >= 0) or (isinstance(f, dict) and finite3(f.get('at')))
+                                                                          for f in faces)):
+                return 'its faces are not face numbers or points'
+        try:
+            Session.words(d)
+        except Exception:
+            return 'it cannot be read'
+        return None
 
     @staticmethod
     def session_step(source, stored):
@@ -1644,8 +1705,6 @@ class Tools:
         drafting = time.perf_counter()
         read_s = round(time.perf_counter() - started, 2)
         say = first = f"Opened {file.name}: {plural(len(parts), 'part')}, read in {read_s} s. "
-        if self.session is not None:            # the file open until now: its builds in the background end here
-            self.session.stop_all()
         if log:
             state = s.fold()[0]
             built = [p['name'] for p in parts if state[p['name']]['pull'] and self.rebuild(s, p['name'])[0]]
@@ -1675,12 +1734,14 @@ class Tools:
         self.wait_drafts(s, drafting + DRAFT_WAIT)
         words = self.draft_words(s, s.current)
         say = first + (words + ' ' if words else '') + say[len(first):]
+        s.write(say)                            # anything wrong in the new session fails here, while the open one is untouched
         old, self.session = self.session, s
-        if old is not None and old is not s:    # the file open until now: drafts still being worked out are dropped
+        if old is not None and old is not s:    # the file open until now: its builds end, its drafts are dropped
+            old.stop_all()
             old.closed = True
             if getattr(old, 'drafting', None):
                 old.drafting.shutdown(wait=False, cancel_futures=True)
-        self.publish(s, say)
+        self.publish(s, say, written=True)
         for name, rec in list(s.running.items()):
             self.follow(s, name, rec)
         state = s.fold()[0]
@@ -1825,12 +1886,15 @@ class Tools:
                 return None
             if isinstance(one, int):
                 n = one
-            elif isinstance(one, float) and one == int(one):
+            elif isinstance(one, float):
+                if not (math.isfinite(one) and one == int(one)):
+                    raise Refusal(f'{one} is not a draft lump: a lump is its whole number from the card, or its name.',
+                                  'Call look for the numbers.')
                 n = int(one)
             elif isinstance(one, str):
-                m = re.fullmatch(r'\s*(?:draft\s*lump|draft|lump|balloon|no\.?|#)?\s*-?\s*(\d+)\s*', one, re.I)
-                if m:
-                    n = int(m.group(1))
+                m = re.fullmatch(r'\s*(?:draft\s*lump|draft|lump|balloon|no\.?|#)?\s*(-?)\s*(\d+)\s*', one, re.I)
+                if m:                               # "-1" is -1, refused below as the number -1 is, never lump 1
+                    n = -int(m.group(2)) if m.group(1) else int(m.group(2))
                 else:
                     same = [k for k, l in enumerate(lumps, 1) if (l.get('name') or '').lower() == one.strip().lower()]
                     if len(same) > 1:
@@ -1859,7 +1923,8 @@ class Tools:
                 raise Refusal('Another file was opened meanwhile.', 'Call look again for the file open now.')
             state = s.fold()[0]
             block = s.draft_block(name, state, meshes=False)
-            pics = [str(Path(f).resolve()) for f in (d.pictures or {}).get('paths', [])]
+            drawn = [str(Path(f).resolve()) for f in (d.pictures or {}).get('paths', [])]
+            pics = [f for f in drawn if Path(f).is_file()]      # never a picture that is no longer on disk
             n = len(block['lumps'])
             lead = f"Card and {plural(len(pics), 'picture')} of {name}"
             if block['status'] == 'draft':
@@ -1871,7 +1936,11 @@ class Tools:
             else:
                 say = (f"{lead}: a draft for pull {block['pull_words']}, but the pull in force is "
                        f"{dir_words(state[name]['pull']['dir'])}, so its lumps do not apply now.")
-            if not pics:
+            if not pics and not d.drawn.is_set():
+                say += ' The pictures are still being drawn; call look again in a few seconds.'
+            elif not pics and drawn:
+                say += ' The pictures are no longer on disk; open the file again to draw them again.'
+            elif not pics:
                 say += ' The pictures could not be drawn' + (f': {d.picture_error}.' if d.picture_error else '.')
             return self.answer(say, part=name, status=block['status'], card=d.card, draft=block, pictures=pics,
                                legend=(d.pictures or {}).get('legend', []), seconds=dict(draft=d.seconds, pictures=d.picture_seconds))
@@ -2245,7 +2314,7 @@ class Tools:
             raise Refusal('piece must be "slider" or "lifter".', 'For an ejector pin use add_pin.')
         if direction is None:
             raise Refusal('Which way should it go?', 'Give a direction, or way: 1, 2 or 3 from the caught list.')
-        if step_mm is not None and (piece != 'lifter' or not isinstance(step_mm, (int, float)) or step_mm <= 0):
+        if step_mm is not None and (piece != 'lifter' or not finite(step_mm) or step_mm <= 0):
             raise Refusal('step_mm is for a lifter and is a number above zero.')
         d, source = self.direction(direction)
         if way is not None:
@@ -2259,7 +2328,7 @@ class Tools:
     def add_pin(self, point, direction, diameter_mm=None, why=None, step=None):
         s = self.need_session()
         pull = self.pull_of(s)
-        if isinstance(diameter_mm, bool) or not (isinstance(diameter_mm, (int, float)) and diameter_mm > 0):
+        if not (finite(diameter_mm) and diameter_mm > 0):
             raise Refusal('A pin needs a diameter: diameter_mm, a number above zero.', 'Ask the engineer how big the pin is.')
         at = self.point(point)
         d, source = self.direction(direction)
@@ -2314,7 +2383,7 @@ class Tools:
                 d, source = self.direction(direction)
             lead = f"Core pin filling face {face[0]}, leaving {way_words(d, source, pull['dir'])}, recorded as"
         else:
-            if isinstance(diameter_mm, bool) or not (isinstance(diameter_mm, (int, float)) and diameter_mm > 0):
+            if not (finite(diameter_mm) and diameter_mm > 0):
                 raise Refusal('A pin placed by a point needs diameter_mm, a number above zero.', 'Ask the engineer how big it is.')
             fields['at'], fields['diameter_mm'] = r(self.point(at), 4), diameter_mm
             d, source = self.direction(direction)
@@ -2329,6 +2398,10 @@ class Tools:
         rows = self.face_table(s)
         if not rows:
             raise Refusal('The engine gave no face list for this file.', 'Ask the engineer to click the faces instead.')
+        if min_area is not None and not finite(min_area):
+            raise Refusal('min_area is a number of square millimetres.', 'Send min_area as a number, such as 100, or leave it out.')
+        if limit is not None and not finite(limit):
+            raise Refusal('limit is how many faces to list, a whole number from 1 to 200.', 'Send limit as a number, such as 40, or leave it out.')
         want = None
         if facing is not None:
             want = self.direction(facing)[0]
@@ -2465,7 +2538,8 @@ class Tools:
     def view(self, opening=None, look_from=None, section=None, section_through=None, highlight=None, show=None, hide=None,
              section_turn=None, section_push=None, section_flip=None, show_way=None, ways=None, issues=None, labels=None,
              section_on=None, section_depth=None):
-        s = self.need_session()
+        with self.lock:
+            s = self.need_session()
         if not self.bridge.connected():
             raise Refusal(NO_WINDOW, NO_WINDOW_DO)
         args = {}
@@ -2526,15 +2600,15 @@ class Tools:
         if section_turn is not None or section_push is not None or section_flip is not None or section_depth is not None:
             sec = args.get('section') or {}
             if section_depth is not None:
-                if isinstance(section_depth, bool) or not isinstance(section_depth, (int, float)):
+                if not finite(section_depth):
                     raise Refusal('section_depth is a number of millimetres: how far the cut is from where it was laid (into the material for a face cut).')
                 sec['depth'] = float(section_depth)
             if section_turn is not None:
-                if not (isinstance(section_turn, list) and len(section_turn) == 2 and all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in section_turn)):
+                if not (isinstance(section_turn, list) and len(section_turn) == 2 and all(finite(x) for x in section_turn)):
                     raise Refusal('section_turn is two numbers in degrees: [about the screen\'s right axis, about its up axis].')
                 sec['turn'] = [float(x) for x in section_turn]
             if section_push is not None:
-                if isinstance(section_push, bool) or not isinstance(section_push, (int, float)):
+                if not finite(section_push):
                     raise Refusal('section_push is a number of millimetres added to section_depth: into the material for a face cut, along the normal for the others.')
                 sec['push'] = float(section_push)
             if section_flip is not None:
@@ -2553,7 +2627,10 @@ class Tools:
                    section=st.get('section'), highlighted=st.get('highlighted'), hidden=st.get('hidden', []),
                    switches=st.get('switches'), showing_way=st.get('show_way'))
         say = st.get('text') or f"Timeline at {r(st.get('opening', 0), 2)}."
-        return self.answer(say + self.still_checking(s) + self.stopped_note(s) + self.draft_note(s), **out, **self.checking_fields(s))
+        with self.lock:
+            if self.session is not s:
+                raise Refusal('Another file was opened while the window was asked.', 'Ask again about the file open now.')
+            return self.answer(say + self.still_checking(s) + self.stopped_note(s) + self.draft_note(s), **out, **self.checking_fields(s))
 
     @staticmethod
     def stopped_note(s):
@@ -2574,46 +2651,54 @@ class Tools:
         return dict(build_status='checking', checking=checking_status(rec)) if rec else {}
 
     def clicked(self):
-        s = self.need_session()
+        with self.lock:
+            s = self.need_session()
         click = self.bridge.call('clicked')
-        if not click:
-            return self.answer('Nothing has been clicked yet.', clicked=None)
-        out = dict(part=click.get('part'), kind=click.get('kind'), name=click.get('name'), point=r(click['point'], 3),
-                   normal=r(click['normal'], 4), facing=dir_words(click['normal']), on_cut=click.get('onCut', False))
-        if click.get('kind') == 'part':
-            number = self.face_of_tri(s, click.get('part'), click.get('tri'))
-            if number is not None:
-                out['face_number'] = number
-            marks = [self.face_of_tri(s, click.get('part'), m.get('tri')) for m in click.get('marks') or []]
-            out['marked'] = [m for m in marks if m is not None]
-            face = self.face_at(s, click)
-            words = 'a face'
-            if face:
-                out['face'] = {k: (r(v, 3) if isinstance(v, (list, float)) else v) for k, v in face.items()}
-                if face['kind'] == 'plane':
-                    words = 'a flat face'
-                elif face['kind'] in ('cylinder', 'cone'):
-                    words = f"a round face, radius {r(face.get('radius', 0), 2)} mm, axis {dir_words(face['axis'])}"
-            say = (f"You clicked {words}" + (f" (face {number})" if number is not None else '') + f" of {click.get('part')}, "
-                   f"facing {out['facing']}, at {r(click['point'], 1)}."
-                   + (f" Marked: faces {', '.join(map(str, out['marked']))}." if len(out['marked']) > 1 else ''))
-        elif click.get('kind') == 'caught':
-            say = f"You clicked {click.get('name')}, a caught lump."
-        else:
-            say = f"You clicked {click.get('name')}, at {r(click['point'], 1)}."
-        return self.answer(say, **out)
+        with self.lock:
+            if self.session is not s:
+                raise Refusal('Another file was opened while the window was asked.', 'Ask again about the file open now.')
+            if not click:
+                return self.answer('Nothing has been clicked yet.', clicked=None)
+            out = dict(part=click.get('part'), kind=click.get('kind'), name=click.get('name'), point=r(click['point'], 3),
+                       normal=r(click['normal'], 4), facing=dir_words(click['normal']), on_cut=click.get('onCut', False))
+            if click.get('kind') == 'part':
+                number = self.face_of_tri(s, click.get('part'), click.get('tri'))
+                if number is not None:
+                    out['face_number'] = number
+                marks = [self.face_of_tri(s, click.get('part'), m.get('tri')) for m in click.get('marks') or []]
+                out['marked'] = [m for m in marks if m is not None]
+                face = self.face_at(s, click)
+                words = 'a face'
+                if face:
+                    out['face'] = {k: (r(v, 3) if isinstance(v, (list, float)) else v) for k, v in face.items()}
+                    if face['kind'] == 'plane':
+                        words = 'a flat face'
+                    elif face['kind'] in ('cylinder', 'cone'):
+                        words = f"a round face, radius {r(face.get('radius', 0), 2)} mm, axis {dir_words(face['axis'])}"
+                say = (f"You clicked {words}" + (f" (face {number})" if number is not None else '') + f" of {click.get('part')}, "
+                       f"facing {out['facing']}, at {r(click['point'], 1)}."
+                       + (f" Marked: faces {', '.join(map(str, out['marked']))}." if len(out['marked']) > 1 else ''))
+            elif click.get('kind') == 'caught':
+                say = f"You clicked {click.get('name')}, a caught lump."
+            else:
+                say = f"You clicked {click.get('name')}, at {r(click['point'], 1)}."
+            return self.answer(say, **out)
 
     def picture(self):
-        s = self.need_session()
+        with self.lock:
+            s = self.need_session()
         data = self.bridge.call('picture', wait=20)
         if not (isinstance(data, str) and data.startswith('data:image/jpeg;base64,')):
             raise Refusal('The window did not return a picture.', 'Make sure the window is showing, then ask again.')
-        (s.folder / 'pictures').mkdir(exist_ok=True)
-        path = s.folder / 'pictures' / f"picture-{len(list((s.folder / 'pictures').glob('*.jpg'))) + 1}.jpg"
-        raw = data.split(',', 1)[1]
-        path.write_bytes(base64.b64decode(raw))
-        return self.answer(f'Picture taken and saved as {path.name}.' + self.still_checking(s) + self.draft_note(s), file=str(path), image=raw,
-                           kb=round(len(raw) * 3 / 4 / 1024), **self.checking_fields(s))
+        with self.lock:                          # one picture numbered and written at a time
+            if self.session is not s:
+                raise Refusal('Another file was opened while the window was asked.', 'Ask again about the file open now.')
+            (s.folder / 'pictures').mkdir(exist_ok=True)
+            path = s.folder / 'pictures' / f"picture-{len(list((s.folder / 'pictures').glob('*.jpg'))) + 1}.jpg"
+            raw = data.split(',', 1)[1]
+            path.write_bytes(base64.b64decode(raw))
+            return self.answer(f'Picture taken and saved as {path.name}.' + self.still_checking(s) + self.draft_note(s), file=str(path), image=raw,
+                               kb=round(len(raw) * 3 / 4 / 1024), **self.checking_fields(s))
 
     def comment(self, text, who=None):
         """A tester's comment, saved as feedback/C-NNN.md beside the prometheus folder, with a picture of the window
@@ -2629,6 +2714,12 @@ class Tools:
         who = ' '.join((who or '').split())
         if len(who) > 80:
             raise Refusal(f'The name is {len(who)} characters long; at most 80.', 'Send a shorter name, or leave who out.')
+        for words in (text, who):                # half of a letter pair cannot be written to the note: refused before anything is
+            try:
+                words.encode('utf-8')
+            except UnicodeEncodeError:
+                raise Refusal('The comment holds a broken letter (half of a letter pair), so it cannot be saved.',
+                              'Send it again with that letter or emoji typed again.') from None
         screen, picture, why_none = None, None, 'no window is connected'
         if self.bridge.connected():
             try:
@@ -3036,14 +3127,18 @@ def make_handler(tools, bridge, port):
                 return
             if (self.headers.get('Content-Type') or '').split(';')[0].strip().lower() != 'application/json':
                 return self.send(415, {'error': 'Send JSON (Content-Type: application/json).'})
+            path = urlsplit(self.path).path
+            unread = object()                   # a body that is not JSON; null is JSON, and a tool refuses it in words
             try:
                 size = int(self.headers.get('Content-Length') or 0)
-                body = json.loads(self.rfile.read(size) or b'{}') if 0 <= size < 64_000_000 else None
+                body = json.loads(self.rfile.read(size) or b'{}') if 0 <= size < 64_000_000 else unread
             except ValueError:
-                body = None
-            if body is None:
+                body = unread
+            if body is unread:
+                if path.startswith('/tool/'):   # every tool answer starts with say, this one too
+                    return self.send(400, dict(say='The body is not JSON. Send the arguments as a JSON object, such as {}.',
+                                               error='The body is not JSON.', do='Send the arguments as a JSON object, such as {}.'))
                 return self.send(400, {'error': 'The body is not JSON.'})
-            path = urlsplit(self.path).path
             if path == '/bridge/done' or path == '/bridge/click':
                 bridge.last_seen = time.time()
                 if isinstance(body, dict) and path == '/bridge/done':
