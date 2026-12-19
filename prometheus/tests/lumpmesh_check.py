@@ -94,6 +94,56 @@ def exposed_faces(cells):
     return sum(int(np.count_nonzero(np.diff(mask, axis=a))) for a in range(3))
 
 
+def naive_surface(cells):
+    """Two triangles per exposed cell face, no merging and no repair (what one would write first)."""
+    mask, low = lumpmesh._mask(cells)
+    out = []
+    for axis in range(3):
+        b, c = (axis + 1) % 3, (axis + 2) % 3
+        for sign in (1, -1):
+            shifted = np.roll(mask, -sign, axis=axis)
+            for cell in np.argwhere(mask & ~shifted):
+                quad = []
+                for db, dc in ((0, 0), (1, 0), (1, 1), (0, 1))[::sign]:
+                    p = cell.astype(float).copy()
+                    p[axis] += 1 if sign > 0 else 0
+                    p[b] += db
+                    p[c] += dc
+                    quad.append(p)
+                out += [(quad[0], quad[1], quad[2]), (quad[0], quad[2], quad[3])]
+    return np.array(out)
+
+
+def synthetic():
+    """The check on hand-made cells: it must catch the two faults, and the surface must not have them."""
+    failures = []
+    edge = np.array([[0, 0, 0], [1, 1, 0]])          # two cells sharing only an edge
+    corner = np.array([[0, 0, 0], [1, 1, 1]])        # two cells sharing only a corner
+    naive_edge, naive_corner = lumpmesh.check(naive_surface(edge)), lumpmesh.check(naive_surface(corner))
+    if naive_edge['watertight']:
+        failures.append('the check passed an edge with four triangles')
+    if naive_corner['pinched'] < 1:
+        failures.append('the check passed a pinched corner')
+    print(f"check on a naive surface: edge contact watertight={naive_edge['watertight']}; "
+          f"corner contact pinched={naive_corner['pinched']} (both must be caught)")
+    rng = np.random.default_rng(1)
+    count = added = 0
+    for trial in range(300):
+        cells = np.argwhere(rng.random(rng.integers(2, 9, size=3)) < rng.uniform(0.2, 0.8))
+        if not len(cells):
+            continue
+        info = lumpmesh.surface_info(cells)
+        facts = lumpmesh.check(lumpmesh.surface(cells, 1.0, np.eye(3), np.zeros(3)))
+        count += 1
+        added += info['added']
+        if not (facts['watertight'] and facts['oriented'] and facts['pinched'] == 0 and facts['degenerate'] == 0
+                and abs(facts['volume'] - info['cells'] - info['added']) < 1e-6):
+            failures.append(f'random cells {trial}: {facts}')
+    print(f'{count} random cell sets (2 to 8 cells a side, 20 to 80 % full): '
+          f'{count - len([f for f in failures if f.startswith("random")])} clean, volume = cells + {added} added')
+    return failures
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--parts', help='folder with housing*.step and tilted/cases.json')
@@ -102,11 +152,12 @@ def main():
     parser.add_argument('--stl', help='also keep the STLs in this folder')
     parser.add_argument('--only', help='only parts whose name contains this')
     args = parser.parse_args()
+    failures = synthetic()
     mold, source = load_mold(args.mold)
     print(f'quick mold: {source}')
     print(f"{'part':26s} {'lump':>4s} {'cells':>6s} {'added':>5s} {'tri':>6s} {'unmerged':>8s} {'ms first':>8s} "
           f"{'ms best':>7s} {'tight':>5s} {'orient':>6s} {'pinch':>5s} {'zero':>4s} {'vol/mm3':>8s} {'manifold3d':>10s}")
-    failures, slow, rows = [], [], []
+    slow, rows = [], []
     keep = Path(args.stl) if args.stl else None
     with tempfile.TemporaryDirectory() as scratch:
         for name, path, solid, pull, housing in parts(args.parts):
