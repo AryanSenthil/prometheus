@@ -63,7 +63,11 @@ struct Grid {
     int N = 4;
     double o[3]{}, cs[3]{1, 1, 1};
     std::vector<int> count, eb, et;
-    int cellOf(double v, int k) const { return (int)clampi(std::floor((v - o[k]) / cs[k]), 0, N - 1); }
+    int cellOf(double v, int k) const {
+        double f = std::floor((v - o[k]) / cs[k]);
+        if (std::isnan(f)) return 0;               // a NaN in a mesh: a cell inside the grid, never an index far outside it
+        return (int)clampi(f, 0, N - 1);
+    }
     int cell(double x, double y, double z) const { return (cellOf(x, 0) * N + cellOf(y, 1)) * N + cellOf(z, 2); }
 };
 }  // namespace
