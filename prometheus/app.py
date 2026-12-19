@@ -34,6 +34,10 @@ sys.path.insert(0, str(HERE.parent))
 BUDGET = 8.0                       # seconds a build tool waits for the exact build before it answers (the answer time)
 CEILING = 120.0                    # seconds the exact build may go on in the background after that, before it is stopped
 PROGRESS_EVERY = 1.5               # seconds between window updates of a build still checking
+QUICK = 'prometheus.engine.quick'  # the quick mold: a draft pull, caught lumps and proposals in about a second, nothing proved
+DRAFT_WAIT = 2.0                   # seconds open_file waits for the drafts of the file before it answers
+DRAFT_BUDGET = 2.0                 # the quick mold's own time budget for one part
+SAME_PULL = math.cos(math.radians(1.0))   # two pulls within 1° are the same pull
 NO_WINDOW = 'The window is not connected.'
 NO_WINDOW_DO = 'Open the window beside the chat, then ask again. Everything that does not need it still works.'
 FEEDBACK = HERE.parent / 'feedback'      # comments: beside the prometheus folder, in a checkout and in a shared copy
@@ -59,6 +63,11 @@ def r(x, places=3):
 
 def vol(x):
     return round(float(x), 1 if abs(x) >= 10 else 3)
+
+
+def vol_words(x):
+    """A volume to say: '410,412' above 1,000 mm³, else as vol gives it."""
+    return f'{float(x):,.0f}' if abs(x) >= 1000 else str(vol(x))
 
 
 def plural(n, word, many=None):
@@ -391,7 +400,7 @@ class Engine:
         try:
             started = time.perf_counter()
             self.module = importlib.import_module(self.name)
-            for heavy in ('numpy', 'manifold3d'):       # what every build needs; loaded now so the first build is quick
+            for heavy in ('numpy', 'manifold3d', QUICK, 'scipy.ndimage'):   # what builds and drafts need; loaded now so the first is quick
                 try:
                     importlib.import_module(heavy)
                 except ImportError:
@@ -546,6 +555,40 @@ def checking_status(rec):
     return dict(stage=stage, words=words, done=done, of=of, seconds=round(job.seconds(), 1))
 
 
+# ---------------------------------------------------------------- the draft: the quick mold's proposal, never a decision
+
+class Draft:
+    """One part's draft from the quick mold (`prometheus.engine.quick`), worked out in the background when the file
+    opens: a pull, the caught lumps at it with names, a proposed slider or lifter for each, a card of words and four
+    pictures. It lives in the session beside the builds and is never in the list of decisions: only set_pull, or keep
+    with a draft lump's number, carrying the engineer's word, makes a decision of any of it. Nothing in it is proved."""
+
+    def __init__(self, name):
+        self.name = name
+        self.done, self.drawn = threading.Event(), threading.Event()     # the result is in; the pictures are drawn
+        self.result = self.card = self.error = self.pictures = self.picture_error = self.grid_mm = None
+        self.seconds = self.picture_seconds = None
+        self.future = None
+        self.tried = {}            # try answers kept by their question, so asking again is instant
+
+    def stage(self):
+        return (self.done.is_set(), self.drawn.is_set())
+
+
+def kinds_words(names):
+    """['snap ledge'] * 8 + ['side hole'] -> '8 snap ledges and a side hole'; generic names are only counted."""
+    counts = {}
+    for n in names:
+        key = 'undercut' if re.search(r'\d', n) else n
+        counts[key] = counts.get(key, 0) + 1
+    def many(word, k):
+        if k == 1:
+            return ('an ' if word[:1] in 'aeiou' else 'a ') + word          # 'a USB-like slot', 'an undercut'
+        return f"{k} {word}{'es' if word.endswith(('s', 'x', 'ch', 'sh')) else 's'}"
+    parts = [many(w, k) for w, k in counts.items()]
+    return parts[0] if len(parts) == 1 else ', '.join(parts[:-1]) + ' and ' + parts[-1]
+
+
 # ---------------------------------------------------------------- the session: one open file
 
 PIECE_KINDS = ('slider', 'lifter', 'ejector', 'pin', 'keep')
@@ -560,6 +603,9 @@ class Session:
         self.unfinished = {}     # part name -> words: its exact build ended without a proved result (ceiling, failure)
         self.cache = {}          # build key -> mold.json entry (paths inside the session folder)
         self.book = {}           # part name -> steady lump names
+        self.drafts = {}         # part name -> Draft (the quick mold's proposal; never in the list of decisions)
+        self.draft_written = {}  # part name -> the draft's stage the last mold.json was written with
+        self.closed = False      # another file was opened after this one
         self.file_key = hashlib.sha1(self.file.read_bytes()).hexdigest()[:16]
 
     # ---- the list of decisions
@@ -765,6 +811,49 @@ class Session:
             return dict(checking=dict(self.unfinished[name]))
         return {}
 
+    def draft_status(self, name, state=None):
+        """'draft': only the quick mold has looked at the draft's pull; 'checked': the exact engine has built that pull,
+        so its caught lumps replace the draft's; 'stale': the engineer chose another pull. None while there is no draft."""
+        d = self.drafts.get(name)
+        if d is None or d.result is None:
+            return None
+        pull = (state or self.fold()[0])[name]['pull']
+        if pull is None:
+            return 'draft'
+        if dot(unit(pull['dir']), unit(d.result['pull'])) < SAME_PULL:
+            return 'stale'
+        return 'checked' if name in self.built else 'draft'
+
+    def draft_block(self, name, state=None, meshes=True):
+        """The part's draft as the window reads it (CONTRACT.md section 2); without meshes for the agent. `n` is the
+        balloon number, the same in the card, the pictures and the window."""
+        status = self.draft_status(name, state)
+        if status is None:
+            return None
+        d = self.drafts[name]
+        res = d.result
+        lumps = []
+        for n, l in enumerate(res['lumps'], 1):
+            a = l.get('action') or {}
+            kind = a.get('kind') or 'none'
+            row = dict(n=n, name=l.get('name') or f'lump {n}', feature=l.get('feature'), at=r(l['at'], 2), mm3=vol(l['mm3']))
+            if meshes and l.get('mesh'):
+                row['mesh'] = l['mesh']
+            row['action'] = dict(kind=kind, dir=r(a.get('dir') or [0, 0, 0], 4), frees=round(float(a.get('frees') or 0), 2),
+                                 **({'words': dir_words(a['dir'])} if kind != 'none' and any(abs(float(c)) > 1e-9 for c in a.get('dir') or []) else {}))
+            lumps.append(row)
+        block = dict(status=status, pull=r(res['pull'], 4), pull_words=dir_words(res['pull']),
+                     pulls=[dict(dir=r(p['dir'], 4), words=dir_words(p['dir']), caught_mm3=vol(p.get('caught_mm3') or 0),
+                                 lumps=p.get('lumps'), note=p.get('note', '')) for p in res.get('pulls') or []],
+                     grid_mm=round(float(d.grid_mm), 3), lumps=lumps)
+        if d.pictures:
+            block['pictures'] = [Path(f).resolve().relative_to(self.folder.resolve()).as_posix() for f in d.pictures['paths']]
+        return block
+
+    def draft_field(self, name, state):
+        block = self.draft_block(name, state)
+        return dict(draft=block) if block else {}
+
     def write_bodies(self):
         """Every part of the file as an STL, so the window can show the parts that have no build yet."""
         (self.folder / 'bodies').mkdir(exist_ok=True)
@@ -784,8 +873,9 @@ class Session:
                                     pull=state[p['name']]['pull']['dir'] if state[p['name']]['pull'] else None,
                                     faces=[[f['first'], f['count']] for f in self.solids[p['solid']].get('faces') or []
                                            if 'first' in f and 'count' in f],
-                                    **self.checking_field(p['name']))
+                                    **self.checking_field(p['name']), **self.draft_field(p['name'], state))
                                for p in self.parts])
+        self.draft_written = {name: d.stage() for name, d in self.drafts.items()}
         encoded = json.dumps(doc, indent=1).encode('utf-8')
         temp = self.folder / 'mold.json.new'
         temp.write_bytes(encoded)
@@ -825,9 +915,9 @@ class Tools:
             raise Refusal(f"The call to {name} needs {' and '.join(missing)}.", send_hint(name))
         if name == 'comment':           # never waits for a build: a comment only reads what is on screen
             return self.comment(**args)
-        if name == 'wait_build':        # waits without holding the session, so the build it waits for can land
+        if name in ('wait_build', 'look', 'try'):   # these wait (for a build, a draft) without holding the session
             try:
-                return self.wait_build(**args)
+                return getattr(self, 'try_' if name == 'try' else name)(**args)
             except Refusal as refusal:
                 if not refusal.do:
                     refusal.do = send_hint(name)
@@ -1478,8 +1568,10 @@ class Tools:
         if doc.get('current') in {p['name'] for p in parts}:
             s.current = doc['current']
         s.write_bodies()
+        self.start_drafts(s)                    # the quick mold, every part, in the background from now
+        drafting = time.perf_counter()
         read_s = round(time.perf_counter() - started, 2)
-        say = f"Opened {file.name}: {plural(len(parts), 'part')}, read in {read_s} s. "
+        say = first = f"Opened {file.name}: {plural(len(parts), 'part')}, read in {read_s} s. "
         if self.session is not None:            # the file open until now: its builds in the background end here
             self.session.stop_all()
         if log:
@@ -1508,14 +1600,348 @@ class Tools:
                         "it is done.")
         else:
             say += 'No pull is set yet, so nothing is built.'
-        self.session = s
+        self.wait_drafts(s, drafting + DRAFT_WAIT)
+        words = self.draft_words(s, s.current)
+        say = first + (words + ' ' if words else '') + say[len(first):]
+        old, self.session = self.session, s
+        if old is not None and old is not s:    # the file open until now: drafts still being worked out are dropped
+            old.closed = True
+            if getattr(old, 'drafting', None):
+                old.drafting.shutdown(wait=False, cancel_futures=True)
         self.publish(s, say)
         for name, rec in list(s.running.items()):
             self.follow(s, name, rec)
         state = s.fold()[0]
+        d = s.drafts.get(s.current)
+        coming = [p['name'] for p in parts if not s.drafts[p['name']].done.is_set()]
         return self.answer(say, file=str(file), parts=[dict(name=p['name'], solid=p['solid'],
-                           pull=state[p['name']]['pull']['dir'] if state[p['name']]['pull'] else None) for p in parts],
-                           current=s.current, session=str(folder / 'session.json'))
+                           pull=state[p['name']]['pull']['dir'] if state[p['name']]['pull'] else None,
+                           draft=s.draft_block(p['name'], state, meshes=False)) for p in parts],
+                           current=s.current, **({'card': d.card} if d is not None and d.card else {}),
+                           **({'drafts_coming': coming} if coming else {}),
+                           draft_s=round(time.perf_counter() - drafting, 2), session=str(folder / 'session.json'))
+
+    # ---- the draft: the quick mold for every part, in the background from the moment a file opens
+
+    def start_drafts(self, s):
+        """Work out every part's draft on the session's own two threads, the current part first."""
+        s.drafting = ThreadPoolExecutor(max_workers=2, thread_name_prefix='draft')
+        for p in sorted(s.parts, key=lambda p: p['name'] != s.current):
+            d = s.drafts[p['name']] = Draft(p['name'])
+            d.future = s.drafting.submit(self.draft_job, s, d)
+
+    def draft_job(self, s, d):
+        """One part's draft: the quick mold from the triangles already read, its lump meshes in builds/<key>/, the
+        card, then the four pictures in look/<part>/. Holds no lock; the window is told when each stage is in."""
+        import numpy as np
+        part = next(p for p in s.parts if p['name'] == d.name)
+        solid = s.solids[part['solid']]
+        tri = np.asarray(solid['tri'], dtype=float).reshape(-1, 3, 3)
+        started, q = time.perf_counter(), None
+        try:
+            q = importlib.import_module(QUICK)
+            res = q.from_triangles(tri, budget=DRAFT_BUDGET, faces=solid.get('faces') or None)
+            pts = tri.reshape(-1, 3)
+            size = (pts.max(0) - pts.min(0)).tolist()
+            key = hashlib.sha1(json.dumps([s.file_key, part['solid'], 'draft', r(res['pull'], 6)]).encode()).hexdigest()[:12]
+            q.write_meshes(res, s.folder / 'builds' / key, prefix='draft')
+            for lump in res['lumps']:
+                if lump.get('mesh'):
+                    lump['mesh'] = f"builds/{key}/{lump['mesh']}"
+            span = max(size)              # quickmold's own grid when the module does not say it
+            d.grid_mm = float(res.get('grid_mm') or max(0.13, span / (235 if span > 90 else 130)))
+            d.card = q.card(res, d.name, size)
+            d.result = res
+        except Exception as error:
+            d.error = bare(f'{type(error).__name__}: {error}')[:200]
+        d.seconds = round(time.perf_counter() - started, 2)
+        d.done.set()
+        self.draft_landed(s)
+        if d.result is not None and not s.closed:
+            started = time.perf_counter()
+            try:
+                d.pictures = q.pictures.draw(tri, d.result['pull'], d.result['lumps'], s.folder / 'look' / safe_name(d.name))
+            except Exception as error:
+                d.picture_error = bare(f'{type(error).__name__}: {error}')[:200]
+            d.picture_seconds = round(time.perf_counter() - started, 2)
+        d.drawn.set()
+        self.draft_landed(s)
+        print(f'draft of {d.name}: {d.seconds} s, pictures {d.picture_seconds} s' + (f', {d.error}' if d.error else ''), flush=True)
+
+    def draft_landed(self, s):
+        threading.Thread(target=self.show_draft, args=(s,), daemon=True).start()
+
+    def show_draft(self, s):
+        """Write the result again when a draft or its pictures came in after the last write, so the window shows it."""
+        with self.lock:
+            if self.session is not s or s.closed or {n: d.stage() for n, d in s.drafts.items()} == s.draft_written:
+                return
+            s.write(getattr(s, 'said', ''))
+            self.bridge.published()
+
+    @staticmethod
+    def wait_drafts(s, until):
+        for d in s.drafts.values():
+            d.done.wait(max(0.0, until - time.perf_counter()))
+
+    def draft_words(self, s, name):
+        """One sentence on a part's draft, said as a draft: what the quick mold found at its best pull."""
+        d = s.drafts.get(name)
+        if d is None:
+            return ''
+        if not d.done.is_set():
+            return f'The draft of {name} is still being worked out; look gives it when it is ready.'
+        if d.result is None:
+            return f'The quick mold could not make a draft of {name} ({d.error}).'
+        lumps, words = d.result['lumps'], dir_words(d.result['pull'])
+        if not lumps:
+            return f'Draft, not proved: at pull {words} nothing is caught on {name}.'
+        return (f"Draft, not proved: at pull {words} the quick mold finds {plural(len(lumps), 'caught lump')} on {name} "
+                f"({kinds_words([l.get('name') or 'lump' for l in lumps])}); look gives the card and pictures.")
+
+    def draft_note(self, s):
+        """Words added to an answer about the window while it shows the current part's draft."""
+        if s.draft_status(s.current) != 'draft':
+            return ''
+        d = s.drafts[s.current]
+        return (f" The window shows the draft of {s.current}, not proved: {plural(len(d.result['lumps']), 'lump')} at pull "
+                f"{dir_words(d.result['pull'])}; look gives the card.")
+
+    @staticmethod
+    def part_name(s, part):
+        names = [p['name'] for p in s.parts]
+        if part not in names:                       # 'Lid-1' finds 'Lid:1': either form is accepted
+            part = next((n for n in names if safe_name(n).lower() == safe_name(part).lower()), part)
+        if part not in names:
+            raise Refusal(f'There is no part called "{part}".', 'Parts in this file: ' + ', '.join(names) + '.')
+        return part
+
+    def ready_draft(self, s, name, wait=None, pictures=False):
+        """The part's draft once it is in, waiting up to `wait` s (BUDGET) without holding the session."""
+        d = s.drafts.get(name)
+        if d is None:
+            raise Refusal(f'There is no draft of {name}.', 'Open the file again: every part gets a draft when it opens.')
+        wait = BUDGET if wait is None else wait
+        until = time.perf_counter() + wait
+        d.done.wait(max(0.0, until - time.perf_counter()))
+        if pictures and d.result is not None:
+            d.drawn.wait(max(0.0, until - time.perf_counter()))
+        if self.session is not s:
+            raise Refusal('Another file was opened meanwhile.', 'Ask again about the file open now.')
+        if not d.done.is_set():
+            raise Refusal(f'The draft of {name} is still being worked out after {wait:g} s.', 'Ask again in a few seconds.')
+        if d.result is None:
+            raise Refusal(f'The quick mold could not make a draft of {name}: {d.error}.',
+                          'Ask the engineer which way it pulls, set_pull, then caught gives the exact result.')
+        return d
+
+    @staticmethod
+    def draft_numbers(d, spec):
+        """Draft lumps named by number (3, "3", "draft 3", "lump 3") or by name ("side window", when only one has it),
+        as balloon numbers; None when `spec` names no draft lump (it may be a guessed piece)."""
+        lumps = d.result['lumps'] if d is not None and d.result is not None else []
+        out = []
+        for one in (spec if isinstance(spec, list) else [spec]):
+            n = None
+            if isinstance(one, bool):
+                return None
+            if isinstance(one, int):
+                n = one
+            elif isinstance(one, float) and one == int(one):
+                n = int(one)
+            elif isinstance(one, str):
+                m = re.fullmatch(r'\s*(?:draft\s*lump|draft|lump|balloon|no\.?|#)?\s*-?\s*(\d+)\s*', one, re.I)
+                if m:
+                    n = int(m.group(1))
+                else:
+                    same = [k for k, l in enumerate(lumps, 1) if (l.get('name') or '').lower() == one.strip().lower()]
+                    if len(same) > 1:
+                        raise Refusal(f"{len(same)} draft lumps are called {one.strip()}: numbers {', '.join(map(str, same))}.",
+                                      'Give the number of the one meant, as the card and the pictures show it.')
+                    n = same[0] if same else None
+            if n is None:
+                return None
+            if d is None or d.result is None:
+                raise Refusal('There is no draft to take that lump from yet.', 'Call look first.')
+            if not 1 <= n <= len(lumps):
+                raise Refusal(f"The draft of {d.name} has {plural(len(lumps), 'lump')}" + (f', 1 to {len(lumps)}' if lumps else '')
+                              + f'; there is no lump {n}.', 'Call look for the numbers.')
+            if n not in out:
+                out.append(n)
+        return out
+
+    def look(self, part=None):
+        """The card, the draft and the pictures of a part (the current one by default). Records nothing."""
+        with self.lock:
+            s = self.need_session()
+            name = s.current if part is None else self.part_name(s, part)
+        d = self.ready_draft(s, name, pictures=True)
+        with self.lock:
+            if self.session is not s:
+                raise Refusal('Another file was opened meanwhile.', 'Call look again for the file open now.')
+            state = s.fold()[0]
+            block = s.draft_block(name, state, meshes=False)
+            pics = [str(Path(f).resolve()) for f in (d.pictures or {}).get('paths', [])]
+            n = len(block['lumps'])
+            lead = f"Card and {plural(len(pics), 'picture')} of {name}"
+            if block['status'] == 'draft':
+                say = (f"{lead}: a draft, not proved, at pull {block['pull_words']} with {plural(n, 'caught lump')}; "
+                       'the balloon numbers match the card.')
+            elif block['status'] == 'checked':
+                say = (f"{lead}: the exact engine has built the draft's pull, {block['pull_words']}, so caught says what is proved; "
+                       'the draft is shown as it was.')
+            else:
+                say = (f"{lead}: a draft for pull {block['pull_words']}, but the pull in force is "
+                       f"{dir_words(state[name]['pull']['dir'])}, so its lumps do not apply now.")
+            if not pics:
+                say += ' The pictures could not be drawn' + (f': {d.picture_error}.' if d.picture_error else '.')
+            return self.answer(say, part=name, status=block['status'], card=d.card, draft=block, pictures=pics,
+                               legend=(d.pictures or {}).get('legend', []), seconds=dict(draft=d.seconds, pictures=d.picture_seconds))
+
+    def try_(self, pull=None, action=None, lump=None, piece=None, direction=None):
+        """What a pull, or one slider or lifter for one draft lump, would catch and free, from the quick mold. Records
+        nothing and changes nothing on screen."""
+        import numpy as np
+        flat = lump is not None or piece is not None or direction is not None
+        if sum(x for x in (pull is not None, action is not None, flat)) != 1:
+            raise Refusal('Give one thing to try: pull (a direction), or a draft lump with a piece and a direction.',
+                          'For example pull [1, 0, 0]; or lump 3, piece "slider", direction [0, -1, 0]; or action '
+                          '{"kind": "slider", "lump": 3, "dir": [0, -1, 0]}.')
+        with self.lock:
+            s = self.need_session()
+            name = s.current
+            part = next(p for p in s.parts if p['name'] == name)
+            solid = s.solids[part['solid']]
+            if pull is not None:
+                d_pull = self.direction(pull)[0]
+            else:
+                if action is not None:
+                    if not isinstance(action, dict) or set(action) - {'kind', 'lump', 'dir'}:
+                        raise Refusal('action is {"kind": "slider" or "lifter", "lump": a draft lump number, "dir": a direction}.')
+                    piece, lump, direction = action.get('kind'), action.get('lump'), action.get('dir')
+                if piece not in ('slider', 'lifter'):
+                    raise Refusal('The piece to try is "slider" or "lifter".', 'Give piece (or action.kind) as slider or lifter.')
+                if lump is None or direction is None:
+                    raise Refusal('A move to try needs the draft lump (its number from the card) and a direction.')
+                d_move = self.direction(direction)[0]
+        d = self.ready_draft(s, name)
+        tri = np.asarray(solid['tri'], dtype=float).reshape(-1, 3, 3)
+        started = time.perf_counter()
+        best = d.result
+        if pull is not None:
+            key = ('pull',) + tuple(r(d_pull, 4))
+            if key not in d.tried:
+                q = importlib.import_module(QUICK)
+                d.tried[key] = q.from_triangles(tri, pull=d_pull, budget=DRAFT_BUDGET, faces=solid.get('faces') or None)
+            res = d.tried[key]
+            lumps = [dict(n=n, name=l.get('name'), feature=l.get('feature'), at=r(l['at'], 2), mm3=vol(l['mm3']),
+                          action=dict(kind=(l.get('action') or {}).get('kind', 'none'), dir=r((l.get('action') or {}).get('dir') or [0, 0, 0], 4),
+                                      frees=round(float((l.get('action') or {}).get('frees') or 0), 2)))
+                     for n, l in enumerate(res['lumps'], 1)]
+            total = sum(l['mm3'] for l in res['lumps'])
+            way = [l for l in lumps if l['action']['kind'] != 'none']
+            rank = next((k for k, p in enumerate(best.get('pulls') or [], 1) if dot(unit(p['dir']), d_pull) >= SAME_PULL), None)
+            here = (f"At pull {dir_words(d_pull)} the quick mold finds "
+                    + (f"{plural(len(lumps), 'caught lump')}, {vol_words(total)} mm³ ({kinds_words([l['name'] or 'lump' for l in lumps])}), "
+                       f"{len(way)} with a proposed slider or lifter" if lumps else 'nothing caught'))
+            there = sum(l['mm3'] for l in best['lumps'])
+            say = (here + f"; the draft's pull {dir_words(best['pull'])} catches {plural(len(best['lumps']), 'lump')}, {vol_words(there)} mm³. "
+                   'Not proved, and nothing was recorded.')
+            return self.answer(say, part=name, pull=r(d_pull, 4), pull_words=dir_words(d_pull), caught_mm3=vol(total), lumps=lumps,
+                               rank=rank, draft_pull=r(best['pull'], 4), draft_caught_mm3=vol(there), approximate=True,
+                               recorded=False, seconds=round(time.perf_counter() - started, 2))
+        numbers = self.draft_numbers(d, lump)
+        if not numbers or len(numbers) != 1:
+            raise Refusal(f'"{lump}" is not one lump of the draft of {name}.', 'Give one draft lump by its number from the card.')
+        n = numbers[0]
+        one = best['lumps'][n - 1]
+        from prometheus import trial
+        key = ('move', n, piece) + tuple(r(d_move, 4))
+        if key not in d.tried:
+            d.tried[key] = trial.move(tri, best['pull'], one['at'], piece, d_move, float(d.grid_mm), d.tried.setdefault('grids', {}))
+        m = d.tried[key]
+        mm3 = float(one['mm3'])
+        frees = float(m['frees'])
+        lname = one.get('name') or f'lump {n}'
+        said = f"A {piece} for draft lump {n} ({lname}) going {dir_words(d_move)} would free about {round(100 * frees)}% of its {vol_words(mm3)} mm³"
+        if piece == 'lifter' and m.get('step_mm'):
+            said += f" after a {m['step_mm']} mm step"
+        said += ('' if frees >= 0.9 else f"; about {vol_words((1 - frees) * mm3)} mm³ would stay caught")
+        own = one.get('action') or {}
+        if own.get('kind') in ('slider', 'lifter'):
+            said += (f". The draft proposed a {own['kind']} going {dir_words(own['dir'])}, freeing about "
+                     f"{round(100 * float(own.get('frees') or 0))}%")
+        said += f", at the draft's pull {dir_words(best['pull'])}. Not proved, and nothing was recorded."
+        return self.answer(said, part=name, lump=dict(n=n, name=lname, feature=one.get('feature'), mm3=vol(mm3)),
+                           piece=piece, dir=r(d_move, 4), frees=round(frees, 2), freed_mm3=vol(frees * mm3),
+                           caught_mm3=vol((1 - frees) * mm3), **({'step_mm': m['step_mm']} if m.get('step_mm') else {}),
+                           draft_proposal=dict(kind=own.get('kind', 'none'), dir=r(own.get('dir') or [0, 0, 0], 4),
+                                               frees=round(float(own.get('frees') or 0), 2)),
+                           pull=r(best['pull'], 4), grid_mm=round(float(m['pitch']), 3), approximate=True, recorded=False,
+                           seconds=round(time.perf_counter() - started, 2), **({'note': m['note']} if m.get('note') else {}))
+
+    def keep_draft(self, s, numbers, why=None):
+        """Record the slider or lifter the draft proposed for each of its lumps `numbers` as decisions, and build. Only
+        with the engineer's word, and only under the draft's own pull: the draft never sets a pull itself."""
+        d = s.drafts.get(s.current)
+        if d is None or d.result is None:
+            raise Refusal(f'There is no draft of {s.current} yet.', 'Call look, then keep the lump by its number.')
+        res = d.result
+        pull = s.fold()[0][s.current]['pull']
+        first = res['lumps'][numbers[0] - 1]
+        kind = (first.get('action') or {}).get('kind', 'none')
+        if pull is None:
+            raise Refusal(f"Draft lump {numbers[0]} is a {kind} for the draft's pull, {dir_words(res['pull'])}, and {s.current} has no pull yet.",
+                          f"If the engineer agrees with that pull, call set_pull with {r(res['pull'], 4)} first, then keep the lump.")
+        if dot(unit(pull['dir']), unit(res['pull'])) < SAME_PULL:
+            raise Refusal(f"The draft is for pull {dir_words(res['pull'])}, but the pull in force on {s.current} is "
+                          f"{dir_words(pull['dir'])}, so its lumps do not apply.",
+                          'Call caught for what is caught at this pull, and free_lump for the one the engineer chooses.')
+        items = []
+        for n in numbers:
+            lump = res['lumps'][n - 1]
+            act = lump.get('action') or {}
+            dec = lump.get('as_decision') or {}
+            if act.get('kind') not in ('slider', 'lifter') or not any(abs(float(c)) > 1e-9 for c in act.get('dir') or []):
+                raise Refusal(f"Draft lump {n} ({lump.get('name')}) has no proposed slider or lifter, so there is nothing to keep.",
+                              'Choose a piece and a direction with the engineer (try helps), then use free_lump or add_slider.')
+            items.append(dict(kind=act['kind'], dir=r(unit(dec.get('dir') or act['dir']), 6), at=r(dec.get('at') or lump['at'], 4),
+                              piece=f"draft lump {n} ({lump.get('name') or 'lump'})"))
+        entry = s.record(part=s.current, kind='keep', under=pull['id'], items=items, why=why, **{'from': 'draft'})
+        what = ', '.join(f"{i['piece']} as a {i['kind']} going {dir_words(i['dir'])}" for i in items)
+
+        def tell(b, out, say):
+            reports = out.get('outcome') or []
+            made = [x for x in reports if x.get('made')]
+            told = []
+            for x in reports:
+                name = (x.get('piece') or 'the piece')
+                freed, left = vol(x.get('freed_mm3') or 0), vol(x.get('left_mm3') or 0)
+                if not x.get('made'):
+                    told.append(f"Not made: {(x.get('note') or 'the engine gave no reason').strip()}")
+                elif left > 0.05:
+                    told.append(f"{name.capitalize()} frees only {freed} of {vol(freed + left)} mm³; {left} mm³ is still caught")
+                else:
+                    told.append(f"Made {name}, which frees all {freed} mm³")
+            head = '. '.join(told) + '.' if told else f"{len(made)} of {plural(len(items), 'draft proposal')} made."
+            return f"{head} {lead} {self.took(b)} {self.caught_words(b)}"
+        lead = f"Kept {what}, recorded as {entry['id']}."
+        return self.decide(s, entry, lead, after=tell)
+
+    def draft_reply(self, s, name):
+        """caught before any pull: nothing is proved, and the draft says what the quick mold sees."""
+        d = s.drafts.get(name)
+        if d is not None and d.result is not None:
+            lumps = d.result['lumps']
+            say = (f"Nothing is proved yet on {name}: it has no pull, so nothing is built. The draft lists "
+                   f"{plural(len(lumps), 'lump')} at pull {dir_words(d.result['pull'])}, not proved; look gives the card and pictures.")
+            more = dict(draft_lumps=len(lumps), draft_pull=r(d.result['pull'], 4))
+        elif d is not None and not d.done.is_set():
+            say, more = f'Nothing is proved yet on {name}: it has no pull, so nothing is built. The draft is still being worked out; look gives it.', {}
+        else:
+            say, more = f'Nothing is proved yet on {name}: it has no pull, so nothing is built.', {}
+        return self.answer(say, part=name, lumps=[], proved=False, **more,
+                           do='Ask the engineer which way it pulls, then call set_pull; caught then lists what is proved.')
 
     def switch_part(self, part):
         s = self.need_session()
@@ -1538,7 +1964,7 @@ class Tools:
         if b:
             say = f"Now on {part}, pull {dir_words(b['entry']['pull'])}. {self.caught_words(b)}"
         else:
-            say = f"Now on {part}. " + ('It did not build.' if pull else 'No pull set yet.')
+            say = f"Now on {part}. " + ('It did not build.' if pull else 'No pull set yet. ' + self.draft_words(s, part)).strip()
         self.publish(s, say)
         return self.answer(say, **(self.summary(s, b) if b else dict(part=part, pull=pull['dir'] if pull else None)))
 
@@ -1679,6 +2105,8 @@ class Tools:
         s = self.need_session()
         if s.current in s.running:
             return self.checking_reply(s, s.current, s.running[s.current])
+        if s.current not in s.built and not s.fold()[0][s.current]['pull']:
+            return self.draft_reply(s, s.current)
         s, b = self.need_build()
         lumps = b['lumps']
         if lump is not None and lump not in lumps:
@@ -1868,6 +2296,14 @@ class Tools:
         return self.decide(s, entry, 'Guess recorded.', after=tell)
 
     def keep(self, pieces='all', why=None):
+        s = self.need_session()
+        guessed_names = set()
+        if s.current in s.built:
+            guessed_names = {p['name'] for p in s.built[s.current]['entry']['pieces'] if p.get('by') == 'guess'}
+        if pieces not in ('all', ['all'], None) and not (isinstance(pieces, str) and pieces in guessed_names):
+            numbers = self.draft_numbers(s.drafts.get(s.current), pieces)
+            if numbers:
+                return self.keep_draft(s, numbers, why)
         s, b = self.need_build()
         guessed = {p['name']: p for p in b['entry']['pieces'] if p.get('by') == 'guess'}
         if not guessed:
@@ -2039,7 +2475,7 @@ class Tools:
                    section=st.get('section'), highlighted=st.get('highlighted'), hidden=st.get('hidden', []),
                    switches=st.get('switches'), showing_way=st.get('show_way'))
         say = st.get('text') or f"Timeline at {r(st.get('opening', 0), 2)}."
-        return self.answer(say + self.still_checking(s), **out, **self.checking_fields(s))
+        return self.answer(say + self.still_checking(s) + self.draft_note(s), **out, **self.checking_fields(s))
 
     @staticmethod
     def still_checking(s):
@@ -2091,7 +2527,7 @@ class Tools:
         path = s.folder / 'pictures' / f"picture-{len(list((s.folder / 'pictures').glob('*.jpg'))) + 1}.jpg"
         raw = data.split(',', 1)[1]
         path.write_bytes(base64.b64decode(raw))
-        return self.answer(f'Picture taken and saved as {path.name}.' + self.still_checking(s), file=str(path), image=raw,
+        return self.answer(f'Picture taken and saved as {path.name}.' + self.still_checking(s) + self.draft_note(s), file=str(path), image=raw,
                            kb=round(len(raw) * 3 / 4 / 1024), **self.checking_fields(s))
 
     def comment(self, text, who=None):
@@ -2243,6 +2679,27 @@ TOOLS = [
          {'path': {'type': 'string', 'description': 'Full path of a .step/.stp file, or of a saved session.json.'},
           'names': {'type': 'array', 'items': {'type': 'string'}, 'description': 'Optional names for the parts, in file order, if the engineer gave some.'}},
          ['path']),
+    tool('look', 'The part card and four numbered pictures of a part, drawn without the window: what the part is and its size, '
+                 'the pulls the quick mold ranked best first with what each catches, and every caught lump of its draft with its '
+                 'number, name, size and proposed slider or lifter. The balloon numbers are the same in the card, the pictures and '
+                 'the window. pictures are PNG files to read. The draft is a quick voxel estimate: nothing in it is proved and '
+                 'nothing is recorded. status says whether it is still a draft, checked (the exact engine has built its pull: '
+                 'caught then says what is proved) or stale (another pull is in force).',
+         {'part': {'type': 'string', 'description': 'Optional: a part name, as open_file listed it. Default: the current part.'}}),
+    tool('try', 'What a pull, or one slider or lifter for one draft lump, would catch and free, from the quick mold in about a '
+                'second. Records nothing and changes nothing on screen: use it to weigh options before proposing them. Approximate; '
+                'only set_pull, free_lump and keep build and prove. Give pull, or lump with piece and direction, or action.',
+         {'pull': {'description': 'A pull to try: ' + DIRECTION_TEXT, 'anyOf': [XYZ, {'type': 'string'}]},
+          'lump': {'description': 'A draft lump to free: its number from the card (or its name, when only one lump has it).',
+                   'anyOf': [{'type': 'integer'}, {'type': 'string'}]},
+          'piece': {'type': 'string', 'enum': ['slider', 'lifter'], 'description': 'With lump: the piece to try.'},
+          'direction': {'description': 'With lump: where the slider goes, or the lifter\'s short step. ' + DIRECTION_TEXT,
+                        'anyOf': [XYZ, {'type': 'string'}]},
+          'action': {'type': 'object', 'description': 'The same as lump, piece and direction in one: {"kind": "slider" or "lifter", '
+                                                      '"lump": a draft lump number, "dir": a direction}.',
+                     'properties': {'kind': {'type': 'string', 'enum': ['slider', 'lifter']},
+                                    'lump': {'anyOf': [{'type': 'integer'}, {'type': 'string'}]},
+                                    'dir': {'anyOf': [XYZ, {'type': 'string'}]}}}}),
     tool('switch_part', 'Make another part of the file the current one. Every other tool works on the current part.',
          {'part': {'type': 'string', 'description': 'The part name, as open_file listed it.'}}, ['part']),
     tool('set_pull', 'Record the way the current part pulls (the way the cavity half leaves) and build the two halves. Says what is caught. '
@@ -2294,8 +2751,12 @@ TOOLS = [
          ['point', 'direction', 'diameter_mm']),
     tool('guess', '"Show me what it would take": build with the engine\'s own choice of pieces for everything still caught. '
                   'Guessed pieces are shown as proposals. One entry in the list; undo takes it back.', {'why': WHY}),
-    tool('keep', 'Turn guessed pieces into ordinary decisions, exactly as the engine proposed them, and build.',
-         {'pieces': {'description': 'Guessed piece names, or "all".', 'anyOf': [{'type': 'string'}, {'type': 'array', 'items': {'type': 'string'}}]},
+    tool('keep', 'Turn guessed pieces into ordinary decisions, exactly as the engine proposed them, and build. Or, with draft lump '
+                 'numbers from the card, record the slider or lifter the draft proposed for each as a decision, and build: only when '
+                 'the engineer agrees, and only under the draft\'s own pull (set it first with set_pull if the engineer agrees with it).',
+         {'pieces': {'description': 'Guessed piece names, or "all"; or draft lump numbers from the card (3, or [3, 5]).',
+                     'anyOf': [{'type': 'string'}, {'type': 'integer'},
+                               {'type': 'array', 'items': {'anyOf': [{'type': 'string'}, {'type': 'integer'}]}}]},
           'why': WHY}),
     tool('undo', 'Take back one entry and build again. With no id: the latest one not yet undone. Nothing is deleted: the undo joins '
                  'the list, and undoing the undo brings it back.',
@@ -2363,16 +2824,20 @@ ARG_WORDS = {
     'faces': 'faces ("clicked", or face numbers from the faces tool)', 'bore': 'bore (a face number, or "clicked")',
     'at': 'at ([x, y, z] in mm)', 'diameter_mm': 'diameter_mm (a number of mm)', 'point': 'point ([x, y, z], "clicked" or a lump name)',
     'facing': 'facing (a direction)', 'min_area': 'min_area (mm²)', 'limit': 'limit (how many faces)',
-    'pieces': 'pieces (guessed piece names, or "all")', 'decision': 'decision (an id such as "d3")',
+    'pieces': 'pieces (guessed piece names, or "all", or draft lump numbers from the card)', 'decision': 'decision (an id such as "d3")',
+    'pull': 'pull (a direction to try)', 'action': 'action ({"kind": "slider" or "lifter", "lump": a draft lump number, "dir": a direction})',
     'text': 'text (the comment, in the person\'s own words)', 'who': 'who (the name the person gave)',
     'seconds': 'seconds (the most seconds to wait)',
 }
 ARG_FOR = {('set_step', 'piece'): 'piece ("cavity" or "core")', ('set_step', 'step'): 'step (a whole number from 0)',
            ('free_lump', 'piece'): 'piece ("slider" or "lifter")', ('add_core_pin', 'direction'): 'direction ("hole", "-hole", "pull" or [x, y, z])',
-           ('add_slider', 'direction'): 'direction ("face" for straight out of the faces, or [x, y, z])'}
+           ('add_slider', 'direction'): 'direction ("face" for straight out of the faces, or [x, y, z])',
+           ('look', 'part'): 'part (a part name as open_file listed it; default the current one)'}
 SEND_EXTRA = {'free_lump': 'Send lump (a caught lump name such as "caught-1") and way (1, 2 or 3 from the caught list), or lump with '
                           'piece ("slider" or "lifter") and direction ([x, y, z], or "view", "face", "hole" or "pull"). '
                           'Optional: step_mm, step, cut, why.',
+              'try': 'Send pull (a direction to try, such as [1, 0, 0]), or lump (a draft lump number from the card) with piece '
+                     '("slider" or "lifter") and direction, or action {"kind": "slider", "lump": 3, "dir": [0, -1, 0]}.',
               'add_core_pin': 'Send bore (a face number, or "clicked"), or at ([x, y, z] in mm) with diameter_mm; and direction '
                               '("hole", "-hole", "pull" or [x, y, z]). Optional: step, why.'}
 

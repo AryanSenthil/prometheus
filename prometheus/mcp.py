@@ -3,9 +3,11 @@ if it is not running. See mcp.example.json for the entry to put in a .mcp.json.
 
     python -B prometheus/mcp.py [--port 8765]
 """
+import base64
 import json
 import sys
 import urllib.error
+from pathlib import Path
 
 from tool import ask, ensure_app, port_from
 
@@ -53,6 +55,14 @@ def main(argv):
                 content = [dict(type='text', text=json.dumps(answer, ensure_ascii=False))]
                 if image:
                     content.append(dict(type='image', data=image, mimeType='image/jpeg'))
+                if params.get('name') == 'look':          # the part's pictures, so the agent sees them in the answer
+                    for path in answer.get('pictures') or []:
+                        if isinstance(path, str) and path.lower().endswith('.png'):
+                            try:
+                                content.append(dict(type='image', data=base64.b64encode(Path(path).read_bytes()).decode('ascii'),
+                                                    mimeType='image/png'))
+                            except OSError:
+                                pass
                 reply(message_id, dict(content=content, structuredContent=answer, isError='error' in answer))
             else:
                 reply(message_id, error=dict(code=-32601, message=f'unknown method: {method}'))
